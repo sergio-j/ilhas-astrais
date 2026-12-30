@@ -548,3 +548,13 @@ html,body{background:#2b1a0d;font-family:var(--f)}
   .unit img,.pet img,.sk.rdy::after{animation:none!important}
   .foe{animation:none}
 }
+
+/* v1.6.3: a floresta da batalha fica atrás do card inteiro do boneco */
+.doll{position:relative;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important}
+.doll::before{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:radial-gradient(ellipse at 50% 55%,rgba(10,20,8,0) 40%,rgba(10,20,8,.45)),linear-gradient(rgba(10,20,8,.10),rgba(10,20,8,.28))}
+.doll .col,.doll .mid{position:relative;z-index:1}
+.doll .dstage{background:none!important;border:0;box-shadow:none;overflow:visible}
+.doll .dstage::before,.doll .dstage::after{display:none}
+
+#top{position:relative}
+:is(#app,#modal) button.buy[data-c=blue]{border-image-source:url(../assets/ui2/btn_blue.png);text-shadow:0 2px 0 #0b2a5a,0 0 3px #0008;filter:none;color:#fff}

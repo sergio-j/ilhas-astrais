@@ -113,6 +113,7 @@ function render(){
     const mm=offlineGain(3600);
     const q=questDef(S.qn),qp=Math.min(q.g,q.p()),ok=qp>=q.g;
     h+=`<h3>Missão</h3><div class="card"><div class="ic">📜</div><div class="tx"><b>${q.t}</b><span>${fmt(qp)}/${fmt(q.g)}</span><div class="xpb"><i style="width:${qp/q.g*100}%"></i></div></div><button class="buy gem ${ok?'':'off'}" data-act="claimq">${ok?'Coletar':''} ${ICON.crystal}${q.gem}</button></div>`;
+    h+=cloudCard();
     h+=`<h3>Progresso</h3><div class="stats"><div><b>${S.best}</b>Melhor fase</div><div><b>${fmt(S.total)}</b>Abates</div><div><b>${fmt(mm.g)}</b>${ICON.gold}/hora off</div></div>
     <p class="mini">O Espírito Novato continua treinando por até ${BAL.offline.capHours} horas com o jogo fechado.</p>
     <div class="card"><div class="tx"><b>Reiniciar jogo</b><span>Apaga todo o progresso.</span></div><button class="buy off" data-c="red" data-act="reset">Apagar</button></div>
@@ -132,16 +133,30 @@ $('#panel').onclick=e=>{
   else if(a==='scur'){skCur=g;dirty=true}else if(a==='sum')doSummon(+g);else if(a==='sprob')skillProbModal();
   else if(a==='sslot')skillSlotModal(+g);else if(a==='skill')skillModal(+g);
   else if(a==='buy')shopBuy(g);else if(a==='nopay')toast(BAL.shop.payNote+'.');
+  else if(a==='cin')Cloud.signIn();else if(a==='cout')Cloud.signOut();else if(a==='csync'){Cloud.syncNow();toast('Sincronizando…')}
   else if(a==='reset'){modal(`<h3>Apagar tudo?</h3><p>Isso não pode ser desfeito.</p><button class="buy" onclick="closeModal()">Cancelar</button> <button class="buy off" data-c="red" onclick="hardReset()">Apagar</button>`)}
   flushPanel();
 };
+/* aplica um save vindo da nuvem (já é o mesmo formato do local) sem recarregar a página */
+function applyCloudSave(o){
+  applyRaw(o);clearFoes();buff=0;buffAmt=0;cds=cdsNew();castFlash=cdsNew();heroFx={};needClass=false;classAsked=false;
+  S.last=storage.clock();storage.save(S);refreshHeroArt();heroHp=stats().hp;if(!S.cls&&S.lvl>=BAL.classLevel)needClass=true;spawnT=0;lastSig='';dirty=true;render();
+}
+function cloudCard(){
+  const c=Cloud.info(),ago=c.at?Math.max(0,Math.floor((Date.now()-c.at)/60000)):0;
+  const stt={sending:'Enviando…',offline:'Sem conexão — salvo no aparelho',error:'Falha ao sincronizar — salvo no aparelho',idle:c.at?(ago<1?'Sincronizado agora':`Sincronizado há ${ago}min`):'Conectado'}[c.state]||'';
+  let b;
+  if(c.logged)b=`<div class="card"><div class="ic">${c.photo?`<img src="${c.photo.replace(/"/g,'')}" alt="" referrerpolicy="no-referrer" width="40" height="40" style="border-radius:50%">`:'☁️'}</div><div class="tx"><b>${(c.name||'Conta Google').replace(/[<>&]/g,'')}</b><span>${stt}</span></div></div><div class="card" style="gap:6px"><button class="buy" data-act="csync">Sincronizar agora</button><button class="buy off" data-c="gray" data-act="cout">Sair</button></div>`;
+  else b=`<div class="card"><div class="ic">☁️</div><div class="tx"><b>Entrar com Google</b><span>Leve seu progresso entre PC e celular.</span></div><button class="buy" data-c="blue" data-act="cin">Entrar com Google</button></div>`;
+  return `<h3>Conta e nuvem</h3>${b}<p class="mini">Seu progresso fica salvo neste aparelho${c.logged?' e na nuvem':' (e na nuvem, se você entrar)'}.</p>`;
+}
 function hardReset(){storage.clear();S=fresh();clearFoes();buff=0;buffAmt=0;cds=cdsNew();castFlash=cdsNew();heroFx={};needClass=false;classAsked=false;bagFilter='all';refreshHeroArt();heroHp=stats().hp;closeModal();spawnT=0;render()}
 
 /* ---------- inventário ---------- */
 function gearHtml(st){
   const on=k=>SLOTS.some(x=>x.k===k),cell=k=>slotHtml(k,S.items[k],{act:'slot',arg:k,enh:S.enh[k]});
   const DL=DOLL.l.filter(on),DR=DOLL.r.filter(on),DB=DOLL.b.filter(on).concat(SLOTS.map(x=>x.k).filter(k=>![...DOLL.l,...DOLL.r,...DOLL.b].includes(k)));
-  let h=`<div class="doll"><div class="col">${DL.map(cell).join('')}</div><div class="mid"><div class="dstage"${dollBg()}><div class="dsh"></div><img class="hp" src="${heroArtUrl()}" width="130" height="130" decoding="async" alt=""></div><div class="pt">⚔ ${fmt(heroPower())}<small>Poder total</small></div><div class="brow">${DB.map(cell).join('')}</div></div><div class="col">${DR.map(cell).join('')}</div></div>`;
+  let h=`<div class="doll"${dollBg()}><div class="col">${DL.map(cell).join('')}</div><div class="mid"><div class="dstage"><div class="dsh"></div><img class="hp" src="${heroArtUrl()}" width="130" height="130" decoding="async" alt=""></div><div class="pt">⚔ ${fmt(heroPower())}<small>Poder total</small></div><div class="brow">${DB.map(cell).join('')}</div></div><div class="col">${DR.map(cell).join('')}</div></div>`;
   h+=`<div class="stats"><div><b>${fmt(st.atk)}</b>ATQ</div><div><b>${fmt(st.hp)}</b>Vida</div><div><b>${fmt(st.def)}</b>DEF</div><div><b>${pct(st.crit)}</b>Crítico</div><div><b>${st.spd.toFixed(2)}/s</b>Vel.</div><div><b>${fmt(totalDps(st))}</b>DPS</div></div>`;
   const full=S.inv.length>=invMax();
   h+=`<div class="cap"><h3>Mochila</h3><h3><b class="${full?'full':''}">${S.inv.length}/${invMax()}</b></h3></div>`;
@@ -279,14 +294,20 @@ function frame(t){
   tick(dt);uiFrame();sceneFx(dt);
   if(toastT>0){toastT-=dt;if(toastT<=0)$('#toast').textContent=''}
   accUI+=dt;if(accUI>.25){accUI=0;if(dirty&&!isPressing())flushPanel();refreshAfford();paintDots()}
-  accSave+=dt;if(accSave>5){accSave=0;save()}
+  accSave+=dt;if(accSave>5){accSave=0;save();Cloud.touch()}
   requestAnimationFrame(frame);
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else{applyOffline();lastT=performance.now()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){save();Cloud.touch()}else{applyOffline();lastT=performance.now()}});
 addEventListener('pagehide',save);
 /* depuração: só existe se o interruptor 'ilhas-astrais-debug' estiver definido (via storage.flag) */
 try{if(storage.flag('ilhas-astrais-debug'))window.__G={get S(){return S},power:heroPower,itemPower,compareModal,mkItem,SLOTS,tick,pull,upgradeCore,coreCost,equipBest,fuseAll,stats,buyEnh,buyPet,summonSkill,skillGain,equipSkill,unequipSkill,sellInv,recycleInv,toggleLock,unequip,go,doSummon,enhCost,get enemy(){return firstFoe()},get foes(){return foes},get heroHp(){return heroHp},get heroFx(){return heroFx},applyStatus,gainXp,chooseClass,buyTalent,respec,set heroHp(v){heroHp=v},render}}catch(e){}
 
+function paintCloudIcon(){
+  const e=$('#cloudi'),c=Cloud.info();if(!e)return;
+  e.style.display=c.logged?'block':'none';
+  e.textContent=c.state==='sending'?'🔄':c.state==='offline'||c.state==='error'?'⚠️':'☁️';
+  e.title=c.state==='offline'?'Sem conexão':c.state==='sending'?'Enviando…':'Sincronizado';
+}
 async function boot(){
   applyRaw(await storage.load());buildTabs();buildQuick();buildHud();paintTabs();
   const z0=zoneOf(S.stage);
@@ -294,6 +315,7 @@ async function boot(){
   loadArt(Object.keys(SRC).filter(k=>!HAS[k])).then(()=>{refreshHeroArt();lastSig='';dirty=true}); // o resto carrega em segundo plano
   refreshHeroArt();
   heroHp=stats().hp;if(!S.cls&&S.lvl>=BAL.classLevel)needClass=true;
+  Cloud.init({getState:()=>S,apply:applyCloudSave,toast,modal,closeModal,onStatus:()=>{if(tab==='more'){lastSig='';dirty=true}paintCloudIcon()}});
   applyOffline();
   spawn();
   render();

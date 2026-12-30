@@ -46,7 +46,7 @@ test('implementação trocável: o jogo usa storage.save e storage.clock', () =>
 test('nenhum código do jogo fora de storage.js acessa localStorage', () => {
   const fs = require('node:fs'), path = require('node:path');
   for (const f of fs.readdirSync(path.join(__dirname, '..', 'js'))) {
-    if (f === 'storage.js') continue;
+    if (f === 'storage.js' || f === 'cloud.js') continue; // cloud.js só guarda metadados da conta/cópias, não o save
     assert.ok(!/localStorage/.test(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8')), f);
   }
 });

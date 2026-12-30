@@ -1,6 +1,6 @@
 // Service worker: cache-first simples para Ilhas Astrais.
 // Mude CACHE_NAME ao alterar arquivos em ASSETS para forçar atualização.
-const CACHE_NAME = 'ilhas-astrais-v1.6.2';
+const CACHE_NAME = 'ilhas-astrais-v1.7.0';
 
 const ASSETS = [
   './',
@@ -13,9 +13,15 @@ const ASSETS = [
   './js/state.js',
   './js/game.js',
   './js/fx.js',
+  './js/cloud.js',
   './js/ui.js',
   './manifest.json',
-  './icons/icon.svg'
+  './icons/icon.svg',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon-maskable-512.png',
+  './icons/apple-touch-icon.png',
+  './icons/favicon-64.png'
 ];
 // Artes (todas opcionais: se um arquivo faltar, o precache dele só avisa e o jogo usa o desenho provisório).
 const add = (dir, names, ext) => names.forEach((n) => ASSETS.push(`./assets/${dir}/${n}.${ext || 'png'}`));
