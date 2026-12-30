@@ -1,0 +1,17 @@
+{
+  "name": "Ilhas Astrais",
+  "short_name": "Astrais",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#241b3f",
+  "background_color": "#1b1530",
+  "icons": [
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

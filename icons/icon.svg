@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%">
+      <stop offset="0%" stop-color="#3a2a66"/>
+      <stop offset="100%" stop-color="#1b1530"/>
+    </radialGradient>
+    <linearGradient id="flame" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#7ff7e6"/>
+      <stop offset="55%" stop-color="#2ec4d6"/>
+      <stop offset="100%" stop-color="#1f6fd1"/>
+    </linearGradient>
+    <radialGradient id="core" cx="40%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="50%" stop-color="#b8fff5"/>
+      <stop offset="100%" stop-color="#3fd9d0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <!-- chama / espírito elemental -->
+  <path d="M256 70
+           C300 140 370 190 370 300
+           C370 380 320 440 256 440
+           C192 440 142 380 142 300
+           C142 240 180 205 205 170
+           C214 210 226 232 246 250
+           C240 200 242 130 256 70 Z"
+        fill="url(#flame)" stroke="#0d2a4a" stroke-width="10" stroke-linejoin="round"/>
+  <!-- olhos -->
+  <ellipse cx="224" cy="312" rx="16" ry="22" fill="#0d1b3a"/>
+  <ellipse cx="288" cy="312" rx="16" ry="22" fill="#0d1b3a"/>
+  <circle cx="230" cy="304" r="6" fill="#ffffff"/>
+  <circle cx="294" cy="304" r="6" fill="#ffffff"/>
+  <!-- núcleo cristalino -->
+  <polygon points="256,350 276,372 256,398 236,372" fill="url(#core)" stroke="#e6fffb" stroke-width="3"/>
+  <circle cx="256" cy="372" r="5" fill="#ffffff" opacity="0.9"/>
+</svg>

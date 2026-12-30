@@ -1,0 +1,146 @@
+'use strict';
+const enhM=k=>1+BAL.item.enhBonus*(S.enh[k]||0);
+/* bônus de classe: +BAL.item.classBonus quando a classe preferida do item é a do herói */
+const clsMatch=it=>!!(S.cls&&itemCls(it)===S.cls);
+const itemM=it=>enhM(it.s)*(clsMatch(it)?1+BAL.item.classBonus:1);
+/* capacidade da mochila: base + ampliações compradas na loja */
+const invMaxFor=s=>BAL.item.invMax+(s.bagX||0)*BAL.shop.bagStep;
+const invMax=()=>invMaxFor(S);
+/* ============ estado ============ */
+const fresh=()=>({v:BAL.version,bagX:0,tk:0,log:[],gold:0,crystals:0,frags:BAL.start.frags,stage:1,kills:0,best:1,up:{atk:0,hp:0,def:0,crit:0,spd:0},items:{},enh:{},inv:[],core:{lv:1,xp:0},pity:0,auto:true,qn:0,qk:0,ql:0,pets:[0,0,0,0],sk:BAL.skills.map((_,i)=>i?0:1),cp:BAL.skills.map(()=>0),eq:BAL.skillSlots.map((_,i)=>i?null:0),spity:0,last:storage.clock(),total:0,lvl:1,xp:0,cls:'',tal:{},rs:0});
+/* nº de slots de habilidade abertos (nível E fase atingidos) para o estado s */
+const skillSlotsOpenFor=s=>BAL.skillSlots.filter(x=>s.lvl>=x.lv&&s.best>=x.stage).length;
+let S=fresh();
+
+const num=(v,d,lo,hi)=>{v=+v;return Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):d};
+const int=(v,d,lo,hi)=>Math.floor(num(v,d,lo,hi));
+/* Migração por versão: cada passo leva v->v+1. Saves sem v (legado) são v0. */
+function migrate(o){
+  if(!o||typeof o!=='object'||Array.isArray(o))return {};
+  let v=int(o.v,0,0,1e6);
+  if(v<1){ // v0 -> v1: renomeações gemas/velas/lanterna -> cristais/fragmentos/núcleo
+    if(o.crystals===undefined&&o.gems!==undefined)o.crystals=o.gems;
+    if(o.frags===undefined&&o.candles!==undefined)o.frags=o.candles;
+    if(o.core===undefined&&o.lamp!==undefined)o.core=o.lamp;
+    v=1;
+  }
+  if(v<2){ // v1 -> v2: nível/XP do herói, classe, talentos
+    if(o.lvl===undefined)o.lvl=1;
+    if(o.xp===undefined)o.xp=0;
+    if(o.cls===undefined)o.cls='';
+    if(o.tal===undefined)o.tal={};
+    if(o.rs===undefined)o.rs=0;
+    v=2;
+  }
+  if(v<3){ // v2 -> v3: habilidades viram coleção (gacha); cp = cópias, eq = equipadas por slot, spity = pity das habilidades
+    if(o.cp===undefined)o.cp=[];
+    if(o.spity===undefined)o.spity=0;
+    v=3; // 'eq' ausente: sanitize equipa as já possuídas, 1 por slot desbloqueado
+  }
+  if(v<4){ // v3 -> v4: tipos de item (por classe), mochila ampliável, tickets e histórico de transações
+    const fix=it=>{if(it&&typeof it==='object'&&it.t===undefined&&SLOT[it.s])it.t=defType(it.s)};
+    if(o.items&&typeof o.items==='object')for(const k in o.items)fix(o.items[k]);
+    if(Array.isArray(o.inv))o.inv.forEach(fix);
+    if(o.bagX===undefined)o.bagX=0;
+    if(o.tk===undefined)o.tk=0;
+    if(o.log===undefined)o.log=[];
+    v=4;
+  }
+  o.v=v;
+  return o;
+}
+function cleanItem(it){
+  if(!it||typeof it!=='object'||!SLOT[it.s]||!BAL.slots.active.includes(it.s))return null;
+  const st={};let any=false;
+  if(it.st&&typeof it.st==='object')for(const k of STATO)if(k in it.st){st[k]=num(it.st[k],0,0,1e15);any=true}
+  if(!any)return null;
+  const t=TYPE[it.t]&&TYPE[it.t].slot===it.s?it.t:defType(it.s);
+  const o={s:it.s,t,r:int(it.r,0,0,RAR.length-1),lv:int(it.lv,1,1,9999),st};if(it.lk)o.lk=1;return o;
+}
+/* pontos de talento ganhos até o nível lvl */
+const tpTotalAt=lvl=>Math.max(0,lvl-BAL.classLevel+1)*BAL.talent.perLevel;
+/* Valida/sanea qualquer save carregado: números finitos e dentro de limites. */
+function sanitize(o){
+  const s=fresh(),BIG=1e300;
+  s.gold=num(o.gold,0,0,BIG);s.crystals=num(o.crystals,0,0,BIG);s.frags=num(o.frags,s.frags,0,BIG);
+  s.stage=int(o.stage,1,1,99999);s.best=Math.max(s.stage,int(o.best,1,1,99999));
+  s.kills=int(o.kills,0,0,BAL.stage.killsPerStage-1);
+  for(const k in s.up)s.up[k]=int(o.up&&o.up[k],0,0,1e6);
+  for(const sl of SLOTS){
+    const it=cleanItem(o.items&&o.items[sl.k]);
+    if(it&&it.s===sl.k)s.items[sl.k]=it;
+    const e=int(o.enh&&o.enh[sl.k],0,0,1e5);if(e)s.enh[sl.k]=e;
+  }
+  s.bagX=int(o.bagX,0,0,BAL.shop.bagMax);s.tk=int(o.tk,0,0,1e9);
+  if(Array.isArray(o.log))for(const x of o.log.slice(-BAL.log.max)){
+    if(!x||typeof x!=='object'||!LOG_CUR.includes(x.c))continue;
+    const e={t:num(x.t,0,0,8.64e15),k:String(x.k||'').slice(0,16),c:x.c,d:num(x.d,0,-1e300,1e300),b:num(x.b,0,0,1e300)};
+    if(x.n)e.n=String(x.n).slice(0,40);
+    s.log.push(e);
+  }
+  if(Array.isArray(o.inv))for(const x of o.inv){if(s.inv.length>=invMaxFor(s))break;const it=cleanItem(x);if(it)s.inv.push(it)}
+  s.core={lv:int(o.core&&o.core.lv,1,1,CORE_MAX),xp:num(o.core&&o.core.xp,0,0,BIG)};
+  s.pity=int(o.pity,0,0,1e6);s.auto=o.auto!==false;
+  s.qn=int(o.qn,0,0,1e6);s.qk=num(o.qk,0,0,BIG);s.ql=num(o.ql,0,0,BIG);
+  s.pets=s.pets.map((_,i)=>int(o.pets&&o.pets[i],0,0,9999));
+  s.sk=s.sk.map((d,i)=>int(o.sk&&o.sk[i],d,0,BAL.skillGacha.maxLv));
+  s.cp=s.cp.map((_,i)=>int(o.cp&&o.cp[i],0,0,1e6));
+  s.spity=int(o.spity,0,0,1e6);
+  if(Array.isArray(o.eq)){ // válida: só habilidades possuídas, sem repetir
+    const used=new Set();
+    s.eq=s.eq.map((_,j)=>{const id=o.eq[j];if(Number.isInteger(id)&&s.sk[id]>0&&!used.has(id)){used.add(id);return id}return null});
+  }else{ // migração: 1 habilidade possuída por slot desbloqueado, em ordem
+    const own=s.sk.map((l,i)=>l>0?i:-1).filter(i=>i>=0);
+    s.eq=s.eq.map((_,j)=>own[j]===undefined?null:own[j]);
+  }
+  s.total=num(o.total,0,0,BIG);
+  s.last=num(o.last,storage.clock(),0,8.64e15); // pode estar no futuro (relógio voltou): applyOffline trata
+  s.lvl=int(o.lvl,1,1,BAL.xp.maxLv);s.xp=num(o.xp,0,0,BIG);
+  s.eq=s.eq.map((id,j)=>j<skillSlotsOpenFor(s)?id:null); // slots ainda bloqueados ficam vazios
+  s.rs=int(o.rs,0,0,1e6);
+  if(typeof o.cls==='string'&&CLS[o.cls]&&s.lvl>=BAL.classLevel){
+    s.cls=o.cls;
+    let left=tpTotalAt(s.lvl);
+    for(const t of BAL.cls[s.cls].talents){const r=Math.min(int(o.tal&&o.tal[t.k],0,0,t.max),left);if(r>0){s.tal[t.k]=r;left-=r}}
+  }
+  return s;
+}
+/* aplica um objeto lido da camada de persistência (js/storage.js) */
+function applyRaw(r){try{S=r?sanitize(migrate(r)):fresh()}catch(e){S=fresh()}}
+function load(){applyRaw(storage.load())}
+function save(){S.last=storage.clock();storage.save(S)}
+/* Evolução da classe: nº de marcos de evoluções (BAL.evoLv) já atingidos (0..2). */
+const classTier=()=>BAL.evoLv.filter(l=>S.lvl>=l).length;
+const classEvoName=()=>S.cls?CLS[S.cls].evo[classTier()]:'';
+/* Soma dos bônus da classe (evolução atual) + talentos. */
+function classBonus(){
+  const b={};
+  const add=(o,m)=>{for(const k in o)b[k]=(b[k]||0)+o[k]*m};
+  if(S.cls&&BAL.cls[S.cls]){
+    const c=BAL.cls[S.cls];add(c.tiers[classTier()],1);
+    for(const t of c.talents){const r=S.tal[t.k]||0;if(r)add(t.eff,r)}
+  }
+  return b;
+}
+/* noBuff=true: stats sem o buff temporário da Fúria (para exibição). */
+function stats(noBuff){
+  const g={atk:0,hp:0,def:0,spd:0,crit:0,mag:0,dodge:0,block:0,pen:0,ls:0,regen:0},H=BAL.hero,b=classBonus(),cap=H.cap;
+  for(const s of SLOTS){const it=S.items[s.k];if(it){const m=itemM(it);for(const k in it.st)g[k]+=it.st[k]*m}}
+  const fury=(!noBuff&&buff>0)?1+buffAmt:1;
+  const lv=H.lvStat*(S.lvl-1),core=H.baseAtk+g.atk;
+  return{
+    atk:core*(1+lv+(b.atkM||0))*fury,
+    hp:(H.baseHp+g.hp)*(1+lv+(b.hpM||0)),
+    def:g.def*(1+(b.defM||0))+(b.defA||0),
+    crit:Math.min(H.critCap,H.baseCrit+g.crit+(b.critA||0)),
+    spd:1+Math.min(g.spd+(b.spdA||0),H.spdCap),
+    mag:(g.mag+core*(b.magAtk||0))*(1+(b.magM||0))*fury,
+    dodge:Math.min(cap.dodge,g.dodge+(b.dodgeA||0)),
+    block:Math.min(cap.block,g.block+(b.blockA||0)),
+    pen:Math.min(cap.pen,g.pen+(b.penA||0)),
+    ls:Math.min(cap.ls,g.ls+(b.lsA||0)),
+    regen:g.regen+(b.regenA||0),
+    cdR:b.cdR||0,dotM:b.dotM||0,durM:b.durM||0,shieldM:b.shieldM||0,stunBlk:b.stunBlk||0,
+    burnCh:b.burnCh||0,poisonCh:b.poisonCh||0,freezeCh:b.freezeCh||0,stunCh:b.stunCh||0
+  };
+}

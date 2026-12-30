@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Ilhas Astrais</title>
+<meta name="description" content="Ilhas Astrais é um jogo idle de RPG em cartoon 2D. Um pequeno espírito elemental luta sozinho pelas ilhas flutuantes, derrota monstros e chefes, coleta equipamentos de várias raridades, recruta companheiros, usa habilidades automáticas e ganha recompensas mesmo com o jogo fechado.">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#241b3f">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <div class="av" id="avatar" data-go="hero"><img alt="Herói" width="46" height="46" decoding="async"></div>
+    <div class="hi"><b id="hname">Nv 1</b><div class="xpb"><i id="hxp"></i></div><span class="pw"><span id="pwi"></span><span id="power">0</span></span></div>
+    <div class="rs"><div class="res"><span class="ri" data-ic="gold"></span><span id="gold">0</span></div><div class="res"><span class="ri" data-ic="crystal"></span><span id="crystals">0</span></div><div class="res"><span class="ri" data-ic="fragment"></span><span id="frags">0</span></div></div>
+  </header>
+  <div id="qbar" role="button" tabindex="0"></div>
+  <section id="scene">
+    <div id="bgimg"></div>
+    <div id="stinfo"></div>
+    <div class="unit" id="hero"><img alt="Herói" width="110" height="110" decoding="async"><div class="fxi" id="hfx"></div><div class="bar"><i></i></div></div>
+    <div id="fx"></div>
+    <div id="toast"></div>
+  </section>
+  <div id="skills"></div>
+  <div id="quick"></div>
+  <main id="panel"></main>
+  <nav id="tabs"></nav>
+</div>
+<div id="modal"><div class="box" id="mbox"></div></div>
+
+<script src="js/util.js"></script>
+<script src="js/art.js"></script>
+<script src="js/config.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/state.js"></script>
+<script src="js/game.js"></script>
+<script src="js/ui.js"></script>
+<script>
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><title>Preview ícones</title>
+<body style="margin:0;background:#3d2f6b;color:#fff;font:12px sans-serif;padding:16px">
+<div id="o" style="display:flex;flex-wrap:wrap;gap:14px"></div>
+<script>
+"slot_weapon slot_helm slot_armor slot_gloves slot_amulet slot_belt slot_cape slot_boots gold crystal fragment core".split(" ").forEach(n=>{
+o.insertAdjacentHTML("beforeend",`<div style="text-align:center"><div style="background:#2b2050;border:3px solid #6aa0ff;border-radius:10px;padding:8px"><img src="${n}.svg" width="96" height="96"></div><div style="margin-top:6px"><img src="${n}.svg" width="28" height="28" style="background:#2b2050;border:2px solid #b070ff;border-radius:6px;padding:3px"></div>${n}</div>`)})
+</script>

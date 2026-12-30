@@ -1,0 +1,228 @@
+'use strict';
+/* ============ BALANCEAMENTO ============
+   Único lugar com números de balanceamento. Mudou algo que afeta saves antigos
+   (formato/escala)? Incremente BAL.version e acrescente um passo em migrate() (state.js). */
+const BAL={
+  version:4,                       // versão do esquema do save (S.v)
+  classLevel:10,                   // nível do herói em que escolhe a classe
+  evoLv:[25,45],                   // níveis das evoluções 2 e 3 da classe (a 1ª vem ao escolher)
+  hero:{baseAtk:5,baseHp:80,baseCrit:.05,critCap:.75,spdCap:1.5,regenPct:.01,lvStat:.03, // lvStat: +% ATQ/HP por nível acima do 1
+    cap:{dodge:.5,block:.5,pen:.6,ls:.25}}, // regen: fração do HP máx por segundo
+  combat:{
+    critMult:2,                    // dano do crítico
+    dmgVar:[.9,.2],                // dano = atk*(min+rand*amp)
+    foeAtkInterval:1.2,            // s entre ataques de cada inimigo
+    defK:4,                        // mitigação = def/(def+defK*atkInimigo)
+    blockReduce:.5,minDmg:1,                // bloqueio bem-sucedido reduz o dano em 50%
+    magicDefPct:.5,                // fração da defesa que vale contra dano mágico
+    maxDt:.1,                      // teto do passo de simulação (s)
+    spawnDelay:.45,                // s até nova onda
+    deathDelay:1,                  // s após derrota
+    waveMax:{upTo3:1,upTo9:2,more:3}, // máx. de inimigos por onda conforme a fase
+    multiFoe:{hp:.85,atk:.6}       // fator por inimigo quando há 2+
+  },
+  enemy:{
+    baseHp:30,baseAtk:5,baseGold:4,
+    hpGrowth:1.17,atkGrowth:1.14,goldGrowth:1.16, // por fase
+    baseDef:1.5,defGrowth:1.14,
+    zone:{dodge:[0,.04,.06,.02],block:[0,.05,0,.08],magic:[0,.5,.2,.4]}, // por zona: esquiva, bloqueio, fração do ataque que é mágica
+    boss:{hp:6,atk:1.5,gold:8,def:1.3}
+  },
+  xp:{maxLv:60,need:{base:25,growth:1.15},kill:{base:3,growth:1.13,boss:6}},
+  status:{
+    burn:{dur:4,dps:.35},          // dps = fração de (ATQ+MAG) da fonte por segundo
+    poison:{dur:6,dps:.18,maxStacks:3},
+    freeze:{dur:3,slow:.4},        // reduz velocidade em 40%
+    stun:{dur:1.2,immune:3},       // atordoado perde ataques; imune por 'immune' s depois
+    shield:{dur:8},
+    bossMult:{stun:.5,freeze:.5},  // chefes resistem a controle
+    foeDotMult:.5,                 // DoT de inimigos no herói (fator sobre o ATQ deles)
+    zone:[{k:'stun',ch:.10},{k:'freeze',ch:.25},{k:'poison',ch:.30},{k:'burn',ch:.30}], // status por zona
+    bossChMult:1.5
+  },
+  talent:{perLevel:1,respec:{base:20,growth:1.5}}, // respec custa cristais: base*growth^(vezes já feitas)
+  stage:{killsPerStage:5,bossEvery:5,bossKillsNeeded:4,zones:4,stagesPerZone:10},
+  drop:{
+    crystalChance:.06,             // chance de cristal por inimigo comum
+    bossCrystalBase:2,bossCrystalStageDiv:5, // chefe: base + floor(fase/div)
+    fragsPerStage:1,fragsPerBoss:3 // Fragmentos de Núcleo ao concluir a fase
+  },
+  start:{frags:8},
+  slots:{active:['weapon','helm','armor','gloves','amulet','belt','cape','boots','pants','off','ring']}, // espaços de equipamento ativos (definidos em SLOT_DEFS); 'off' = mão secundária
+  core:{                           // Núcleo Astral (gacha)
+    maxLv:40,pityAt:25,pityTier:3, // pity: Mágico+ (índice 3)
+    pull1:1,pull10:10,             // custo em fragmentos
+    fragCrystalCost:3,             // cristais por 1 fragmento
+    costLv1:300,costBase:700,costGrowth:1.6,
+    tbl:[[80,15,5,0],[73.5,17,8,1.5],[68,20,10,2]], // pesos comum..mágico nos níveis 1-3
+    late:{common:{base:68,slope:4.5,min:6},unc:{base:20,slope:1.2,max:30},rare:{base:10,slope:1.2,max:26},magic:{base:2,slope:.9,max:20}},
+    high:[[.8,5],[.6,10],[.4,16],[.25,24]], // [peso por nível, nível inicial] épico..eterno
+    unlockLv:[1,1,1,2,6,11,17,25]
+  },
+  item:{
+    invMax:60,lvGrowth:1.1,jitter:[.92,.16],
+    classBonus:.1,                   // +10% nos atributos do item quando a classe preferida dele é a do herói
+    extraRarity:2,extraW:{crit:.5,spd:.5,other:.35},
+    secondary:{minRarity:3,every:2,max:3,rarStep:.35,jitter:[.9,.2], // 1 secundário no Mágico, +1 a cada 'every' raridades
+      base:{dodge:.012,block:.015,pen:.012,ls:.006,regen:.0006},magW:.5},
+    enhCost:50,enhGrowth:1.4,enhBonus:.1,
+    sellMult:1.5,sellLvGrowth:1.05,sellCommonMaxRar:1,
+    fuseCount:3,
+    confirmSellRar:2,                // Raro+ pede confirmação ao vender/reciclar
+    recycleFrags:[0,0,1,2,4,8,16,32] // fragmentos ao reciclar, por raridade (0 = não recicla)
+  },
+  power:{atk:5,hp:.2,def:3,crit:2000,spd:1500,mag:4,dodge:1500,block:1200,pen:1500,ls:3000,regen:30000}, // pesos do "poder"
+  pet:{dpsPerLv:.2,lvCostDiv:2},
+  skills:[ // habilidades automáticas (id = índice). r = índice em RAR. Valor = base + perLv*nível. cd em s.
+    {k:'rain',a:'slot_wand',t:'Dano em área',n:'Chuva Astral',i:'☄️',r:0,cd:8,dmg:{base:4,perLv:.4},st:{k:'burn',ch:.5}},                                // x (ATQ+mágico) em todos; chance de queimar
+    {k:'heal',a:'crystal',t:'Cura',n:'Brilho Restaurador',i:'💚',r:1,cd:15,heal:{base:.35,perLv:.03},shield:{base:.2,perLv:0},castBelow:.65}, // fração do HP máx
+    {k:'fury',a:'fragment',t:'Buff',n:'Fúria Elemental',i:'🔥',r:2,cd:20,buff:{base:.6,perLv:.05,dur:6}},                                       // bônus de ATQ
+    {k:'toxic',t:'Debuff',n:'Nuvem Tóxica',i:'☠️',r:1,cd:12,dmg:{base:1,perLv:.1},st:{k:'poison',ch:1}},                             // debuff: envenena todos
+    {k:'frost',t:'Debuff',n:'Geada Estelar',i:'❄️',r:2,cd:14,dmg:{base:2.5,perLv:.25},st:{k:'freeze',ch:.8}},                         // dano + congela
+    {k:'ward',a:'slot_shield',t:'Escudo',n:'Barreira Astral',i:'🛡️',r:0,cd:18,shield:{base:.3,perLv:.03}},                                          // escudo de fração do HP máx
+    {k:'nova',a:'slot_orb',t:'Dano em área',n:'Supernova',i:'💥',r:4,cd:22,dmg:{base:9,perLv:.9},st:{k:'burn',ch:1}},                                   // dano em área enorme
+    {k:'bless',a:'fragment',t:'Buff',n:'Bênção Estelar',i:'🌟',r:5,cd:28,heal:{base:.25,perLv:.02},shield:{base:.25,perLv:.02},buff:{base:.9,perLv:.08,dur:8}}
+  ],
+  skillGacha:{
+    maxLv:10,
+    weights:[[0,50],[1,28],[2,15],[4,6],[5,1]],       // [índice de raridade (RAR), peso]
+    pityAt:30,pityMinRar:4,                            // a cada pityAt invocações sem Épico+ (índice RAR 4+), a próxima é garantida
+    pulls:{one:1,ten:10},
+    cost:{crystals:{one:10,ten:90},frags:{one:3,ten:27},tk:{one:1,ten:10}},
+    copies:{base:2,step:1},                            // cópias p/ subir de Nv n -> n+1: base + (n-1)*step
+    maxRefund:{frags:1}                                // cópia extra de skill no nível máx. devolve fragmentos
+  },
+  skillSlots:[{lv:1,stage:1},{lv:8,stage:5},{lv:20,stage:15},{lv:35,stage:30}], // slot desbloqueia com nível E fase (melhor)
+  ui:{castFlash:.5},
+  quest:{rewardBase:10,rewardPerLv:8,kills:{base:5,growth:2,add:5},stage:{base:3,add:6},pulls:{mul:3}},
+  offline:{mult:.5,capHours:8,minSec:60}
+};
+
+/* ============ classes ============
+   tiers[i]: bônus TOTAL da evolução i (substitui a anterior). Talentos: eff é por rank.
+   Chaves: atkM hpM defM magM (multiplicadores), defA (flat), magAtk (fração do ATQ vira dano mágico),
+   spdA critA dodgeA blockA penA lsA regenA (somados), cdR (recarga), dotM, durM, shieldM,
+   burnCh poisonCh freezeCh stunCh (chance ao acertar), stunBlk (chance de atordoar ao bloquear). */
+BAL.cls={
+  guard:{tiers:[{defM:.25,defA:3,hpM:.15,blockA:.08},{defM:.45,defA:8,hpM:.3,blockA:.14,regenA:.003},{defM:.7,defA:16,hpM:.5,blockA:.2,regenA:.006,shieldM:.5}],
+    talents:[{k:'bulwark',n:'Baluarte',max:5,eff:{hpM:.04}},{k:'ironskin',n:'Pele de Ferro',max:5,eff:{defM:.05}},{k:'shieldwall',n:'Muralha',max:5,eff:{blockA:.02}},{k:'vigor',n:'Vigor',max:5,eff:{regenA:.001}},{k:'aegis',n:'Égide',max:5,eff:{shieldM:.15}},{k:'bash',n:'Golpe de Escudo',max:5,eff:{stunBlk:.05}}]},
+  hunter:{tiers:[{spdA:.12,critA:.06,atkM:.05},{spdA:.22,critA:.1,atkM:.12,dodgeA:.05},{spdA:.35,critA:.16,atkM:.2,dodgeA:.1,penA:.1}],
+    talents:[{k:'aim',n:'Mira',max:5,eff:{critA:.015}},{k:'frenzy',n:'Frenesi',max:5,eff:{spdA:.03}},{k:'evade',n:'Esquiva',max:5,eff:{dodgeA:.02}},{k:'fangs',n:'Presas',max:5,eff:{penA:.03}},{k:'venom',n:'Veneno',max:5,eff:{poisonCh:.08}},{k:'thirst',n:'Sede de Caça',max:5,eff:{lsA:.01}}]},
+  arcane:{tiers:[{magAtk:.35,magM:.1,burnCh:.08},{magAtk:.6,magM:.25,burnCh:.12,freezeCh:.08,cdR:.1},{magAtk:.9,magM:.45,burnCh:.16,freezeCh:.12,cdR:.2,dotM:.3,durM:.25}],
+    talents:[{k:'flames',n:'Chamas',max:5,eff:{burnCh:.04}},{k:'frost',t:'Debuff',n:'Geada',max:5,eff:{freezeCh:.04}},{k:'power',n:'Poder Arcano',max:5,eff:{magM:.06}},{k:'mastery',n:'Maestria',max:5,eff:{cdR:.04}},{k:'corrode',n:'Corrosão',max:5,eff:{dotM:.1}},{k:'daze',n:'Atordoar',max:5,eff:{stunCh:.02}}]}
+};
+
+/* ============ tipos de item (por classe) ============
+   slot = espaço; cls = classe preferida (+BAL.item.classBonus); ia = ícone; g = gênero do nome. */
+BAL.types={
+  sword:{slot:'weapon',cls:'guard',n:'Espada',g:'f',ia:'slot_weapon',dist:{atk:1,hp:.25,def:.35,mag:.15}},
+  axe:{slot:'weapon',cls:'guard',n:'Machado',g:'m',ia:'slot_axe',dist:{atk:1.15,hp:.3,def:.1}},
+  bow:{slot:'weapon',cls:'hunter',n:'Arco',g:'m',ia:'slot_bow',dist:{atk:1,crit:.25,hp:.2,def:.1},extra:'spd'},
+  dagger:{slot:'weapon',cls:'hunter',n:'Adaga',g:'f',ia:'slot_dagger',dist:{atk:.75,crit:.4,def:.15},extra:'spd'},
+  staff:{slot:'weapon',cls:'arcane',n:'Cajado',g:'m',ia:'slot_staff',dist:{atk:.4,mag:1,hp:.25,def:.2}},
+  wand:{slot:'weapon',cls:'arcane',n:'Varinha',g:'f',ia:'slot_wand',dist:{atk:.45,mag:.85,crit:.15,hp:.15},extra:'spd'},
+  helm:{slot:'helm',n:'Elmo',g:'m',ia:'slot_helm'},
+  hat:{slot:'helm',n:'Chapéu',g:'m',ia:'slot_hat'},  // variação visual do elmo (mesmos atributos)
+  armor:{slot:'armor',n:'Armadura',g:'f',ia:'slot_armor'},
+  gloves:{slot:'gloves',n:'Luvas',g:'fp',ia:'slot_gloves'},
+  amulet:{slot:'amulet',n:'Amuleto',g:'m',ia:'slot_amulet'},
+  belt:{slot:'belt',n:'Cinto',g:'m',ia:'slot_belt'},
+  cape:{slot:'cape',n:'Capa',g:'f',ia:'slot_cape'},
+  boots:{slot:'boots',n:'Botas',g:'fp',ia:'slot_boots'},
+  pants:{slot:'pants',n:'Calça',g:'f',ia:'slot_pants'},
+  shield:{slot:'off',cls:'guard',n:'Escudo',g:'m',ia:'slot_shield',dist:{def:2,hp:1.2},sec:['block','regen','dodge']},
+  quiver:{slot:'off',cls:'hunter',n:'Aljava',g:'f',ia:'slot_quiver',dist:{atk:.5,crit:.3,hp:.2},sec:['pen','dodge','ls'],extra:'spd'},
+  book:{slot:'off',cls:'arcane',n:'Livro',g:'m',ia:'slot_book',dist:{mag:1,hp:.5,def:.3},sec:['mag','regen','ls']},
+  orb:{slot:'off',cls:'arcane',n:'Orbe',g:'m',ia:'slot_orb',dist:{mag:.8,atk:.3,hp:.3},sec:['mag','pen','regen']},
+  ring:{slot:'ring',n:'Anel',g:'m',ia:'slot_ring'}
+};
+/* ============ loja, cristais e histórico ============
+   Pagamentos reais NÃO existem nesta versão: preços em R$ são só dados. */
+BAL.shop={
+  payNote:'Pagamentos chegam com a versão online',
+  packs:[ // pacotes de cristais (brl = preço em reais, só informativo)
+    {id:'cr50',n:'Punhado de Cristais',crystals:50,brl:4.9},
+    {id:'cr130',n:'Bolsa de Cristais',crystals:130,brl:9.9,tag:'+30%'},
+    {id:'cr350',n:'Baú de Cristais',crystals:350,brl:24.9,tag:'+40%'},
+    {id:'cr800',n:'Cofre de Cristais',crystals:800,brl:49.9,tag:'+60%'},
+    {id:'cr1800',n:'Tesouro Astral',crystals:1800,brl:99.9,tag:'+80%'}
+  ],
+  bagStep:10,bagMax:6,
+  goods:[ // cost: uma moeda; número fixo ou {base,growth,by} (by: 'best' = fase máx., 'bag' = ampliações já feitas)
+    {id:'frag10',n:'Pacote de Fragmentos',d:'+12 Fragmentos de Núcleo',give:{frags:12},cost:{crystals:30}},
+    {id:'frag50',n:'Caixa de Fragmentos',d:'+60 Fragmentos de Núcleo',give:{frags:60},cost:{crystals:140}},
+    {id:'fragG',n:'Fragmentos de Ouro',d:'+5 Fragmentos (preço sobe com a fase)',give:{frags:5},cost:{gold:{base:120,growth:1.16,by:'best'}}},
+    {id:'tk5',n:'Tickets de Invocação ×5',d:'Invocam habilidades sem gastar cristais',give:{tk:5},cost:{crystals:45}},
+    {id:'tk12',n:'Tickets de Invocação ×12',d:'Pacote econômico',give:{tk:12},cost:{crystals:100}},
+    {id:'bag',n:'Ampliar mochila',d:'+10 espaços de item',give:{bagX:1},cost:{crystals:{base:25,growth:1.6,by:'bag'}},limit:'bag'}
+  ]
+};
+BAL.log={max:120};
+const LOG_CUR=['gold','crystals','frags','tk']; // moedas que entram no histórico (tk = tickets de invocação)
+const TXL={shop:'Loja',quest:'Missão',boss:'Chefe',pet:'Companheiro',respec:'Talentos',frag:'Troca de fragmentos',summon:'Invocação',offline:'Offline'};
+
+/* ============ dados ============ */
+const ICON={gold:'🪙',crystal:'💎',frag:'💠',core:'🌀',tk:'🎟️'};
+const ZONES=['Ilha das Folhas','Ruínas Sombrias','Pântano Flutuante','Ilha Vulcânica'];
+const MON=['Broto Espinhoso','Morcego de Cinzas','Sapo de Bruma','Golem de Brasa'];
+const BOSS=['Guardião Raiz','Senhor do Eclipse','Rainha da Névoa','Colosso Ígneo'];
+const RAR=[{n:'Comum',c:'#9aa3ad',m:1},{n:'Incomum',c:'#4cc36a',m:1.7},{n:'Raro',c:'#3d8bff',m:2.8},{n:'Mágico',c:'#b05cff',m:4.6},{n:'Épico',c:'#ff9a2e',m:7.5},{n:'Lendário',c:'#ff4d5e',m:12},{n:'Mítico',c:'#ff5fc4',m:20},{n:'Eterno',c:'#ffe14d',m:35}];
+const ADJ={m:['Simples','de Brasa','Rúnico','Radiante','Ancestral','Celestial','Divino','Eterno'],f:['Simples','de Brasa','Rúnica','Radiante','Ancestral','Celestial','Divina','Eterna'],fp:['Simples','de Brasa','Rúnicas','Radiantes','Ancestrais','Celestiais','Divinas','Eternas']}; // adjetivos por gênero/número
+const CORE_MAX=BAL.core.maxLv,PITY_AT=BAL.core.pityAt,PITY_TIER=BAL.core.pityTier,INV_MAX=BAL.item.invMax;
+const SLOT_DEFS=[ // todos os espaços conhecidos; BAL.slots.active decide quais existem no jogo. ia = ícone em assets/icons
+  {k:'weapon',n:'Arma',ic:'⚔️',ia:'slot_weapon'},
+  {k:'helm',n:'Elmo',ic:'⛑️',ia:'slot_helm'},
+  {k:'armor',n:'Armadura',ic:'🛡️',ia:'slot_armor'},
+  {k:'gloves',n:'Luvas',ic:'🧤',ia:'slot_gloves'},
+  {k:'amulet',n:'Amuleto',ic:'📿',ia:'slot_amulet'},
+  {k:'belt',n:'Cinto',ic:'🪢',ia:'slot_belt'},
+  {k:'cape',n:'Capa',ic:'🧣',ia:'slot_cape'},
+  {k:'boots',n:'Botas',ic:'👢',ia:'slot_boots'},
+  {k:'pants',n:'Calça',ic:'👖',ia:'slot_pants'},
+  {k:'off',n:'Mão secundária',ic:'🔰',ia:'slot_shield'},
+  {k:'ring',n:'Anel',ic:'💍',ia:'slot_ring'}
+];
+const SLOTS=SLOT_DEFS.filter(x=>BAL.slots.active.includes(x.k));
+const SLOT=Object.fromEntries(SLOT_DEFS.map(x=>[x.k,x]));
+/* Tipos de item (tabela em BAL.types). Cada tipo pertence a um espaço; cls = classe preferida (bônus BAL.item.classBonus).
+   dist/sec/extra opcionais: substituem DIST/SECP/EXTRA do espaço. g = gênero do nome (m, f, fp). */
+const TYPE=Object.fromEntries(Object.entries(BAL.types).map(([k,v])=>[k,Object.assign({k},v)]));
+const TYPE_LIST=Object.values(TYPE);
+const typesOf=slot=>TYPE_LIST.filter(t=>t.slot===slot);
+const defType=slot=>slot==='weapon'?'staff':typesOf(slot)[0].k; // saves antigos: a arma única era um cajado
+const itemCls=it=>(TYPE[it.t]&&TYPE[it.t].cls)||'';
+const STATB={atk:1.5,hp:15,def:.8,crit:.006,spd:.02,mag:1.2};
+const STATL={atk:'ATQ',hp:'Vida',def:'Defesa',crit:'Crítico',spd:'Velocidade',mag:'Dano mágico',dodge:'Esquiva',block:'Bloqueio',pen:'Penetração',ls:'Roubo de vida',regen:'Regeneração'};
+const STATO=['hp','atk','def','crit','spd','mag','dodge','block','pen','ls','regen'];
+const SECP={weapon:['pen','mag','ls'],helm:['mag','regen','dodge'],armor:['block','regen','pen'],gloves:['pen','ls','dodge'],amulet:['mag','ls','regen'],belt:['block','regen','ls'],cape:['dodge','block','mag'],boots:['dodge','regen','pen'],pants:['dodge','block','regen'],off:['block','regen','dodge'],ring:['ls','pen','regen']}; // pool de secundárias por espaço
+const DIST={weapon:{atk:1,hp:.25,def:.25,mag:.3},helm:{def:.7,hp:.4},armor:{hp:1,def:.3},gloves:{atk:.5,crit:1},amulet:{atk:.55,hp:.35},belt:{hp:.6,def:.3},cape:{def:.6,hp:.35},boots:{spd:1,hp:.3},pants:{def:.6,hp:.55},off:{def:.8,hp:.5},ring:{atk:.4,crit:.45}};
+const EXTRA={weapon:'crit',helm:'atk',armor:'atk',gloves:'spd',amulet:'crit',belt:'atk',cape:'atk',boots:'def',pants:'atk',off:'atk',ring:'spd'};
+const PETS=[ // Companheiros; cost em cristais, mult = fração do ATQ do herói por segundo
+  {n:'Vaga-lume',cost:5,mult:.25,d:'Pisca e dá choques constantes.'},
+  {n:'Coruja Rúnica',cost:25,mult:.45,d:'Dispara runas sem parar.'},
+  {n:'Raposa de Brasa',cost:100,mult:.8,d:'Rápida e furiosa.'},
+  {n:'Dragãozinho de Cristal',cost:400,mult:1.4,d:'Sopra fagulhas cristalinas.'}
+];
+const SKILLS=BAL.skills;
+const pc0=x=>Math.round(x*100);
+/* descrição de uma habilidade no nível l (texto montado dos campos de BAL.skills) */
+function skillDesc(d,l){
+  const v=o=>o.base+o.perLv*l,p=[];
+  if(d.dmg)p.push(`Causa ${pc0(v(d.dmg))}% de dano em todos os inimigos`);
+  if(d.st)p.push(`${pc0(d.st.ch)}% de chance de aplicar ${STATUS_NAME[d.st.k]}`);
+  if(d.heal)p.push(`Cura ${pc0(v(d.heal))}% do HP máx`);
+  if(d.shield)p.push(`Escudo de ${pc0(v(d.shield))}% do HP máx`);
+  if(d.buff)p.push(`+${pc0(v(d.buff))}% de ATQ por ${d.buff.dur}s`);
+  return p.join('. ')+'.';
+}
+const SKILL_TYPE=d=>d.t;
+
+const CLASSES=[
+  {k:'guard',n:'Guardião',ic:'🛡️',d:'Defesa e bloqueio. Resiste ao que vier e protege com escudos.',evo:['Sentinela','Protetor Celestial','Titã Ancestral']},
+  {k:'hunter',n:'Caçador',ic:'🏹',d:'Velocidade e crítico. Ataca rápido, esquiva e envenena.',evo:['Rastreador','Arqueiro Astral','Predador Eterno']},
+  {k:'arcane',n:'Arcanista',ic:'🔮',d:'Magia, área e status. Queima, congela e atordoa.',evo:['Conjurador','Mestre Rúnico','Sábio Primordial']}
+];
+const CLS=Object.fromEntries(CLASSES.map(c=>[c.k,c]));
+const STATUS_ICON={burn:'🔥',poison:'☠️',freeze:'❄️',stun:'💫',shield:'🛡️'};
+const STATUS_NAME={burn:'Queimadura',poison:'Veneno',freeze:'Congelamento',stun:'Atordoamento',shield:'Escudo'};
+const BLBL={atkM:'ATQ',hpM:'Vida',defM:'Defesa',magM:'Dano mágico',defA:'Defesa',magAtk:'ATQ como mágico',spdA:'Vel. ataque',critA:'Crítico',dodgeA:'Esquiva',blockA:'Bloqueio',penA:'Penetração',lsA:'Roubo de vida',regenA:'Regen. de HP/s',cdR:'Recarga rápida',dotM:'Dano de status',durM:'Duração de status',shieldM:'Escudos',burnCh:'Chance de queimar',poisonCh:'Chance de envenenar',freezeCh:'Chance de congelar',stunCh:'Chance de atordoar',stunBlk:'Atordoar ao bloquear'};
