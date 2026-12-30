@@ -14,7 +14,7 @@
 <body>
 <div id="app">
   <header id="top">
-    <div class="av" id="avatar" data-go="hero"><img alt="Herói" width="46" height="46" decoding="async"></div>
+    <div class="av" id="avatar" role="button" tabindex="0" aria-label="Abrir perfil"><img alt="Herói" width="46" height="46" decoding="async"></div>
     <div class="hi"><b id="hname">Nv 1</b><div class="xpb"><i id="hxp"></i></div><span class="pw"><span id="pwi"></span><span id="power">0</span></span></div>
     <span id="cloudi" style="display:none;position:absolute;top:1px;right:4px;font-size:11px;line-height:1;pointer-events:none;opacity:.85"></span><div class="rs"><div class="res"><span class="ri" data-ic="gold"></span><span id="gold">0</span></div><div class="res"><span class="ri" data-ic="crystal"></span><span id="crystals">0</span></div><div class="res"><span class="ri" data-ic="fragment"></span><span id="frags">0</span></div></div>
   </header>
@@ -27,11 +27,15 @@
     <div class="unit" id="hero"><div class="sh"></div><img alt="Herói" width="110" height="110" decoding="async"><div class="fxi" id="hfx"></div><div class="bar"><i></i></div></div>
     <div id="sfx"></div>
     <div id="fx"></div>
-    <div id="toast"></div>
   </section>
   <div id="skills"></div>
   <div id="quick"></div>
+  <section id="chat" aria-label="Chat">
+    <div class="cht" role="tablist"><button role="tab" data-ct="battle" class="on" aria-selected="true">⚔️ Batalha</button><button role="tab" data-ct="players" aria-selected="false">👥 Jogadores</button><button class="chrk" data-go="ranking" aria-label="Ranking de poder" title="Ranking de poder">🏆</button><button class="chtog" aria-label="Recolher ou expandir o chat" aria-expanded="true">▾</button></div>
+    <div class="chb"><div id="chBattle" class="chlog" role="log" aria-live="off"></div><div id="chPlayers" class="chlog" hidden></div></div>
+  </section>
   <main id="panel"></main>
+  <div id="toast" role="status" aria-live="polite"></div>
   <nav id="tabs"></nav>
 </div>
 <div id="modal"><div class="box" id="mbox"></div></div>
@@ -39,11 +43,15 @@
 <script src="js/util.js"></script>
 <script src="js/art.js"></script>
 <script src="js/config.js"></script>
+<script src="js/social.js"></script>
+<script src="js/chat.js"></script>
 <script src="js/storage.js"></script>
 <script src="js/state.js"></script>
 <script src="js/game.js"></script>
 <script src="js/fx.js"></script>
 <script src="js/cloud.js"></script>
+<script src="js/online.js"></script>
+<script src="js/social-ui.js"></script>
 <script src="js/ui.js"></script>
 <script>
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){const had=!!navigator.serviceWorker.controller;let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl){rl=true;location.reload()}});addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}

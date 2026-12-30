@@ -1,6 +1,6 @@
 # Ilhas Astrais
 
-Jogo idle de RPG em JS puro (sem build, sem dependências). Scripts clássicos globais em `js/`, todo o balanceamento em `BAL` (`js/config.js`). Mudou o formato do save? Suba `BAL.version` e acrescente um passo em `migrate()` (`js/state.js`). O save atual é **v4**.
+Jogo idle de RPG em JS puro (sem build, sem dependências). Scripts clássicos globais em `js/`, todo o balanceamento em `BAL` (`js/config.js`). Mudou o formato do save? Suba `BAL.version` e acrescente um passo em `migrate()` (`js/state.js`). O save atual é **v7** (v7 = nick público).
 
 ## Estrutura de pastas
 
@@ -13,6 +13,9 @@ js/config.js          BAL (balanceamento), tipos de item (BAL.types), loja (BAL.
 js/storage.js         camada de persistência trocável {load, save, clock} (hoje: localStorage)
 js/state.js           estado, migração por versão, sanitize, stats
 js/game.js            regras: combate, itens, fusão, loja, histórico, missões, offline
+js/social.js          PURO: nick, filtro de palavrões, anti-spam, bloqueados, resumo do perfil (testado)
+js/online.js          Firestore: perfil público, nick único, ranking, chat global (usa o SDK de cloud.js)
+js/social-ui.js       telas: perfil, edição de nick, ranking, aba Jogadores do chat
 js/ui.js              telas, painel, modais, loop
 assets/               artes geradas por IA (icons, ui, characters, enemies, backgrounds; sheets/ são folhas-fonte)
 art/icons/            SVGs provisórios de ícones (fallback)
@@ -44,6 +47,32 @@ Usa só `node:test` (Node 20+). Os testes carregam `js/*.js` num `vm` com DOM st
 ## Loja, cristais e histórico
 
 A aba **Loja** mostra pacotes de cristais (`BAL.shop.packs`, preço em R$ só como dado) com o botão **Comprar desabilitado** ("Pagamentos chegam com a versão online"). Já funcionam: fragmentos (cristais ou ouro), tickets de invocação (usados na aba Habilidades) e ampliação da mochila. Toda movimentação de ouro/cristais/fragmentos/tickets relevante vai para `S.log` (data, tipo, delta, saldo) e aparece em **Histórico** (Loja → Histórico, ou Mais). Não há integração de pagamento.
+
+## Poder, nick, perfil, ranking e chat global (v1.9)
+
+- **Poder de combate**: um só número — `heroPower()` (`js/game.js`), que usa `powerOf()` com os pesos de `BAL.power`. É o da barra superior, do inventário, do perfil e do ranking.
+- **Reciclar tudo** (aba Equipar): escolhe a raridade máxima (padrão Incomum), mostra quantos itens por raridade e o ganho (baixa raridade vira ouro; Raro+ vira fragmentos, valores de `BAL.item`). Nunca recicla bloqueados nem equipados; Raro ou acima exige uma 2ª confirmação com a contagem exata.
+- **Nick** (`S.nick`, padrão `Espirito####`; nunca nome/e-mail do Google): 3–16 caracteres, letras (com acento), números, espaço simples, `_` e `-`, filtro de palavrões (`BAL.badWords`), troca a cada 24 h (`BAL.nick.changeMs`). Com login, é reservado na nuvem; sem login vale só no aparelho.
+- **Perfil**: toque na foto do herói (ou no nome de alguém no chat/ranking).
+- **Ranking de poder**: aba Mais → Ranking (e atalho 🏆 no chat). Top 50, cache de 60 s.
+- **Chat global**: aba Jogadores do chat; só liga com login e depois de abrir a aba; desliga com o app escondido. Máx. 200 caracteres, 1 mensagem a cada 3 s, filtro de palavrões, bloqueio local de jogadores.
+
+### Coleções do Firestore
+
+| Coleção | Conteúdo | Quem lê / escreve |
+|---|---|---|
+| `saves/{uid}` | save completo (privado) | só o dono |
+| `players/{uid}` | `nick, nickKey, cls, evo, lvl, stage, cp, equip{11 espaços}, updatedAt, lastChat` (sem e-mail/nome/foto do Google) | lê: qualquer logado; escreve: só o dono (sem delete) |
+| `nicks/{nick em minúsculas sem acento, espaço→_}` | `{uid, nick, at}` — garante nick único | lê: logado; cria/atualiza/apaga: só o dono, e só a chave que está em `players/{uid}.nickKey` |
+| `chatGlobal/{id}` | `{uid, nick, cls, lvl, text(≤200), ts}` | lê: logado; cria: só com `uid` próprio, `nick` igual ao de `players`, `ts == request.time` e `players/{uid}.lastChat` atualizado no mesmo lote (intervalo mínimo de 2 s por regras); sem editar/apagar |
+
+Consultas: ranking = `players` ordenado por `cp` desc, limite 50 (+ uma contagem para a posição de quem está fora do top 50); chat = `chatGlobal` ordenado por `ts` desc, limite 50 (`onSnapshot`). Índices de campo único já são automáticos. Lembre de ativar o Firestore em modo produção e **publicar as regras** (o jogo não funciona online sem elas):
+
+```
+firebase deploy --only firestore:rules
+```
+
+**Limitações (sem Cloud Functions, plano Spark):** `cp`, nível, fase e equipamentos vêm do cliente e podem ser forjados por quem editar o código — as regras só validam formato e tetos. Antes de dar recompensa real pelo ranking, valide/recalcule em servidor. O filtro de palavrões, o anti-repetição, o intervalo de troca de nick e o bloqueio de jogadores são só do cliente; a unicidade do nick usa uma chave calculada no cliente (as regras não removem acentos); o conteúdo interno de `equip` não é validado campo a campo. As regras fazem 1–3 leituras extras por gravação (`getAfter`).
 
 ## Persistência online (Firebase) — como plugar depois
 

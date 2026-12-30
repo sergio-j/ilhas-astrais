@@ -5,7 +5,7 @@ function closeModal(){$('#modal').classList.remove('on')}
 let tab='hero',dirty=true,bagFilter='all',bagSort='rar',skCur='crystals';
 /* abas do menu inferior; 'class' e 'core' são telas secundárias que acendem a aba pai */
 const TABS=[['hero','Herói','menu_hero','🧙'],['gear','Equipar','menu_equip','🎒'],['pets','Compan.','menu_pets','🐾'],['skills','Habilid.','menu_skills','✨'],['shop','Loja','','🛒'],['more','Mais','','⋯']];
-const NAVOF={class:'hero',core:'gear',history:'shop'};
+const NAVOF={class:'hero',core:'gear',history:'shop',ranking:'more'};
 function buildTabs(){$('#tabs').innerHTML=TABS.map(([k,n,ic,fb])=>`<button data-tab="${k}"><span class="ti">${ic?aIcon(ic,fb,'',40):fb}</span>${n}<i class="dot" data-dot="${k}"></i></button>`).join('')}
 function paintTabs(){const on=NAVOF[tab]||tab;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===on))}
 function go(t){tab=t;paintTabs();lastSig='';render();const p=$('#panel');p.scrollTop=0;p.classList.remove('anim');void p.offsetWidth;p.classList.add('anim')}
@@ -56,7 +56,8 @@ function flt(t,cls,who){
   if(cls==='gold'){d.style.left='64%';d.style.top='36px'}
   fx.appendChild(d);setTimeout(()=>d.remove(),1000);
 }
-function toast(t){$('#toast').textContent=t;toastT=3}
+/* Aviso de AÇÃO DO JOGADOR em menus (comprar, equipar, vender...). Fica numa faixa fora do cenário de batalha; o combate usa Chat.battle. */
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');toastT=3}
 
 function row(ic,title,desc,btn,cost,cur,act,arg,gem,extra){
   return `<div class="card"><div class="ic" ${extra||''}>${ic}</div><div class="tx"><b>${title}</b><span>${desc}</span></div>${btn?`<button class="buy ${gem?'gem':''}" data-act="${act}" data-arg="${arg}" data-cost="${cost}" data-cur="${cur}">${btn}</button>`:''}</div>`;
@@ -68,6 +69,7 @@ function panelSig(){
     case 'hero':return [S.lvl,Math.floor(S.xp),fmt(st.mag),pct(st.dodge),pct(st.block),pct(st.pen),pct(st.ls),st.regen,fmt(st.atk),fmt(st.hp),fmt(st.def),st.crit,st.spd,fmt(totalDps(st)),S.cls,tpFree()].join('|');
     case 'gear':return JSON.stringify([S.items,S.enh,S.inv,bagFilter,bagSort,fmt(heroPower()),S.cls,S.bagX]);
     case 'shop':return [fmt(S.crystals),fmt(S.gold),S.frags,S.tk,S.bagX,S.best].join('|');
+    case 'ranking':return [Online.rk.status,Online.rk.at,Online.rk.throttled,Online.ready,Online.logged,S.nick,Online.rk.me&&Online.rk.me.rank].join('|');
     case 'history':return S.log.length+'|'+(S.log.length?S.log[S.log.length-1].t:0);
     case 'core':return JSON.stringify([S.frags,S.core.lv,S.pity,S.auto,fmt(S.gold),fmt(S.crystals)]);
     case 'pets':return JSON.stringify([fmt(S.crystals),S.pets,fmt(st.atk)]);
@@ -108,12 +110,14 @@ function render(){
   if(tab==='skills')h+=skillsHtml();
   if(tab==='shop')h+=shopHtml();
   if(tab==='history')h+=historyHtml();
+  if(tab==='ranking')h+=rankingShell();
   if(tab==='class')h+=classTabHtml();
   if(tab==='more'){
     const mm=offlineGain(3600);
     const q=questDef(S.qn),qp=Math.min(q.g,q.p()),ok=qp>=q.g;
     h+=`<h3>Missão</h3><div class="card"><div class="ic">📜</div><div class="tx"><b>${q.t}</b><span>${fmt(qp)}/${fmt(q.g)}</span><div class="xpb"><i style="width:${qp/q.g*100}%"></i></div></div><button class="buy gem ${ok?'':'off'}" data-act="claimq">${ok?'Coletar':''} ${ICON.crystal}${q.gem}</button></div>`;
     h+=cloudCard();
+    h+=`<div class="card"><div class="ic">🏆</div><div class="tx"><b>Ranking de poder</b><span>Veja os jogadores mais fortes e toque para ver o perfil.</span></div><button class="buy gem" data-go="ranking">Abrir</button></div>`;
     h+=`<h3>Progresso</h3><div class="stats"><div><b>${S.best}</b>Melhor fase</div><div><b>${fmt(S.total)}</b>Abates</div><div><b>${fmt(mm.g)}</b>${ICON.gold}/hora off</div></div>
     <p class="mini">O Espírito Novato continua treinando por até ${BAL.offline.capHours} horas com o jogo fechado.</p>
     <div class="card"><div class="tx"><b>Reiniciar jogo</b><span>Apaga todo o progresso.</span></div><button class="buy off" data-c="red" data-act="reset">Apagar</button></div>
@@ -121,18 +125,20 @@ function render(){
     <p class="mini">Artes geradas por IA (Gemini) pelo autor do projeto. Veja o README.</p>`;
   }
   p.innerHTML=h;dirty=false;lastSig=panelSig();refreshAfford();paintDots();
+  if(tab==='ranking')paintRanking();
 }
 $('#panel').onclick=e=>{
   const b=e.target.closest('[data-act]');if(!b||b.disabled||(b.classList.contains('off')&&b.tagName==='BUTTON'&&b.dataset.cost))return;
   const a=b.dataset.act,g=b.dataset.arg;
   if(a==='pull')pull(+g);else if(a==='coreup')upgradeCore();else if(a==='coreinfo')coreInfo();else if(a==='frag')buyFrags();else if(a==='auto'){S.auto=!S.auto;if(S.auto)equipBest();dirty=true}
-  else if(a==='slot')slotInfo(g);else if(a==='inv')invInfo(+g);else if(a==='fuse')fuseAll();else if(a==='best')equipBest();else if(a==='sellc')sellCommon();
+  else if(a==='slot')slotInfo(g);else if(a==='inv')invInfo(+g);else if(a==='fuse')fuseAll();else if(a==='best')equipBest();else if(a==='sellc')sellCommon();else if(a==='recall')recycleModal(BAL.recycleAll.defaultMaxRar);
   else if(a==='bf'){bagFilter=g;dirty=true}else if(a==='bs'){bagSort=g;dirty=true}
   else if(a==='cls'){if(chooseClass(g)){refreshHeroArt();render()}}else if(a==='tal')buyTalent(g);else if(a==='respec')respec();
   else if(a==='enh')buyEnh(g);else if(a==='pet')buyPet(+g);else if(a==='claimq')claimQuest();
   else if(a==='scur'){skCur=g;dirty=true}else if(a==='sum')doSummon(+g);else if(a==='sprob')skillProbModal();
   else if(a==='sslot')skillSlotModal(+g);else if(a==='skill')skillModal(+g);
   else if(a==='buy')shopBuy(g);else if(a==='nopay')toast(BAL.shop.payNote+'.');
+  else if(a==='prof')openProfile(g);else if(a==='rkref'){if(Online.rk.status!=='loading')Online.ranking(true)}
   else if(a==='cin')Cloud.signIn();else if(a==='cout')Cloud.signOut();else if(a==='csync'){Cloud.syncNow();toast('Sincronizando…')}
   else if(a==='reset'){modal(`<h3>Apagar tudo?</h3><p>Isso não pode ser desfeito.</p><button class="buy" onclick="closeModal()">Cancelar</button> <button class="buy off" data-c="red" onclick="hardReset()">Apagar</button>`)}
   flushPanel();
@@ -150,7 +156,7 @@ function cloudCard(){
   else b=`<div class="card"><div class="ic">☁️</div><div class="tx"><b>Entrar com Google</b><span>Leve seu progresso entre PC e celular.</span></div><button class="buy" data-c="blue" data-act="cin">Entrar com Google</button></div>`;
   return `<h3>Conta e nuvem</h3>${b}<p class="mini">Seu progresso fica salvo neste aparelho${c.logged?' e na nuvem':' (e na nuvem, se você entrar)'}.</p>`;
 }
-function hardReset(){storage.clear();S=fresh();clearFoes();buff=0;buffAmt=0;cds=cdsNew();castFlash=cdsNew();heroFx={};needClass=false;classAsked=false;bagFilter='all';refreshHeroArt();heroHp=stats().hp;closeModal();spawnT=0;render()}
+function hardReset(){storage.clear();S=fresh();ensureNick();clearFoes();buff=0;buffAmt=0;cds=cdsNew();castFlash=cdsNew();heroFx={};needClass=false;classAsked=false;bagFilter='all';refreshHeroArt();heroHp=stats().hp;closeModal();spawnT=0;render()}
 
 /* ---------- inventário ---------- */
 function gearHtml(st){
@@ -165,9 +171,41 @@ function gearHtml(st){
   list.sort((a,b)=>bagSort==='rar'?(b.it.r-a.it.r||b.p-a.p):(b.p-a.p||b.it.r-a.it.r));
   if(!list.length)h+=`<div class="empty-st">${S.inv.length?'Nenhum item neste filtro.':'Mochila vazia. Use o Núcleo Astral para ganhar equipamentos!'}</div>`;
   else h+=`<div class="bag">${list.map(x=>slotHtml(x.it.s,x.it,{act:'inv',arg:x.i,better:x.p>itemPower(S.items[x.it.s])})).join('')}</div>`;
-  h+=`<div class="chips"><button class="buy" data-act="fuse">Fundir</button><button class="buy" data-act="best">Equipar melhores</button><button class="buy gem" data-act="sellc">Vender comuns</button></div>
-    <p class="mini">▲ = melhor que o equipado · 🔒 = protegido contra venda, reciclagem e fusão. ★ = item da sua classe (+${Math.round(BAL.item.classBonus*100)}%); com classe, só dropam itens da sua classe. Fundir: ${BAL.item.fuseCount} itens do mesmo espaço e raridade viram 1 de raridade acima.</p>`;
+  h+=`<div class="chips"><button class="buy" data-act="fuse">Fundir</button><button class="buy" data-act="best">Equipar melhores</button><button class="buy gem" data-act="sellc">Vender comuns</button><button class="buy gem" data-act="recall">♻️ Reciclar tudo</button></div>
+    <p class="mini">▲ = melhor que o equipado · 🔒 = protegido contra venda, reciclagem e fusão. ★ = item da sua classe (+${Math.round(BAL.item.classBonus*100)}%); com classe, armas e mão secundária só caem do tipo da sua classe (${classGearLine()}). Fundir: ${BAL.item.fuseCount} itens do mesmo espaço e raridade viram 1 de raridade acima.</p>`;
   return h;
+}
+/* ---------- Reciclar tudo ---------- */
+function recycleModal(maxRar){
+  maxRar=Math.max(0,Math.min(RAR.length-1,maxRar|0));
+  const P=recyclePlan(maxRar),T=BAL.item.confirmSellRar;
+  const opts=RAR.map((r,i)=>`<option value="${i}" ${i===maxRar?'selected':''}>Até ${r.n}</option>`).join('');
+  const rows=RAR.map((r,i)=>P.byRar[i]?`<div class="lr" style="--c:${r.c}"><span>${r.n}</span><b>×${P.byRar[i]}</b></div>`:'').join('');
+  const total=[P.gold?`${ICON.gold} ${fmt(P.gold)}`:'',P.frags?`${ICON.frag} ${P.frags}`:''].filter(Boolean).join(' · ')||'—';
+  const locked=S.inv.filter(it=>it.lk).length;
+  modal(`<h3>♻️ Reciclar tudo</h3><label class="rcl" for="rcSel">Reciclar itens da mochila</label><select id="rcSel" class="rcsel" onchange="recycleModal(+this.value)">${opts}</select>
+  ${P.n?rows:'<div class="empty-st" style="margin:8px 0">Nenhum item nessa seleção.</div>'}
+  <div class="rctot">Rende: <b>${total}</b></div>
+  <p class="mini">Baixa raridade vira ouro; Raro ou acima vira fragmentos. Itens bloqueados 🔒${locked?` (${locked})`:''} e equipados nunca entram.${maxRar>=T?` <b>Atenção: inclui itens ${RAR[T].n}+.</b>`:''}</p>
+  <div class="cmbt"><button class="buy off" data-c="gray" onclick="closeModal()">Cancelar</button><button class="buy ${P.n?'':'off'}" ${P.n?'':'disabled'} onclick="recycleGo(${maxRar})">${P.rare?'Continuar…':'Confirmar'}</button></div>`);
+}
+function recycleGo(maxRar){
+  const P=recyclePlan(maxRar);if(!P.n){recycleModal(maxRar);return}
+  if(P.rare>0){
+    modal(`<h3>⚠️ Reciclar itens ${RAR[BAL.item.confirmSellRar].n}+?</h3><p style="font-size:14px">Esta seleção tem <b>${P.rare}</b> ite${P.rare>1?'ns':'m'} de raridade ${RAR[BAL.item.confirmSellRar].n} ou acima (de ${P.n} no total). Isso <b>não pode ser desfeito</b>.</p><div class="cmbt"><button class="buy off" data-c="gray" onclick="recycleModal(${maxRar})">Voltar</button><button class="buy" data-c="red" onclick="recycleDo(${maxRar},${P.rare})">Reciclar ${P.rare} raros</button></div>`);
+    return;
+  }
+  recycleDo(maxRar,0);
+}
+function recycleDo(maxRar,ack){
+  const r=recycleAll(maxRar,ack);
+  if(r&&r.need){recycleGo(maxRar);return} // a mochila mudou: pede de novo com a contagem atual
+  closeModal();dirty=true;flushPanel();
+}
+/* texto da regra de drop da classe atual (ex.: "Arco e Aljava"); sem classe, a regra geral */
+function classGearLine(){
+  const c=S.cls;if(!c)return 'arma inicial até escolher a classe';
+  return `${TYPE[BAL.drops.classWeapon[c]].n} e ${TYPE[BAL.drops.classOff[c]].n}`;
 }
 /* fundo do boneco: floresta da batalha (bg0, ou o do mundo atual se já carregado) */
 function dollBg(){const k=HAS['bg'+zoneOf(S.stage)]?'bg'+zoneOf(S.stage):HAS.bg0?'bg0':null;return k?` style="background-image:url(${ART[k]})"`:''}
@@ -292,7 +330,7 @@ let lastT=0,accUI=0,accSave=0;
 function frame(t){
   const dt=Math.min(BAL.combat.maxDt,(t-lastT)/1000||0);lastT=t;
   tick(dt);uiFrame();sceneFx(dt);
-  if(toastT>0){toastT-=dt;if(toastT<=0)$('#toast').textContent=''}
+  if(toastT>0){toastT-=dt;if(toastT<=0)$('#toast').classList.remove('on')}
   accUI+=dt;if(accUI>.25){accUI=0;if(dirty&&!isPressing())flushPanel();refreshAfford();paintDots()}
   accSave+=dt;if(accSave>5){accSave=0;save();Cloud.touch()}
   requestAnimationFrame(frame);

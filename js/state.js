@@ -7,7 +7,7 @@ const itemM=it=>enhM(it.s)*(clsMatch(it)?1+BAL.item.classBonus:1);
 const invMaxFor=s=>BAL.item.invMax+(s.bagX||0)*BAL.shop.bagStep;
 const invMax=()=>invMaxFor(S);
 /* ============ estado ============ */
-const fresh=()=>({v:BAL.version,bagX:0,tk:0,log:[],gold:0,crystals:0,frags:BAL.start.frags,stage:1,kills:0,best:1,up:{atk:0,hp:0,def:0,crit:0,spd:0},items:{},enh:{},inv:[],core:{lv:1,xp:0},pity:0,auto:true,qn:0,qk:0,ql:0,pets:[0,0,0,0],sk:BAL.skills.map((_,i)=>i?0:1),cp:BAL.skills.map(()=>0),eq:BAL.skillSlots.map((_,i)=>i?null:0),spity:0,last:storage.clock(),total:0,lvl:1,xp:0,cls:'',tal:{},rs:0,cg:0});
+const fresh=()=>({v:BAL.version,bagX:0,tk:0,log:[],gold:0,crystals:0,frags:BAL.start.frags,stage:1,kills:0,best:1,up:{atk:0,hp:0,def:0,crit:0,spd:0},items:{},enh:{},inv:[],core:{lv:1,xp:0},pity:0,auto:true,qn:0,qk:0,ql:0,pets:[0,0,0,0],sk:BAL.skills.map((_,i)=>i?0:1),cp:BAL.skills.map(()=>0),eq:BAL.skillSlots.map((_,i)=>i?null:0),spity:0,last:storage.clock(),total:0,lvl:1,xp:0,cls:'',tal:{},rs:0,cg:0,nick:'',nickAt:0});
 /* nº de slots de habilidade abertos (nível E fase atingidos) para o estado s */
 const skillSlotsOpenFor=s=>BAL.skillSlots.filter(x=>s.lvl>=x.lv&&s.best>=x.stage).length;
 let S=fresh();
@@ -46,9 +46,18 @@ function migrate(o){
     if(o.log===undefined)o.log=[];
     v=4;
   }
-  if(v<5){ // v4 -> v5: arma de classe concedida (uma vez) a quem já tem classe mas nenhuma arma dela
-    if(o.cg===undefined){o.cg=0;o._mig5=true}
+  if(v<5){ // v4 -> v5: campo cg (arma de classe já concedida); a concessão em si agora é feita no passo v5 -> v6
+    if(o.cg===undefined)o.cg=0;
     v=5;
+  }
+  if(v<6){ // v5 -> v6: arma e mão secundária só do tipo da classe; quem tem classe recebe (uma vez) o que faltar, já equipado
+    o._mig6=true;
+    v=6;
+  }
+  if(v<7){ // v6 -> v7: nick público (padrão gerado em ensureNick) e instante da última troca
+    if(o.nick===undefined)o.nick='';
+    if(o.nickAt===undefined)o.nickAt=0;
+    v=7;
   }
   o.v=v;
   return o;
@@ -108,14 +117,22 @@ function sanitize(o){
     for(const t of BAL.cls[s.cls].talents){const r=Math.min(int(o.tal&&o.tal[t.k],0,0,t.max),left);if(r>0){s.tal[t.k]=r;left-=r}}
   }
   s.cg=o.cg?1:0;
-  if(s.cls&&o._mig5&&BAL.drops.migrateGift){ // nada é removido; só concede 1 arma da classe se não houver nenhuma
-    const mine=it=>it&&it.s==='weapon'&&itemCls(it)===s.cls;
-    if(!mine(s.items.weapon)&&!s.inv.some(mine)&&s.inv.length<invMaxFor(s)){giveClassWeapon(s,false);s.cg=1}
+  s.nickAt=num(o.nickAt,0,0,8.64e15);
+  s.nick=typeof o.nick==='string'&&typeof validateNick==='function'&&validateNick(o.nick).ok?o.nick:''; // vazio => ensureNick gera o padrão
+  if(s.cls&&BAL.drops.migrateGift){ // nada é removido; o que sobra vai para a mochila
+    if(o._mig6){ // v5->v6: arma equipada fora do tipo da classe => arma da classe equipada; mão secundária vazia/de outra classe => item da classe equipado
+      const wt=BAL.drops.classWeapon[s.cls];
+      if(!s.items.weapon||s.items.weapon.t!==wt)giveClassWeapon(s,true);
+      if(!s.items.off||itemCls(s.items.off)!==s.cls)giveClassOff(s,true);
+      s.cg=1;
+    }
   }
   return s;
 }
 /* aplica um objeto lido da camada de persistência (js/storage.js) */
-function applyRaw(r){try{S=r?sanitize(migrate(r)):fresh()}catch(e){S=fresh()}ensureStarter()}
+function applyRaw(r){try{S=r?sanitize(migrate(r)):fresh()}catch(e){S=fresh()}ensureStarter();ensureNick()}
+/* todo save tem um nick público: o padrão é gerado (nunca nome/e-mail da conta Google) */
+function ensureNick(){if(!S.nick||!validateNick(S.nick).ok)S.nick=defaultNick()}
 /* herói sem classe e sem nenhuma arma: recebe a arma neutra inicial */
 function ensureStarter(){
   if(S.cls||S.items.weapon||S.inv.some(i=>i.s==='weapon')||!TYPE[BAL.drops.starterWeapon])return;

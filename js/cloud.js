@@ -30,6 +30,8 @@ const Cloud=(()=>{
   const sigOf=s=>{const c=Object.assign({},s);delete c.last;return JSON.stringify(c)};
 
   /* ---- estado ---- */
+  const authCbs=[];
+  const fireAuth=()=>{for(const f of authCbs)try{f(user?{uid:user.uid}:null)}catch(e){}};
   let H=null,sdk=null,sdkP=null,auth=null,db=null,user=null,rec=null,dirty=false,sig='',timer=0,lastPush=0,busy=false,pending=null,synced=false,hookedVis=false;
   const st={state:'off',at:0};
   const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
@@ -138,6 +140,7 @@ const Cloud=(()=>{
     if(!user||!H)return;
     const s=sigOf(H.getState());
     if(s!==sig){sig=s;dirty=true;schedule()}
+    if(typeof Online!=='undefined')Online.touch(); // perfil público: debounce próprio (>= 60 s) em js/online.js
   }
   function onVis(){
     if(document.hidden){touch();if(dirty)push()}
@@ -161,7 +164,8 @@ const Cloud=(()=>{
         rec.name=u.displayName||'';rec.photo=u.photoURL||'';saveRec();
         sig=sigOf(H.getState());bind();
         sync(first||rec.rev==null?'login':'resume');
-      }else{user=null;if(rec&&H)setSt('off')}
+        fireAuth();
+      }else{user=null;if(rec&&H)setSt('off');fireAuth()}
     });
     sf.getRedirectResult(auth).catch(()=>{});
   }
@@ -183,7 +187,7 @@ const Cloud=(()=>{
   }
   async function signOut(){
     try{if(sdk)await sdk.signOut(auth)}catch(e){}
-    user=null;rec=null;ls.del(K);dirty=false;pending=null;setSt('off');H&&H.toast('Você saiu da conta. O progresso continua neste aparelho.');
+    user=null;rec=null;ls.del(K);dirty=false;pending=null;setSt('off');fireAuth();H&&H.toast('Você saiu da conta. O progresso continua neste aparelho.');
   }
   function syncNow(){if(!user||!sdk){return}if(pending)return;if(dirty)push();else sync('resume')}
 
@@ -192,5 +196,8 @@ const Cloud=(()=>{
     H=h;rec=loadRec();
     if(rec&&rec.uid){setSt('idle');st.at=0;setTimeout(()=>attach().catch(()=>setSt(online()?'error':'offline')),1500)}
   }
-  return{init,decide,summarize,sigOf,signIn,signOut,syncNow,touch,choose,info,_st:st};
+  /* acesso do módulo online (js/online.js): {sdk,db,uid} só com sessão ativa e SDK carregado; senão null */
+  const net=()=>user&&sdk&&db?{sdk,db,uid:user.uid}:null;
+  const onAuth=f=>{if(typeof f==='function')authCbs.push(f)};
+  return{init,net,onAuth,decide,summarize,sigOf,signIn,signOut,syncNow,touch,choose,info,_st:st};
 })();

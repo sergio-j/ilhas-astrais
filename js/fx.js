@@ -45,6 +45,62 @@ function petHop(){
   [...box.children].forEach((el,k)=>el.animate([{transform:'translate(0,0) rotate(0)'},{transform:'translate(18px,-15px) rotate(10deg)',offset:.45},{transform:'translate(0,0) rotate(0)'}],{duration:320,delay:k*70,easing:'ease-out'}));
 }
 
+/* ---------- projéteis do herói ----------
+   shoot(f,cb): ataque básico até o inimigo f; cb() roda no IMPACTO (é ali que nasce o número de dano).
+   Caçador: flecha (SVG inline) · Arcanista: orbe · Guardião: golpe curto no alvo · sem classe: faísca.
+   Sem animação (cb imediato) se prefers-reduced-motion, aba oculta, cena sem largura ou camada lotada. Todo elemento é removido no fim. */
+const PJ_ARROW='<svg width="40" height="12" viewBox="0 0 40 12" aria-hidden="true"><path d="M5 6H32" stroke="#9a6a35" stroke-width="2.4" stroke-linecap="round"/><path d="M31 1.2L40 6L31 10.8Z" fill="#eef3f8" stroke="#66717e" stroke-width=".9" stroke-linejoin="round"/><path d="M0 .8L7 .8L10.5 6L7 11.2L0 11.2L3.2 6Z" fill="#d4533f"/><path d="M6 6H11" stroke="#f6e3b4" stroke-width="1.4"/></svg>';
+let pjN=0,pjAt=-1e9,pjIdx=0;
+function pjFly(kind,x0,y0,x1,y1,dur,delay,cb){
+  const L=$('#sfx'),d=document.createElement('div');d.className='sf pj '+kind;
+  if(kind==='arrow')d.innerHTML=PJ_ARROW;else if(kind==='spark')d.textContent='✦';
+  L.appendChild(d);pjN++;
+  const ang=Math.atan2(y1-y0,x1-x0)*180/Math.PI,arc=kind==='arrow'?-9:0,wob=kind==='arrow'?5:0;
+  const tr=(x,y,r,sc)=>`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${r.toFixed(1)}deg) translate(-50%,-50%) scale(${sc})`;
+  const mx=(x0+x1)/2,my=(y0+y1)/2+arc;
+  let done=false,tm=0;
+  const end=()=>{if(done)return;done=true;clearTimeout(tm);d.remove();pjN--;if(cb)cb()};
+  const a=d.animate([
+    {transform:tr(x0,y0,ang-wob,.8),opacity:0,offset:0},
+    {transform:tr(x0+(mx-x0)*.12,y0+(my-y0)*.12,ang-wob,1),opacity:1,offset:.08},
+    {transform:tr(mx,my,ang,1),opacity:1,offset:.5},
+    {transform:tr(x1,y1,ang+wob,1),opacity:1,offset:1}
+  ],{duration:dur,delay,fill:'both',easing:kind==='orb'?'ease-in':'linear'});
+  a.onfinish=end;a.oncancel=end;
+  tm=setTimeout(end,dur+delay+300); // rede de segurança: nunca vaza elemento nem perde o número de dano
+}
+function pjSlash(x,y,dur,delay,cb){ // Guardião: arco de corte no alvo
+  const d=document.createElement('div');d.className='sf pj slash';$('#sfx').appendChild(d);pjN++;
+  const tr=(r,sc)=>`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%) rotate(${r}deg) scale(${sc})`;
+  let done=false,tm=0;
+  const end=()=>{if(done)return;done=true;clearTimeout(tm);d.remove();pjN--;if(cb)cb()};
+  const a=d.animate([{transform:tr(-75,.5),opacity:0},{transform:tr(-20,1),opacity:1,offset:.35},{transform:tr(35,1.15),opacity:0}],{duration:dur,delay,fill:'both',easing:'ease-out'});
+  a.onfinish=end;a.oncancel=end;tm=setTimeout(end,dur+delay+300);
+}
+function shoot(f,cb){
+  const P=BAL.ui.proj,L=$('#sfx');
+  if(RM||document.hidden||!f||!f.el||!L||pjN>=P.max){cb();return}
+  const lr=L.getBoundingClientRect();if(!lr.width){cb();return}
+  const now=performance.now();pjIdx=now-pjAt<8?pjIdx+1:0;pjAt=now; // vários golpes no mesmo quadro saem escalonados
+  const delay=pjIdx*P.stagger,h=$('#hero').getBoundingClientRect(),t=f.el.getBoundingClientRect();
+  const x0=h.left+h.width*.7-lr.left,y0=h.top+h.height*.5-lr.top,x1=t.left+t.width*.5-lr.left,y1=t.top+t.height*.55-lr.top;
+  const dur=Math.max(P.minMs,Math.min(P.maxMs,P.baseMs+Math.hypot(x1-x0,y1-y0)*P.msPerPx));
+  const land=()=>{
+    sfx('imp',x1,y1,[{transform:T(0,0,.25),opacity:.9},{transform:T(0,0,.75),opacity:0}],{duration:200});
+    cb();
+  };
+  if(S.cls==='guard')pjSlash(x1,y1,BAL.ui.slashMs,delay,land);
+  else if(S.cls==='hunter'){
+    const n=Math.min(P.volley[classTier()]||1,Math.max(1,P.max-pjN));
+    pjFly('arrow',x0,y0,x1,y1,dur,delay,land);
+    for(let i=1;i<n;i++){ // flechas extras: só visuais, mesma pancada
+      const o=(i%2?1:-1)*Math.ceil(i/2)*7;
+      pjFly('arrow',x0,y0+o*.6,x1,y1+o,dur,delay+i*45,null);
+    }
+  }
+  else pjFly(S.cls==='arcane'?'orb':'spark',x0,y0,x1,y1,dur,delay,land);
+}
+
 /* ---------- efeitos de habilidade ---------- */
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const T=(x,y,s,r)=>`translate(-50%,-50%) translate(${x}px,${y}px) scale(${s==null?1:s}) rotate(${r||0}deg)`;
@@ -65,9 +121,6 @@ function impact(x,y,col,big){
 }
 function flash(col,dur){sfx('flash',0,0,[{opacity:0},{opacity:.65,offset:.2},{opacity:0}],{duration:dur||420,easing:'ease-out'});const f=$('#sfx').lastChild;if(f)f.style.background=col}
 function shake(a){if(RM)return;$('#bgimg').parentNode.animate([{translate:'0 0'},{translate:`${a}px ${-a/2}px`},{translate:`${-a}px ${a/2}px`},{translate:`${a/2}px 0`},{translate:'0 0'}],{duration:320})}
-function fxLabel(d,h){
-  sfx('lbl',Math.max(78,Math.min(sceneW()-78,h.x)),h.y-34,[{transform:T(0,8,.6),opacity:0},{transform:T(0,-6,1.1),opacity:1,offset:.2},{transform:T(0,-34,1),opacity:1,offset:.7},{transform:T(0,-46,1),opacity:0}],{duration:1250,easing:'ease-out'},`${d.i} ${d.n}`);
-}
 const FX_SK={
   rain(d,t){ // meteoros caindo do alto sobre cada inimigo
     t.forEach((c,fi)=>{for(let k=0;k<3;k++){
@@ -121,7 +174,6 @@ const FX_SK={
 function skillFx(d,foesHit){
   if(document.hidden||!$('#scene').clientWidth)return;
   const h=center($('#hero')),t=foesHit.map(f=>center(f.el));
-  fxLabel(d,h);
   const fn=FX_SK[d.k];
   if(fn)fn(d,t,h);
   else{ // habilidade nova sem efeito próprio: genérico por tipo

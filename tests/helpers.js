@@ -25,7 +25,7 @@ function stubEl() {
 function loadGame(opts) {
   opts = opts || {};
   const store = {};
-  const messages = { toasts: [], modals: [] };
+  const messages = { toasts: [], modals: [], battle: [] };
   const sandbox = {
     console, Math, JSON, Object, Array, Number, String, Date: class extends Date {},
     setTimeout: () => 0, clearTimeout() {},
@@ -43,8 +43,9 @@ function loadGame(opts) {
     function uiEnemy(){} function hurtAnim(){} function flt(){}
     function toast(t){__msg.toasts.push(t)} function modal(h){__msg.modals.push(h)} function closeModal(){}
     function render(){}
+    var Chat={battle(h,k){__msg.battle.push({h:h,k:k})}};
   `, ctx);
-  for (const f of ['util', 'art', 'config', 'storage', 'state', 'game']) {
+  for (const f of ['util', 'art', 'config', 'social', 'storage', 'state', 'game']) {
     vm.runInContext(fs.readFileSync(path.join(ROOT, 'js', f + '.js'), 'utf8'), ctx, { filename: f + '.js' });
   }
   if (opts.seed !== undefined) vm.runInContext(`setRng(seeded(${opts.seed}))`, ctx);

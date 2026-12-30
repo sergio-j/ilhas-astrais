@@ -3,7 +3,7 @@
    Único lugar com números de balanceamento. Mudou algo que afeta saves antigos
    (formato/escala)? Incremente BAL.version e acrescente um passo em migrate() (state.js). */
 const BAL={
-  version:5,                       // versão do esquema do save (S.v)
+  version:7,                       // versão do esquema do save (S.v)
   classLevel:10,                   // nível do herói em que escolhe a classe
   evoLv:[25,45],                   // níveis das evoluções 2 e 3 da classe (a 1ª vem ao escolher)
   hero:{baseAtk:5,baseHp:80,baseCrit:.05,critCap:.75,spdCap:1.5,regenPct:.01,lvStat:.03, // lvStat: +% ATQ/HP por nível acima do 1
@@ -49,9 +49,10 @@ const BAL={
   },
   start:{frags:8},
   drops:{
-    classOnly:true,                // com classe: só sorteia tipos da classe do herói (e os sem classe); sem classe: arma só do tipo inicial
+    classOnly:true,                // com classe: arma/mão secundária só do tipo da classe; demais espaços: tipos da classe ou sem classe. Sem classe: arma só do tipo inicial
     starterWeapon:'twig',          // arma neutra do herói sem classe (única que dropa antes da classe)
-    classWeapon:{guard:'sword',hunter:'bow',arcane:'staff'}, // arma concedida e equipada ao escolher a classe
+    classWeapon:{guard:'sword',hunter:'bow',arcane:'staff'}, // único tipo de ARMA que dropa (e é concedido ao escolher a classe)
+    classOff:{guard:'shield',hunter:'quiver',arcane:'book'},  // único tipo de MÃO SECUNDÁRIA (slot 'off') que dropa (e é concedido ao escolher a classe)
     giftRarity:1,                  // raridade da arma de classe concedida (0 comum, 1 incomum)
     migrateGift:true               // saves antigos com classe e sem arma dela ganham 1 arma (uma vez)
   },
@@ -100,9 +101,17 @@ const BAL={
     maxRefund:{frags:1}                                // cópia extra de skill no nível máx. devolve fragmentos
   },
   skillSlots:[{lv:1,stage:1},{lv:8,stage:5},{lv:20,stage:15},{lv:35,stage:30}], // slot desbloqueia com nível E fase (melhor)
-  ui:{castFlash:.5},
+  ui:{castFlash:.5,
+    proj:{minMs:200,maxMs:300,msPerPx:.35,baseMs:170,stagger:70,max:14,volley:[1,2,3]}, // projéteis do herói: duração (ms) = base+dist*msPerPx limitada a min..max; stagger = atraso entre disparos no mesmo quadro; volley = flechas visuais do Caçador por evolução
+    slashMs:170},                  // golpe curto do Guardião
+  chat:{max:80,heightPx:84,heightSmallPx:52}, // linhas máx. do log de batalha; altura da área de rolagem (px)
   quest:{rewardBase:10,rewardPerLv:8,kills:{base:5,growth:2,add:5},stage:{base:3,add:6},pulls:{mul:3}},
-  offline:{mult:.5,capHours:8,minSec:60}
+  offline:{mult:.5,capHours:8,minSec:60},
+  recycleAll:{defaultMaxRar:1},    // 'Reciclar tudo': raridade máxima pré-selecionada (índice RAR; 1 = Incomum). Raridade >= item.confirmSellRar exige 2ª confirmação
+  nick:{min:3,max:16,changeMs:86400000,prefix:'Espirito',digits:4}, // nick público: tamanho, intervalo mínimo entre trocas (24 h), nick padrão = prefixo + dígitos
+  social:{chatMax:200,chatMinGapMs:3000,chatLoad:50,rankTop:50,rankCacheMs:60000,profileCacheMs:30000,publishMinMs:60000,blockMax:200,cpMax:9e15},
+  // palavrões básicos (PT-BR/EN), sem acento, minúsculas. Palavras com 5+ letras casam dentro de um termo; as curtas só como termo inteiro.
+  badWords:['porra','caralho','puta','putaria','putinha','putaquepariu','merda','merdinha','buceta','boceta','viado','viadinho','cuzao','cuzinho','arrombado','foder','fodase','foda','fdp','pqp','vsf','bosta','punheta','corno','cacete','otario','babaca','retardado','fuck','fucker','fucking','shit','bitch','cunt','dick','pussy','nigger','nigga','faggot','fag','asshole','bastard','whore','slut','rape','nazi']
 };
 
 /* ============ classes ============

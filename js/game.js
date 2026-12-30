@@ -1,6 +1,9 @@
 'use strict';
 /* ============ regras ============ */
 let buff=0,buffAmt=0,needClass=false;
+/* Linha no log de batalha (js/chat.js, objeto global Chat). Nada de texto sobre o cenário: tudo que nasce do combate vai para cá. */
+const blog=(h,k)=>{if(typeof Chat!=='undefined')Chat.battle(h,k)};
+const rarTxt=it=>`<b style="color:${RAR[it.r].c}">${itemName(it)}</b>`;
 const cdsNew=()=>BAL.skills.map(()=>0);
 let cds=cdsNew(),castFlash=cdsNew(); // recarga e brilho de disparo por id de habilidade
 /* Fórmula única de poder: t = {atk,hp,def,crit,spd,mag,...} (crit/spd = bônus acima da base). */
@@ -31,7 +34,7 @@ function gainXp(n){
   S.xp+=n;
   while(S.lvl<X.maxLv&&S.xp>=xpNeed(S.lvl)){
     S.xp-=xpNeed(S.lvl);const t0=classTier();S.lvl++;
-    toast(`⭐ Nível ${S.lvl}!`+(S.cls&&classTier()>t0?` Evoluiu: ${classEvoName()}!`:''));
+    blog(`⭐ Nível ${S.lvl}!`+(S.cls&&classTier()>t0?` Evoluiu: ${classEvoName()}!`:''),'lvl');
     if(S.cls&&classTier()>t0)heroArtChanged=true;
     if(!S.cls&&S.lvl>=BAL.classLevel)needClass=true;
   }
@@ -45,19 +48,21 @@ const tpFree=()=>tpTotal()-tpSpent();
 function chooseClass(k){
   if(S.cls||!CLS[k]||S.lvl<BAL.classLevel)return false;
   S.cls=k;needClass=false;heroArtChanged=true;dirty=true;
-  const w=giveClassWeapon(S,true);S.cg=1;
+  const w=giveClassWeapon(S,true);giveClassOff(S,true);S.cg=1;
   if(S.auto)equipBest(); // a classe muda o bônus dos itens
   if(w)toast(`🎁 Arma de classe: ${itemName(w)}`);
   toast(`${CLS[k].ic} Classe: ${CLS[k].n} (${CLS[k].evo[classTier()]})`);return true;
 }
-/* concede uma arma da classe de s; equip=true: equipa (a antiga vai à mochila). Retorna o item ou null. */
-function giveClassWeapon(s,equip){
-  const t=BAL.drops.classWeapon[s.cls];if(!t||!TYPE[t])return null;
-  const it=mkItem(SLOT.weapon,BAL.drops.giftRarity,Math.max(1,s.best),t);
-  if(equip){const old=s.items.weapon;s.items.weapon=it;if(old)s.inv.push(old)}
+/* concede um item da classe de s no espaço sk (tipo em BAL.drops[tbl]); equip=true: equipa (o antigo vai à mochila). Retorna o item ou null. */
+function giveClassGear(s,sk,tbl,equip){
+  const t=BAL.drops[tbl][s.cls];if(!t||!TYPE[t])return null;
+  const it=mkItem(SLOT[sk],BAL.drops.giftRarity,Math.max(1,s.best),t);
+  if(equip){const old=s.items[sk];s.items[sk]=it;if(old)s.inv.push(old)}
   else s.inv.push(it);
   return it;
 }
+const giveClassWeapon=(s,equip)=>giveClassGear(s,'weapon','classWeapon',equip);
+const giveClassOff=(s,equip)=>giveClassGear(s,'off','classOff',equip);
 function buyTalent(k){
   if(!S.cls)return false;const t=BAL.cls[S.cls].talents.find(x=>x.k===k);
   if(!t||tpFree()<=0||(S.tal[k]||0)>=t.max)return false;
@@ -149,12 +154,14 @@ function foeStrike(st,f){
   return{miss:false,dmg:Math.max(C.minDmg,d),blocked};
 }
 function hitEnemy(f,d,cls){f.hp-=d;flt(fmt(d),cls,f);hurtAnim(f)}
+/* só apresentação: o projétil (js/fx.js) leva o número de dano até o alvo; sem fx.js o efeito é imediato */
+const atImpact=(f,fn)=>{if(typeof shoot==='function')shoot(f,fn);else fn()};
 function hit(st,f){
   const r=heroStrike(st,f);
   $('#hero').classList.add('atk');setTimeout(()=>$('#hero').classList.remove('atk'),110);
   if(typeof petHop==='function')petHop();
-  if(r.miss){flt('Esquivou','miss',f);return r}
-  hitEnemy(f,r.dmg,r.crit?'crit':'dmg');
+  if(r.miss){atImpact(f,()=>{});return r} // o projétil passa direto; sem texto no cenário
+  f.hp-=r.dmg;atImpact(f,()=>{flt(fmt(r.dmg),r.crit?'crit':'dmg',f);hurtAnim(f)});
   if(st.ls>0&&r.dmg>0){const h=Math.min(st.hp-heroHp,r.dmg*st.ls);if(h>0){heroHp+=h;flt('+'+fmt(h),'heal','hero')}}
   heroProc(st,f);
   return r;
@@ -182,7 +189,7 @@ function castSkill(i,st){
   if(d.heal){const h=st.hp*v(d.heal);heroHp=Math.min(st.hp,heroHp+h);flt('+'+fmt(h),'heal','hero')}
   if(d.shield)applyStatus(heroFx,'shield',st.hp*v(d.shield)*(1+st.shieldM),{});
   if(d.buff){buff=d.buff.dur;buffAmt=v(d.buff)}
-  toast(`${d.i} ${d.n}!`);
+  blog(`${d.i} ${d.n}`,'skill');
 }
 /* decide se o disparo automático faz sentido agora */
 function canCast(i,st){
@@ -275,10 +282,10 @@ function tick(dt){
 }
 function foeAttack(st,f){
   const r=foeStrike(st,f);
-  if(r.miss){flt('Esquivou','miss','hero');return}
-  if(r.blocked){flt('Bloqueou','miss','hero');if(chance(st.stunBlk))applyStatus(f.fx,'stun',0,{boss:f.boss})}
+  if(r.miss)return;
+  if(r.blocked){if(chance(st.stunBlk))applyStatus(f.fx,'stun',0,{boss:f.boss})}
   const dmg=absorb(heroFx,r.dmg);heroHp-=dmg;
-  flt(dmg<r.dmg&&dmg<=0?'Absorvido':'-'+fmt(dmg),'hurt','hero');
+  if(dmg>0)flt('-'+fmt(dmg),'hurt','hero');
   const S0=BAL.status,z=S0.zone[f.z];
   if(z&&chance(z.ch*(f.boss?S0.bossChMult:1))){
     const dot=f.atk*S0.foeDotMult*(S0[z.k]&&S0[z.k].dps||0);
@@ -287,27 +294,35 @@ function foeAttack(st,f){
 }
 function kill(e){
   const D=BAL.drop;foes.splice(foes.indexOf(e),1);
-  S.gold+=e.gold;S.total++;flt('+'+fmt(e.gold),'gold');
-  if(e.boss){const c=D.bossCrystalBase+Math.floor(S.stage/D.bossCrystalStageDiv);S.crystals+=c;logTx('boss','crystals',c);toast(`👑 ${e.name} derrotado! +${c} ${ICON.crystal}`)}
-  else if(chance(D.crystalChance)){S.crystals++;toast(`${ICON.crystal} Você achou um cristal!`)}
-  gainXp(xpKill(S.stage,e.boss));
+  const xp=xpKill(S.stage,e.boss);
+  S.gold+=e.gold;S.total++;
+  if(e.boss){const c=D.bossCrystalBase+Math.floor(S.stage/D.bossCrystalStageDiv);S.crystals+=c;logTx('boss','crystals',c);blog(`👑 ${e.name} derrotado! +${fmt(xp)} XP · +${fmt(e.gold)} ${ICON.gold} · +${c} ${ICON.crystal}`,'boss')}
+  else{
+    blog(`${e.name} derrotado · +${fmt(xp)} XP · +${fmt(e.gold)} ${ICON.gold}`,'kill');
+    if(chance(D.crystalChance)){S.crystals++;blog(`${ICON.crystal} Drop: cristal`,'drop')}
+  }
+  gainXp(xp);
   S.qk++;S.kills++;
-  if(S.kills>=BAL.stage.killsPerStage){S.kills=0;S.stage++;S.best=Math.max(S.best,S.stage);const c=e.boss?D.fragsPerBoss:D.fragsPerStage;S.frags+=c;toast(`${ICON.frag} +${c} fragmento${c>1?'s':''} de Núcleo`)}
+  if(S.kills>=BAL.stage.killsPerStage){const done=S.stage;S.kills=0;S.stage++;S.best=Math.max(S.best,S.stage);const c=e.boss?D.fragsPerBoss:D.fragsPerStage;S.frags+=c;blog(`🏁 Fase ${done} concluída! +${c} ${ICON.frag} fragmento${c>1?'s':''} de Núcleo`,'stage')}
   dirty=true;
   const el=e.el;if(el){el.classList.add('dead');setTimeout(()=>el.remove(),350)}
 }
 function clearFoes(){for(const f of foes)if(f.el)f.el.remove();foes=[]}
 function die(st){
   clearFoes();spawnT=BAL.combat.deathDelay;heroHp=st.hp;heroFx={};S.kills=0;if(S.stage>1)S.stage--;
-  toast('💀 Derrotado! Voltando uma fase para treinar...');
+  blog(`💀 Derrotado! Treinando na fase ${S.stage}...`,'death');
   dirty=true;
 }
 /* ---------- Núcleo Astral, inventário e fusão ---------- */
-/* tipos sorteáveis de um espaço: sem classe, a arma é só a inicial; com classe, só tipos da classe (ou sem classe). Nunca vazio. */
+/* tipos sorteáveis de um espaço. Sem classe: arma só a inicial. Com classe: o espaço 'weapon' só sorteia a arma da classe
+   (BAL.drops.classWeapon), 'off' só o item de mão secundária da classe (BAL.drops.classOff); os demais, tipos da classe ou sem classe. Nunca vazio. */
 function dropTypes(sk,cls){
-  const all=typesOf(sk);if(!BAL.drops.classOnly)return all;
+  const all=typesOf(sk),D=BAL.drops;if(!D.classOnly)return all;
   if(cls===undefined)cls=S.cls;
-  const f=cls?all.filter(t=>!t.starter&&(!t.cls||t.cls===cls)):sk==='weapon'?all.filter(t=>!t.cls):all;
+  if(!cls)return sk==='weapon'?all.filter(t=>!t.cls):all;
+  const only=sk==='weapon'?D.classWeapon[cls]:sk==='off'?D.classOff[cls]:null;
+  if(only&&TYPE[only]&&TYPE[only].slot===sk)return[TYPE[only]];
+  const f=all.filter(t=>!t.starter&&(!t.cls||t.cls===cls));
   return f.length?f:all;
 }
 function mkItem(slot,r,lv,tk){
@@ -375,6 +390,7 @@ function pull(n){
     S.inv.push(it);got.push(it);
   }
   if(!got.length)return;
+  for(const it of got)blog(`🎁 Núcleo: ${rarTxt(it)}`,'drop');
   let eqd=false;
   if(S.auto){const keep=JSON.stringify(S.items);equipBest();eqd=JSON.stringify(S.items)!==keep}
   dirty=true;
@@ -409,7 +425,43 @@ function recycleInv(i,force){
   if(it.lk){toast('🔒 Item bloqueado. Desbloqueie para reciclar.');return}
   const f=recycleVal(it);if(!f)return;
   if(it.r>=BAL.item.confirmSellRar&&!force){confirmSell(i,'recycle');return}
-  S.frags+=f;S.inv.splice(i,1);toast(`Reciclado: +${f} ${ICON.frag}`);closeModal();dirty=true;
+  const g=recycleItems([i]);toast(`Reciclado: +${g.frags} ${ICON.frag}`);closeModal();dirty=true;
+}
+/* ---- reciclar (um ou vários): UMA função aplica o ganho; os valores vêm de BAL.item (recycleFrags / sellVal) ----
+   Rendimento de um item: raridade com recycleFrags>0 rende fragmentos; as de baixa raridade (recycleFrags=0) são vendidas por ouro (sellVal). */
+function recycleYield(it){const f=recycleVal(it);return f?{frags:f,gold:0}:{frags:0,gold:sellVal(it)}}
+/* remove os itens da mochila nos índices dados e credita o ganho. Nunca toca em bloqueados nem no equipado. Retorna {n,frags,gold}. */
+function recycleItems(idx){
+  const set=new Set(idx),out={n:0,frags:0,gold:0},keep=[];
+  S.inv.forEach((it,i)=>{
+    if(set.has(i)&&!it.lk&&S.items[it.s]!==it){const y=recycleYield(it);out.n++;out.frags+=y.frags;out.gold+=y.gold}
+    else keep.push(it);
+  });
+  S.inv=keep;S.frags+=out.frags;S.gold+=out.gold;
+  if(out.n)dirty=true;
+  return out;
+}
+/* seleção para "Reciclar tudo": raridade <= maxRar, sem bloqueio, nada equipado. {idx,byRar:{r:n},n,frags,gold,rare (nº com raridade >= confirmSellRar)} */
+function recyclePlan(maxRar){
+  const P={idx:[],byRar:{},n:0,frags:0,gold:0,rare:0};
+  S.inv.forEach((it,i)=>{
+    if(it.lk||it.r>maxRar||S.items[it.s]===it)return;
+    const y=recycleYield(it);
+    P.idx.push(i);P.byRar[it.r]=(P.byRar[it.r]||0)+1;P.n++;P.frags+=y.frags;P.gold+=y.gold;
+    if(it.r>=BAL.item.confirmSellRar)P.rare++;
+  });
+  return P;
+}
+/* Executa. Se a seleção inclui raridade Raro+, só roda com ackRare === nº exato de itens Raro+ (confirmação explícita com a contagem). */
+function recycleAll(maxRar,ackRare){
+  const P=recyclePlan(maxRar);
+  if(!P.n){toast('Nada para reciclar.');return null}
+  if(P.rare>0&&ackRare!==P.rare)return{need:'rare',plan:P};
+  const r=recycleItems(P.idx);
+  const parts=[r.gold?`+${fmt(r.gold)} ${ICON.gold}`:'',r.frags?`+${r.frags} ${ICON.frag}`:''].filter(Boolean).join(' · ');
+  blog(`♻️ Reciclou ${r.n} ite${r.n>1?'ns':'m'} · ${parts}`,'drop');
+  toast(`♻️ ${r.n} ite${r.n>1?'ns reciclados':'m reciclado'}: ${parts}`);
+  return{done:true,result:r};
 }
 function toggleLock(i){const it=S.inv[i];if(!it)return;if(it.lk)delete it.lk;else it.lk=1;dirty=true;return !!it.lk}
 function toggleLockEq(k){const it=S.items[k];if(!it)return;if(it.lk)delete it.lk;else it.lk=1;dirty=true}

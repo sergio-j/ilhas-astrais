@@ -25,7 +25,7 @@ test('mkItem gera todos os tipos, com ícone e nome em português por tipo', () 
     vistos.add(it.t);
     assert.equal(g.ev(`TYPE.${it.t}.slot`), 'weapon');
   }
-  assert.equal(vistos.size, 6);
+  assert.deepEqual([...vistos].sort(), ['bow', 'staff', 'sword']); // com classe, só a arma da classe
   g.ev('S=fresh()');
   g.ev('var A=mkItem(SLOT.weapon,1,3,"staff"),B=mkItem(SLOT.weapon,0,3,"sword"),C=mkItem(SLOT.boots,6,3)');
   assert.equal(g.ev('A.t'), 'staff'); assert.equal(g.ev('itemName(A)'), 'Cajado de Brasa');
@@ -98,7 +98,7 @@ test('migração v3 -> v4: itens antigos ganham tipo e nada se perde', () => {
   };
   g.ctx.__o = JSON.parse(JSON.stringify(v3));
   const s = g.ev('sanitize(migrate(__o))');
-  assert.equal(s.v, 5); assert.equal(g.ev('BAL.version'), 5);
+  assert.equal(s.v, 7); assert.equal(g.ev('BAL.version'), 7);
   assert.equal(s.gold, 500); assert.equal(s.crystals, 9); assert.equal(s.enh.weapon, 2);
   assert.equal(s.items.weapon.t, 'staff'); assert.equal(s.items.weapon.st.atk, 10); assert.equal(s.items.helm.t, 'helm');
   assert.equal(s.inv.length, 2); assert.equal(s.inv[0].t, 'boots'); assert.equal(s.inv[1].t, 'staff'); assert.equal(s.inv[1].lk, 1);
@@ -113,23 +113,35 @@ test('sanitize corrige tipo incompatível com o espaço e limita mochila ampliad
   assert.equal(s.bagX, g.ev('BAL.shop.bagMax')); assert.equal(s.tk, 0);
 });
 
-test('drops por classe: sem classe só arma neutra; com classe só tipos da classe', () => {
+test('drops por classe: sem classe só arma neutra; com classe weapon/off só do tipo da classe', () => {
   const g = loadGame({ seed: 11 });
   g.ev('S=fresh()');
   for (let i = 0; i < 300; i++) assert.equal(g.ev('mkItem(SLOT.weapon,1,5).t'), 'twig');
   g.ev("S.cls='hunter'");
-  const w = new Set(), todos = new Set();
-  for (let i = 0; i < 2000; i++) w.add(g.ev('mkItem(SLOT.weapon,1,5).t'));
-  assert.deepEqual([...w].sort(), ['bow', 'dagger']);
-  for (let i = 0; i < 2000; i++) for (const sl of ['helm', 'off', 'ring', 'armor']) todos.add(g.ev(`mkItem(SLOT.${sl},1,5).t`));
-  for (const t of ['axe', 'sword', 'staff', 'wand', 'shield', 'book', 'orb']) assert.ok(!todos.has(t), t);
-  for (const t of ['quiver', 'helm', 'hat', 'ring', 'armor']) assert.ok(todos.has(t), t);
+  const outros = new Set();
+  for (let i = 0; i < 3000; i++) {
+    assert.equal(g.ev('mkItem(SLOT.weapon,1,5).t'), 'bow'); // Caçador nunca recebe adaga
+    assert.equal(g.ev('mkItem(SLOT.off,1,5).t'), 'quiver');
+    for (const sl of ['helm', 'ring', 'armor']) outros.add(g.ev(`mkItem(SLOT.${sl},1,5).t`));
+  }
+  for (const t of ['helm', 'hat', 'ring', 'armor']) assert.ok(outros.has(t), t);
+  g.ev("S.cls='guard'");
+  const w = new Set(), o = new Set();
+  for (let i = 0; i < 1500; i++) { w.add(g.ev('mkItem(SLOT.weapon,1,5).t')); o.add(g.ev('mkItem(SLOT.off,1,5).t')); }
+  assert.deepEqual([...w], ['sword']); assert.deepEqual([...o], ['shield']);
+  g.ev("S.cls='arcane'");
+  assert.equal(g.ev('mkItem(SLOT.weapon,1,5).t'), 'staff'); assert.equal(g.ev('mkItem(SLOT.off,1,5).t'), 'book');
+  // pull(): nenhum item sorteado pelo Núcleo foge da regra
+  g.ev("S=fresh();S.cls='hunter';S.frags=500;S.inv=[];S.auto=false;pull(10);pull(10);pull(10);pull(10);pull(10)");
+  const tipos = g.ev('S.inv.filter(i=>i.s==="weapon"||i.s==="off").map(i=>i.t)');
+  assert.ok(tipos.length > 0); for (const t of tipos) assert.ok(t === 'bow' || t === 'quiver', t);
+  // o interruptor continua valendo
   g.ev('BAL.drops.classOnly=false');
   const livre = new Set(); for (let i = 0; i < 500; i++) livre.add(g.ev('mkItem(SLOT.weapon,1,5).t'));
   assert.ok(livre.size >= 6);
 });
 
-test('herói novo começa com Graveto; escolher classe concede e equipa arma da classe', () => {
+test('herói novo começa com Graveto; escolher classe concede e equipa arma e mão secundária da classe', () => {
   const g = loadGame({ seed: 4 });
   g.ev('S=fresh();applyRaw(null)');
   assert.equal(g.ev('S.items.weapon.t'), 'twig');
@@ -137,17 +149,52 @@ test('herói novo começa com Graveto; escolher classe concede e equipa arma da 
   assert.equal(g.ev('S.items.weapon.t'), 'bow'); assert.equal(g.ev('S.items.weapon.r'), g.ev('BAL.drops.giftRarity'));
   assert.equal(g.ev('S.inv.filter(i=>i.t==="twig").length'), 1); assert.equal(g.ev('S.cg'), 1);
   assert.ok(g.msg.toasts.some(t => /Arma de classe/.test(t)));
+  assert.equal(g.ev('S.items.off.t'), 'quiver'); assert.equal(g.ev('S.items.off.r'), g.ev('BAL.drops.giftRarity'));
+  g.ev('S=fresh();S.lvl=10;chooseClass("guard")');
+  assert.equal(g.ev('S.items.weapon.t'), 'sword'); assert.equal(g.ev('S.items.off.t'), 'shield');
 });
 
-test('migração v4 -> v5: concede UMA arma da classe a quem não tem, sem remover nada', () => {
+test('migração v4 -> v6: arma e aljava da classe equipadas, nada se perde e só uma vez', () => {
   const g = loadGame({ seed: 2 });
   const v4 = () => ({ v: 4, lvl: 15, cls: 'hunter', stage: 5, best: 5, items: { weapon: { s: 'weapon', t: 'axe', r: 2, lv: 3, st: { atk: 9 } } }, inv: [] });
   g.ctx.__o = v4();
   let s = g.ev('sanitize(migrate(__o))');
-  assert.equal(s.items.weapon.t, 'axe'); assert.equal(s.inv.length, 1); assert.equal(s.inv[0].t, 'bow'); assert.equal(s.cg, 1);
-  g.ctx.__o = JSON.parse(JSON.stringify(s)); // já v5: não concede de novo
-  s.inv.length = 0; g.ctx.__o = JSON.parse(JSON.stringify(s));
-  s = g.ev('sanitize(migrate(__o))'); assert.equal(s.inv.length, 0);
-  const o = v4(); o.items.weapon = { s: 'weapon', t: 'bow', r: 1, lv: 1, st: { atk: 5 } }; g.ctx.__o = o;
-  assert.equal(g.ev('sanitize(migrate(__o))').inv.length, 0);
+  assert.equal(s.v, 7); assert.equal(s.items.weapon.t, 'bow'); assert.equal(s.items.off.t, 'quiver'); assert.equal(s.cg, 1);
+  assert.deepEqual([...s.inv.map(i => i.t)], ['axe']); // o machado foi para a mochila
+  g.ctx.__o = JSON.parse(JSON.stringify(s)); // já v6: não concede de novo
+  s = g.ev('sanitize(migrate(__o))');
+  assert.equal(s.items.weapon.t, 'bow'); assert.equal(s.inv.length, 1);
+});
+
+test('migração v5 -> v6: Caçador com adaga e sem mão secundária recebe arco e aljava equipados', () => {
+  const g = loadGame({ seed: 6 });
+  const v5 = () => ({ v: 5, lvl: 15, cls: 'hunter', cg: 1, stage: 5, best: 5,
+    items: { weapon: { s: 'weapon', t: 'dagger', r: 2, lv: 3, st: { atk: 9, crit: .01 } } }, inv: [] });
+  g.ctx.__o = v5();
+  let s = g.ev('sanitize(migrate(__o))');
+  assert.equal(s.v, 7); assert.equal(s.items.weapon.t, 'bow'); assert.equal(s.items.off.t, 'quiver');
+  assert.deepEqual([...s.inv.map(i => i.t)], ['dagger']);
+  // mão secundária de outra classe vai para a mochila; item da classe certa fica
+  const o = v5(); o.items.off = { s: 'off', t: 'shield', r: 1, lv: 1, st: { def: 3 } }; g.ctx.__o = o;
+  s = g.ev('sanitize(migrate(__o))');
+  assert.equal(s.items.off.t, 'quiver'); assert.ok(s.inv.some(i => i.t === 'shield'));
+  const k = v5(); k.items.weapon = { s: 'weapon', t: 'bow', r: 1, lv: 1, st: { atk: 5 } };
+  k.items.off = { s: 'off', t: 'quiver', r: 1, lv: 1, st: { atk: 2 } }; g.ctx.__o = k;
+  s = g.ev('sanitize(migrate(__o))');
+  assert.equal(s.inv.length, 0); assert.equal(s.items.weapon.st.atk, 5); assert.equal(s.items.off.st.atk, 2);
+  // sem classe: nada é concedido
+  g.ctx.__o = { v: 5, lvl: 3 }; s = g.ev('sanitize(migrate(__o))');
+  assert.equal(s.inv.length, 0); assert.equal(s.items.off, undefined);
+});
+
+test('log de batalha: abates, drops e fase concluída viram linhas (e nenhum toast do combate)', () => {
+  const g = loadGame({ seed: 9 });
+  g.ev("S=fresh();S.lvl=5;S.stage=1;S.kills=4;spawn();var e=foes[0];kill(e)");
+  const tx = g.msg.battle.map(b => b.k);
+  assert.ok(tx.includes('kill')); assert.ok(tx.includes('stage'));
+  assert.equal(g.msg.toasts.length, 0);
+  g.ev("S.stage=1;S.kills=0;heroHp=-1;die(stats())");
+  assert.ok(g.msg.battle.some(b => b.k === 'death')); assert.equal(g.msg.toasts.length, 0);
+  g.ev("S=fresh();S.frags=3;S.auto=false;pull(1)");
+  assert.ok(g.msg.battle.some(b => b.k === 'drop' && /Núcleo/.test(b.h)));
 });

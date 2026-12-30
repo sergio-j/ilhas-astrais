@@ -26,7 +26,6 @@ html,body{margin:0;height:100%;overflow:auto;background:#1b1530;font-family:var(
 .fl.crit{font-size:26px;color:#ffd23f}
 .fl.dmg{color:#fff}.fl.hurt{color:#ff6b6b}.fl.heal{color:#6bff9a}.fl.gold{color:#ffd23f;font-size:15px}.fl.pet{color:#9ee6ff;font-size:15px}.fl.sk{color:#ff9bf0;font-size:22px}
 @keyframes up{to{transform:translateY(-46px);opacity:0}}
-#toast{position:absolute;bottom:4px;left:6px;right:6px;text-align:center;font-size:13px;font-weight:600;text-shadow:0 2px 0 #000;min-height:18px}
 .card{display:flex;align-items:center;gap:10px;background:#3d2f6b;border:2px solid #17102e;border-radius:12px;padding:8px;margin-bottom:8px}
 .card .ic{width:46px;height:46px;border-radius:10px;background:#17102e;display:flex;align-items:center;justify-content:center;font-size:26px;flex:none;overflow:hidden;border:2px solid var(--c,#17102e)}
 .card .ic img{width:100%;height:100%;object-fit:contain}
@@ -313,8 +312,10 @@ html,body{background:#2b1a0d;font-family:var(--f)}
 
 /* painel de conteúdo: pergaminho com moldura de madeira */
 #panel{margin:2px 6px 4px;min-height:190px;padding:6px 8px 10px;background:linear-gradient(#f8ecc9,#ecd9a8);border:13px solid transparent;border-image:url(../assets/ui2/panel_wood.png) 36/13px stretch;background-clip:padding-box;color:var(--ink)}
-#panel::before{display:none;content:"";position:relative;z-index:4;height:48px;line-height:46px;width:min(270px,86%);margin:0 auto 6px;text-align:center;background:url(../assets/ui2/ribbon_title.png) center/100% 100% no-repeat;color:#fff4d6;font:700 19px var(--fd);letter-spacing:1px;text-shadow:0 2px 0 #3a1b5a,0 0 6px #0008;pointer-events:none}
-#app:not([data-tab=hero]) #panel::before{display:block}
+/* fita: o miolo roxo da arte (ribbon_title.png) fica a ~37% da altura e centrado em x; o texto é centrado por flex nesse miolo.
+   (o 'font' abreviado antes zerava o line-height e o texto subia para a borda da fita) */
+#panel::before{display:none;content:"";position:relative;z-index:4;box-sizing:border-box;height:48px;width:min(270px,86%);margin:0 auto 6px;padding:0 0 12px 1px;align-items:center;justify-content:center;text-align:center;white-space:nowrap;overflow:hidden;background:url(../assets/ui2/ribbon_title.png) center/100% 100% no-repeat;color:#fff4d6;font:700 19px/1 var(--fd);letter-spacing:1px;text-shadow:0 2px 0 #3a1b5a,0 0 6px #0008;pointer-events:none}
+#app:not([data-tab=hero]) #panel::before{display:flex}
 #app[data-tab=gear] #panel::before{content:"INVENTÁRIO"}
 #app[data-tab=skills] #panel::before{content:"HABILIDADES"}
 #app[data-tab=shop] #panel::before{content:"LOJA"}
@@ -512,7 +513,6 @@ html,body{background:#2b1a0d;font-family:var(--f)}
 .sf.aura.org{background:radial-gradient(ellipse,rgba(255,200,90,.85),rgba(255,110,30,.4) 55%,rgba(255,90,20,0) 72%)}
 .sf.bubble{width:96px;height:96px;border-radius:50%;border:3px solid rgba(160,235,255,.9);background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.6),rgba(120,200,255,.22) 55%,rgba(80,170,255,.12));box-shadow:0 0 14px #6fd0ff,inset 0 0 14px rgba(160,235,255,.6)}
 .sf.beam{width:58px;height:230px;background:linear-gradient(90deg,rgba(255,225,120,0),rgba(255,235,150,.85) 50%,rgba(255,225,120,0));filter:blur(1px)}
-.sf.lbl{white-space:nowrap;font:700 15px var(--fd,inherit);color:#fff3cf;-webkit-text-stroke:3px #3b2312;paint-order:stroke fill;text-shadow:0 2px 0 #0006;letter-spacing:.3px}
 
 /* topo: faixa de missão maior e legível */
 #qbar{height:44px;gap:8px;padding:0 8px 0 12px;font-size:14px;font-weight:700;margin-bottom:4px}
@@ -558,3 +558,104 @@ html,body{background:#2b1a0d;font-family:var(--f)}
 
 #top{position:relative}
 :is(#app,#modal) button.buy[data-c=blue]{border-image-source:url(../assets/ui2/btn_blue.png);text-shadow:0 2px 0 #0b2a5a,0 0 3px #0008;filter:none;color:#fff}
+
+/* ============ v1.8: projéteis, chat de duas abas, aviso fora do cenário ============ */
+.sf.pj{left:0;top:0;pointer-events:none}
+.sf.pj.arrow{width:46px;height:14px;filter:drop-shadow(0 1px 1px #0008)}
+.sf.pj.arrow svg{display:block;width:100%;height:100%}
+.sf.pj.orb{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 38% 34%,#fff 0,#e6c8ff 30%,#a04df0 65%,#5a1fb0);box-shadow:0 0 10px 3px #b05cffcc,-14px 0 12px 2px #b05cff66}
+.sf.pj.spark{font-size:13px;line-height:1;color:#fff3a0;text-shadow:0 0 6px #ffd23f,0 0 2px #fff}
+.sf.pj.slash{width:54px;height:54px;border-radius:50%;border:5px solid transparent;border-top-color:#fff;border-right-color:#bfe6ff;filter:drop-shadow(0 0 6px #8fd3ff)}
+/* aviso de ação do jogador: faixa no topo da tela, nunca sobre a cena de batalha */
+#toast{position:absolute;top:6px;left:50%;max-width:calc(100% - 20px);transform:translate(-50%,-8px);z-index:20;padding:5px 14px;border-radius:12px;background:linear-gradient(#f8ecc9,#e4cd98);border:2px solid #a0702f;color:var(--ink);font:700 12.5px var(--f);text-align:center;box-shadow:0 3px 0 #7a4f22,0 6px 12px #0006;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+/* chat: só na tela idle (Herói); altura fixa e rolagem própria */
+#chat{flex:none;margin:3px 6px 0;background:linear-gradient(#4a2d17,#2f1c0e);border:2px solid #c8923a;border-radius:10px;box-shadow:0 2px 0 #2b1a0d;overflow:hidden;color:#fff3cf}
+#app:not([data-tab=hero]) #chat{display:none}
+#chat .cht{display:flex;align-items:stretch;height:28px;background:#3b2312;border-bottom:2px solid #1f1209}
+#chat .cht button{flex:1;min-width:0;border:0;background:none;color:#e9d3a2;font:700 11.5px/1 var(--f);text-shadow:0 1px 0 #000a;padding:0 4px;display:flex;align-items:center;justify-content:center;gap:4px;cursor:pointer}
+#chat .cht button.on{background:linear-gradient(#a8742f,#6a4118);color:#fff3c4;box-shadow:inset 0 -3px 0 #f0b93c}
+#chat .cht .chtog{flex:none;width:36px;font-size:13px;border-left:2px solid #1f1209}
+#chat.shut .chb{display:none}
+#chat.shut .cht{border-bottom:0}
+#chat .chlog{height:var(--chatH,84px);overflow-y:auto;padding:3px 7px;font-size:11.5px;line-height:1.3;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;user-select:text}
+#chat .chlog[hidden]{display:none}
+#chat .cl{display:flex;gap:6px;align-items:baseline;padding:1px 0;border-bottom:1px solid #ffffff12;color:#f3e4bf}
+#chat .cl time{flex:none;font-size:9.5px;opacity:.5;font-variant-numeric:tabular-nums}
+#chat .cl .ct{flex:1;min-width:0;overflow-wrap:anywhere}
+#chat .cl .cc{font-style:normal;font-weight:700;color:#ffd96a;margin-left:4px}
+#chat .k-boss .ct{color:#ffd96a;font-weight:700}
+#chat .k-drop .ct{color:#9ee6ff}
+#chat .k-skill .ct{color:#dcb8ff}
+#chat .k-stage .ct{color:#8dffb8;font-weight:700}
+#chat .k-death .ct{color:#ff9a90;font-weight:700}
+#chat .k-lvl .ct{color:#ffe08a;font-weight:700}
+#chat .chnote{height:100%;display:flex;align-items:center;justify-content:center;gap:8px;text-align:left;padding:0 2px}
+#chat .chnote span{font-size:18px;line-height:1}
+#chat .chnote p{margin:0;flex:1;min-width:0;font-size:11.5px;line-height:1.25;color:#f3e4bf}
+#chat .chnote button{flex:none}
+:is(#app,#modal) #chat button.buy{min-width:0;min-height:30px;border-width:9px 14px;border-image-width:9px 14px;font-size:11.5px;margin-top:2px;padding:0 6px}
+@media (max-height:700px){#chat .chlog{height:var(--chatH,52px)}#chat .cht{height:26px}}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+/* na tela idle o chat ocupa espaço: o painel do herói encolhe (e rola) em vez de empurrar o menu para fora */
+#app[data-tab=hero] #panel{min-height:96px}
+@media (max-height:700px){#app[data-tab=hero] #panel{min-height:66px}}
+
+/* ============ v1.9: reciclar tudo, perfil, nick, ranking, chat de jogadores ============ */
+.rcl{display:block;text-align:left;font-size:12.5px;margin:6px 2px 2px;color:var(--ink)}
+.rcsel{width:100%;font:700 15px var(--f);padding:8px 10px;border-radius:10px;border:2px solid #7a4f22;background:#fff8e6;color:#3b2312;margin-bottom:6px}
+.rctot{margin:8px 0 2px;font-size:15px;color:var(--ink)}
+#modal .box .mini{color:#6b4423}
+#pfDet .mini{color:#e9d3a2}
+.pfh{display:flex;gap:10px;align-items:center;text-align:left;margin:6px 4px}
+.pfav{width:64px;height:64px;border-radius:50%;border:3px solid #c8923a;background:radial-gradient(#ffe9b8,#f0a64a);overflow:hidden;flex:none;display:flex;align-items:center;justify-content:center;font-size:32px}
+.pfav img{width:100%;height:100%;object-fit:contain;transform:scale(1.15)}
+.pfn{flex:1;min-width:0}
+.pfn #pfNick{display:inline-block;max-width:100%;font-size:19px;color:var(--ink);overflow-wrap:anywhere;vertical-align:middle}
+:is(#app,#modal) .pfn button.pfed{min-width:0;min-height:30px;margin:0 0 0 6px;padding:0 4px;font-size:12px;border-width:8px 12px;border-image-width:8px 12px;vertical-align:middle}
+.pfc{font-size:13px;color:var(--ink);margin-top:2px}
+.pfc small{opacity:.7}
+.pfeq{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin:4px 2px 6px}
+.pfeq .slot{font-size:20px}
+.pfeq .slot small{font-size:9px}
+#pfDet{min-height:46px;text-align:left;margin:4px 2px}
+.nkin{width:100%;font:700 17px var(--f);padding:9px 10px;border-radius:10px;border:2px solid #7a4f22;background:#fff8e6;color:#3b2312;user-select:text;margin-top:6px}
+.nkmsg{min-height:18px;font-size:12.5px;margin:4px 0;font-weight:700}
+.nkmsg.bad{color:#b3261e}.nkmsg.ok{color:#1c7a33}
+.rkbar{display:flex;align-items:center;gap:8px;margin:4px 0 8px}
+.rkbar .mini{flex:1;margin:0}
+.rkbar .buy{min-width:0}
+.rk{display:flex;flex-direction:column;gap:4px}
+.rkr{display:flex;align-items:center;gap:6px;padding:7px 8px;border-radius:10px;background:linear-gradient(#fbf0d3,#ecd9a8);border:2px solid #9a6b30;color:var(--ink);cursor:pointer;font-size:13px;box-shadow:0 2px 0 #7a4f22}
+.rkr.me{border-color:#2b8cff;box-shadow:0 0 0 2px #2b8cff88,0 2px 0 #7a4f22;background:linear-gradient(#e3f1ff,#bcdcff)}
+.rkr.top1{background:linear-gradient(#fff3b8,#f4d46a)}
+.rkn{width:28px;text-align:center;font-weight:700;flex:none}
+.rkc{flex:none;font-size:16px}
+.rkname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.rkl{font-size:11px;opacity:.75;flex:none}
+.rkp{font-weight:700;min-width:58px;text-align:right;flex:none}
+.rkgap{text-align:center;opacity:.6;line-height:1}
+#chat .chrk{flex:none;width:34px;font-size:13px;border-left:2px solid #1f1209}
+#chat.pl #chPlayers{height:calc(var(--chatH,84px) + 34px);overflow:hidden;padding:0}
+#chat .cpl{display:flex;flex-direction:column;height:100%}
+#chat .cpm{flex:1;min-height:0;overflow-y:auto;padding:3px 7px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#chat .cpe{padding:8px 4px;text-align:center;opacity:.7}
+#chat .cps{flex:none;font-size:10.5px;padding:0 7px;line-height:1.3;color:#9ee6ff}
+#chat .cps:empty{display:none}
+#chat .cps.bad{color:#ff9a90}
+#chat .cpf{flex:none;display:flex;gap:4px;padding:3px 5px;background:#2b1a0d;border-top:1px solid #0006}
+#chat .cpf input{flex:1;min-width:0;height:28px;border-radius:8px;border:2px solid #7a4f22;background:#fff8e6;color:#3b2312;font:600 13px var(--f);padding:0 8px;user-select:text}
+#chat .cpf input:disabled{opacity:.55}
+#chat .cpb{flex:none;height:28px;min-width:58px;border:0;border-radius:8px;background:#3ecf5e;border-bottom:3px solid #1c7a33;color:#fff;font:700 12px var(--f);cursor:pointer}
+#chat .cpb:disabled{background:#6a6288;border-bottom-color:#3f3957;cursor:not-allowed}
+#chat .cm .ch{flex:none;max-width:46%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#chat .cm .cn{border:0;background:none;color:#9ee6ff;font:700 11.5px var(--f);padding:0;cursor:pointer;text-decoration:underline dotted}
+#chat .cm .cnl{font-style:normal;font-size:9.5px;opacity:.6;margin-left:4px}
+#chat .cm.own{background:#f0b93c1c}
+#chat .cm.own .cn{color:#ffe08a}
+#chat .cm.own .ct{color:#fff0b8}
+#chat .cm .ct::before{content:': ';opacity:.5}
+#chat.pl #chPlayers{height:calc(var(--chatH,84px) + 22px)}
+#chat .cpf{padding:3px 5px}
+#chat .cpf input,#chat .cpb{height:24px}
+@media (max-height:700px){#app[data-tab=hero] #chat.pl ~ #panel{min-height:44px}}

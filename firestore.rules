@@ -1,6 +1,8 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    // ---------- save na nuvem (privado: só o dono lê/escreve) ----------
     match /saves/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null && request.auth.uid == uid
@@ -11,6 +13,97 @@ service cloud.firestore {
         && request.resource.data.rev is int;
       allow delete: if false;
     }
+
+    // ---------- perfil público + ranking: players/{uid} ----------
+    // Legível por qualquer usuário logado; só o dono escreve. NÃO guarda e-mail, nome nem foto da conta Google.
+    // LIMITAÇÃO: sem Cloud Functions, cp/lvl/stage/equip vêm do cliente e podem ser forjados por quem editar o código.
+    // As regras só garantem formato e tetos. Valide em servidor antes de dar qualquer recompensa real pelo ranking.
+    // O conteúdo interno de equip (11 itens) não é validado campo a campo (o cliente também limpa tudo ao ler).
+    function profileOk(d) {
+      return d.keys().hasOnly(['nick','nickKey','cls','evo','lvl','stage','cp','equip','updatedAt','lastChat'])
+        && d.keys().hasAll(['nick','nickKey','cls','evo','lvl','stage','cp','equip','updatedAt'])
+        && d.nick is string && d.nick.size() >= 3 && d.nick.size() <= 16
+        && d.nickKey is string && d.nickKey.size() >= 3 && d.nickKey.size() <= 16
+        && d.cls is string && d.cls.size() <= 12
+        && d.evo is int && d.evo >= 0 && d.evo <= 2
+        && d.lvl is int && d.lvl >= 1 && d.lvl <= 999
+        && d.stage is int && d.stage >= 1 && d.stage <= 99999
+        && d.cp is int && d.cp >= 0 && d.cp <= 9000000000000000
+        && d.equip is map && d.equip.size() <= 11
+        && d.updatedAt is timestamp;
+    }
+    // o nick do perfil tem que ser o reservado (nicks/{nickKey}) pelo MESMO uid (visto após a escrita/transação)
+    function nickReserved(d, uid) {
+      let n = getAfter(/databases/$(database)/documents/nicks/$(d.nickKey));
+      return n != null && n.data.uid == uid && n.data.nick == d.nick;
+    }
+    // limite de taxa do chat por regras: lastChat só pode mudar para request.time, com >= 2 s desde o anterior
+    function chatBumped() {
+      return request.resource.data.lastChat == request.time
+        && (!('lastChat' in resource.data) || request.time >= resource.data.lastChat + duration.value(2, 's'));
+    }
+    function chatUntouched() {
+      return (!('lastChat' in resource.data) && !('lastChat' in request.resource.data))
+        || (('lastChat' in resource.data) && ('lastChat' in request.resource.data)
+            && request.resource.data.lastChat == resource.data.lastChat);
+    }
+    match /players/{uid} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && profileOk(request.resource.data)
+        && !('lastChat' in request.resource.data)
+        && nickReserved(request.resource.data, uid);
+      allow update: if request.auth != null && request.auth.uid == uid
+        && profileOk(request.resource.data)
+        && (chatBumped() || chatUntouched())
+        && nickReserved(request.resource.data, uid);
+      allow delete: if false;
+    }
+
+    // ---------- unicidade do nick: nicks/{nome em minúsculas, sem acento, espaço vira _} ----------
+    // A chave é calculada no cliente (as regras não removem acentos): o que as regras garantem é que a chave precisa ser
+    // a registrada em players/{uid}.nickKey do próprio dono (então cada conta segura no máximo 1 chave) e que ninguém
+    // toma um nick que já existe. Só o dono apaga (liberando o nick antigo ao trocar).
+    match /nicks/{key} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['uid','nick','at'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.nick is string
+        && request.resource.data.nick.size() >= 3 && request.resource.data.nick.size() <= 16
+        && key.size() >= 3 && key.size() <= 16
+        && request.resource.data.at is timestamp
+        && getAfter(/databases/$(database)/documents/players/$(request.auth.uid)).data.nickKey == key;
+      allow update: if request.auth != null && resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid','nick','at'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.nick is string
+        && request.resource.data.nick.size() >= 3 && request.resource.data.nick.size() <= 16
+        && request.resource.data.at is timestamp
+        && getAfter(/databases/$(database)/documents/players/$(request.auth.uid)).data.nickKey == key;
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+
+    // ---------- chat global: chatGlobal/{id} (sem editar nem apagar) ----------
+    // Cada mensagem exige, no MESMO lote, a atualização de players/{uid}.lastChat == request.time (ver chatBumped:
+    // isso impõe o intervalo mínimo de 2 s por jogador no servidor). nick tem que ser igual ao de players/{uid}.
+    // O filtro de palavrões e o anti-repetição ficam só no cliente (sem Cloud Functions não há como filtrar no servidor).
+    match /chatGlobal/{id} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['uid','nick','cls','lvl','text','ts'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.text is string
+        && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 200
+        && request.resource.data.ts == request.time
+        && request.resource.data.cls is string && request.resource.data.cls.size() <= 12
+        && request.resource.data.lvl is int && request.resource.data.lvl >= 1 && request.resource.data.lvl <= 999
+        && request.resource.data.nick is string
+        && request.resource.data.nick == getAfter(/databases/$(database)/documents/players/$(request.auth.uid)).data.nick
+        && getAfter(/databases/$(database)/documents/players/$(request.auth.uid)).data.lastChat == request.time;
+      allow update, delete: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }
