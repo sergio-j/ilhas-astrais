@@ -95,12 +95,15 @@ function cleanPubItem(k,it){
   const r=Math.floor(+it.r),lv=Math.floor(+it.lv),e=Math.floor(+it.e||0);
   return{t,r:Number.isFinite(r)?Math.min(RAR.length-1,Math.max(0,r)):0,lv:Number.isFinite(lv)?Math.min(9999,Math.max(1,lv)):1,e:Number.isFinite(e)?Math.min(1e5,Math.max(0,e)):0,st};
 }
+/* ícone/nome de exibição de um id público de classe ('hunter' / 'hunter2'); '' se inválido */
+const pubIcon=v=>{const c=parsePubCls(v);return c?clsIcon(c.cls,c.tier):''};
+const pubName=v=>{const c=parsePubCls(v);return c?clsName(c.cls,c.tier):''};
 /* limpa um documento players/{uid} inteiro (qualquer lixo vira null ou valores padrão) */
 function cleanProfile(d){
   if(!d||typeof d!=='object')return null;
   const nk=validateNick(typeof d.nick==='string'?d.nick:'');
   const ci=(v,lo,hi)=>{v=Math.floor(+v);return Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):lo};
-  const p={nick:nk.ok?d.nick:'Jogador',cls:typeof d.cls==='string'&&CLS[d.cls]?d.cls:'',evo:ci(d.evo,0,2),lvl:ci(d.lvl,1,BAL.xp.maxLv),stage:ci(d.stage,1,99999),cp:ci(d.cp,0,BAL.social.cpMax),equip:{}};
+  const p={nick:nk.ok?d.nick:'Jogador',cls:parsePubCls(d.cls)?d.cls:'',evo:ci(d.evo,0,2),lvl:ci(d.lvl,1,BAL.xp.maxLv),stage:ci(d.stage,1,99999),cp:ci(d.cp,0,BAL.social.cpMax),equip:{}};
   if(d.equip&&typeof d.equip==='object')for(const k of SLOTS.map(s=>s.k)){const it=cleanPubItem(k,d.equip[k]);if(it)p.equip[k]=it}
   return p;
 }
@@ -113,8 +116,7 @@ function profileFromState(cp,s){
     for(const a of STATO)if(it.st[a]>0)st[a]=Math.round(it.st[a]*m*1e6)/1e6;
     eq[sl.k]={t:it.t,r:it.r,lv:it.lv,e:s.enh[sl.k]||0,st};
   }
-  const tier=s.cls?BAL.evoLv.filter(l=>s.lvl>=l).length:0;
-  return{nick:s.nick,nickKey:nickKey(s.nick),cls:s.cls||'',evo:tier,lvl:s.lvl,stage:s.best,cp:Math.min(BAL.social.cpMax,Math.max(0,Math.round(cp))),equip:eq};
+  return{nick:s.nick,nickKey:nickKey(s.nick),cls:pubCls(s),evo:evoIdxOf(s),lvl:s.lvl,stage:s.best,cp:Math.min(BAL.social.cpMax,Math.max(0,Math.round(cp))),equip:eq};
 }
 /* mensagem do chat global vinda da nuvem -> objeto seguro (ou null). Todo texto de saída é só para textContent. */
 function cleanMsg(id,d){
@@ -122,7 +124,7 @@ function cleanMsg(id,d){
   const text=filterText(d.text.replace(/[\u0000-\u001f\u007f]+/g,' ').trim().slice(0,BAL.social.chatMax));
   if(!text)return null;
   const lvl=Math.floor(+d.lvl);
-  return{id:String(id),uid:d.uid,nick:typeof d.nick==='string'&&validateNick(d.nick).ok?d.nick:'Jogador',cls:typeof d.cls==='string'&&CLS[d.cls]?d.cls:'',lvl:Number.isFinite(lvl)?Math.min(BAL.xp.maxLv,Math.max(1,lvl)):1,text,ts:Number.isFinite(+d.ts)?+d.ts:0};
+  return{id:String(id),uid:d.uid,nick:typeof d.nick==='string'&&validateNick(d.nick).ok?d.nick:'Jogador',cls:parsePubCls(d.cls)?d.cls:'',lvl:Number.isFinite(lvl)?Math.min(BAL.xp.maxLv,Math.max(1,lvl)):1,text,ts:Number.isFinite(+d.ts)?+d.ts:0};
 }
 /* hora curta (HH:MM) de um instante em ms */
 const hhmm=ms=>{const d=new Date(ms),z=n=>String(n).padStart(2,'0');return z(d.getHours())+':'+z(d.getMinutes())};
@@ -131,7 +133,7 @@ function msgRow(doc,m,own){
   const row=doc.createElement('div');row.className='cl cm'+(own?' own':'');
   const t=doc.createElement('time');t.textContent=m.ts?hhmm(m.ts):'';
   const n=doc.createElement('button');n.type='button';n.className='cn';n.textContent=m.nick;n.dataset.uid=m.uid;n.title='Ver perfil';
-  const lv=doc.createElement('i');lv.className='cnl';lv.textContent=(m.cls&&CLS[m.cls]?CLS[m.cls].ic+' ':'')+'Nv '+m.lvl;
+  const lv=doc.createElement('i');lv.className='cnl';lv.textContent=(pubIcon(m.cls)?pubIcon(m.cls)+' ':'')+'Nv '+m.lvl;
   const tx=doc.createElement('span');tx.className='ct';tx.textContent=m.text;
   const head=doc.createElement('span');head.className='ch';
   head.appendChild(n);head.appendChild(lv);
@@ -144,7 +146,7 @@ function rankRow(doc,p,rank,mineUid,fmtN){
   r.setAttribute('role','button');r.tabIndex=0;r.dataset.act='prof';r.dataset.arg=p.uid;
   const mk=(c,t)=>{const s=doc.createElement('span');s.className=c;s.textContent=t;return s};
   r.appendChild(mk('rkn',rank===1?'🥇':rank===2?'🥈':rank===3?'🥉':String(rank)));
-  r.appendChild(mk('rkc',p.cls&&CLS[p.cls]?CLS[p.cls].ic:'✨'));
+  r.appendChild(mk('rkc',pubIcon(p.cls)||'✨'));
   r.appendChild(mk('rkname',p.nick));
   r.appendChild(mk('rkl','Nv '+p.lvl));
   r.appendChild(mk('rkp','⚔ '+(fmtN?fmtN(p.cp):String(p.cp))));

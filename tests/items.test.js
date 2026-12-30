@@ -98,7 +98,7 @@ test('migração v3 -> v4: itens antigos ganham tipo e nada se perde', () => {
   };
   g.ctx.__o = JSON.parse(JSON.stringify(v3));
   const s = g.ev('sanitize(migrate(__o))');
-  assert.equal(s.v, 7); assert.equal(g.ev('BAL.version'), 7);
+  assert.equal(s.v, 8); assert.equal(g.ev('BAL.version'), 8);
   assert.equal(s.gold, 500); assert.equal(s.crystals, 9); assert.equal(s.enh.weapon, 2);
   assert.equal(s.items.weapon.t, 'staff'); assert.equal(s.items.weapon.st.atk, 10); assert.equal(s.items.helm.t, 'helm');
   assert.equal(s.inv.length, 2); assert.equal(s.inv[0].t, 'boots'); assert.equal(s.inv[1].t, 'staff'); assert.equal(s.inv[1].lk, 1);
@@ -159,7 +159,7 @@ test('migração v4 -> v6: arma e aljava da classe equipadas, nada se perde e s�
   const v4 = () => ({ v: 4, lvl: 15, cls: 'hunter', stage: 5, best: 5, items: { weapon: { s: 'weapon', t: 'axe', r: 2, lv: 3, st: { atk: 9 } } }, inv: [] });
   g.ctx.__o = v4();
   let s = g.ev('sanitize(migrate(__o))');
-  assert.equal(s.v, 7); assert.equal(s.items.weapon.t, 'bow'); assert.equal(s.items.off.t, 'quiver'); assert.equal(s.cg, 1);
+  assert.equal(s.v, 8); assert.equal(s.items.weapon.t, 'bow'); assert.equal(s.items.off.t, 'quiver'); assert.equal(s.cg, 1);
   assert.deepEqual([...s.inv.map(i => i.t)], ['axe']); // o machado foi para a mochila
   g.ctx.__o = JSON.parse(JSON.stringify(s)); // já v6: não concede de novo
   s = g.ev('sanitize(migrate(__o))');
@@ -172,7 +172,7 @@ test('migração v5 -> v6: Caçador com adaga e sem mão secundária recebe arco
     items: { weapon: { s: 'weapon', t: 'dagger', r: 2, lv: 3, st: { atk: 9, crit: .01 } } }, inv: [] });
   g.ctx.__o = v5();
   let s = g.ev('sanitize(migrate(__o))');
-  assert.equal(s.v, 7); assert.equal(s.items.weapon.t, 'bow'); assert.equal(s.items.off.t, 'quiver');
+  assert.equal(s.v, 8); assert.equal(s.items.weapon.t, 'bow'); assert.equal(s.items.off.t, 'quiver');
   assert.deepEqual([...s.inv.map(i => i.t)], ['dagger']);
   // mão secundária de outra classe vai para a mochila; item da classe certa fica
   const o = v5(); o.items.off = { s: 'off', t: 'shield', r: 1, lv: 1, st: { def: 3 } }; g.ctx.__o = o;

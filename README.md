@@ -42,7 +42,15 @@ Usa só `node:test` (Node 20+). Os testes carregam `js/*.js` num `vm` com DOM st
 
 ## Itens por classe
 
-`BAL.types` define cada tipo (espaço, classe preferida, ícone, distribuição de atributos, nome). Guardião: espada, machado, escudo; Caçador: arco, adaga, aljava; Arcanista: cajado, varinha, livro, orbe; elmo/chapéu, armadura, luvas, amuleto, cinto, capa, botas, calça e anel são genéricos. 11 espaços (`BAL.slots.active`). Qualquer um pode equipar qualquer item; se a classe do herói bate com a do item, os atributos dele valem `+BAL.item.classBonus` (10%).
+`BAL.types` define cada tipo (espaço, classe preferida, ícone, distribuição de atributos, nome). Espadachim/Cavaleiro (id `guard`): espada, machado, escudo; Arqueiro/Caçador (`hunter`): arco, adaga, aljava; Mago/Arcanista (`arcane`): cajado, varinha, livro, orbe; elmo/chapéu, armadura, luvas, amuleto, cinto, capa, botas, calça e anel são genéricos. 11 espaços (`BAL.slots.active`). Qualquer um pode equipar qualquer item; se a classe do herói bate com a do item, os atributos dele valem `+BAL.item.classBonus` (10%).
+
+## Classes em duas etapas e nível máximo 99 (v2.0)
+
+- O herói começa **Aventureiro**. No nível `BAL.classLevel` (10) escolhe **Espadachim**, **Arqueiro** ou **Mago** (etapa 1, evoluções nos níveis `BAL.evoLv` = 25 e 45). No nível `BAL.promo.lv` (60) aparece a **promoção** (ação explícita na tela Classe, aviso em modal, ponto no menu Herói e linha no chat de batalha) para **Cavaleiro**, **Caçador** ou **Arcanista** (etapa 2, evoluções em `BAL.evoLv2` = 75 e 90). A promoção é **gratuita** (`BAL.promo.cost`, mude para `{crystals:N}` ou `{gold:N}` para cobrar), acontece uma única vez e mantém talentos, pontos e equipamentos. Acima do nível 60 sem promover o herói continua na etapa 1.
+- Ids internos continuam `guard` / `hunter` / `arcane`; `S.tier` (1 | 2) é a etapa. Nomes de exibição: `CLASSES`/`CLS` em `js/config.js` (`n`, `n2`, `evo`, `evo2`); bônus por evolução em `BAL.cls[id].tiers` (etapa 1) e `tiers2` (etapa 2); talentos da etapa 2 em `talents2` (5 por classe, só após a promoção).
+- Perfil público/chat/ranking: o campo `cls` leva o id (`hunter`) ou o id + `2` (`hunter2`, máx. 7 caracteres, dentro do limite de 12 do Firestore) e `evo` (0..2) é a evolução dentro da etapa. **Nenhuma mudança em `firestore.rules`.**
+- **Nível máximo 99** (`BAL.xp.maxLv`). A curva 1→60 é a de antes; de 60 a 99 cada nível custa `need.growth2` (×1,16) a mais e o XP por abate passa a crescer só `kill.growth2` (3%) por fase depois da fase `kill.from` (70). Metas de calibração e tempos do bot estão no comentário de `BAL.xp`; o bot de progressão está em `tests/sim.test.js`.
+- Save **v8**: migração v7→v8 coloca `tier:1` em quem já tem classe (Caçador nível 60 = Arqueiro com promoção disponível).
 
 ## Loja, cristais e histórico
 

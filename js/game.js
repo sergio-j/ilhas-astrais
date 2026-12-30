@@ -1,6 +1,6 @@
 'use strict';
 /* ============ regras ============ */
-let buff=0,buffAmt=0,needClass=false;
+let buff=0,buffAmt=0,needClass=false,needPromo=false;
 /* Linha no log de batalha (js/chat.js, objeto global Chat). Nada de texto sobre o cenário: tudo que nasce do combate vai para cá. */
 const blog=(h,k)=>{if(typeof Chat!=='undefined')Chat.battle(h,k)};
 const rarTxt=it=>`<b style="color:${RAR[it.r].c}">${itemName(it)}</b>`;
@@ -27,8 +27,9 @@ function petDps(st){let d=0;for(let i=0;i<PETS.length;i++)if(S.pets[i]>0)d+=petD
 const totalDps=st=>(st.atk+st.mag)*st.spd*(1+st.crit*(BAL.combat.critMult-1))+petDps(st);
 
 /* ============ XP e classes ============ */
-const xpNeed=l=>Math.floor(BAL.xp.need.base*Math.pow(BAL.xp.need.growth,l-1));
-const xpKill=(stage,boss)=>BAL.xp.kill.base*Math.pow(BAL.xp.kill.growth,stage-1)*(boss?BAL.xp.kill.boss:1);
+/* XP para sair do nível l: curva 'growth' até need.from, depois 'growth2' por nível (veja BAL.xp) */
+const xpNeed=l=>{const N=BAL.xp.need;return Math.floor(N.base*Math.pow(N.growth,Math.min(l,N.from)-1)*Math.pow(N.growth2,Math.max(0,l-N.from)))};
+const xpKill=(stage,boss)=>{const K=BAL.xp.kill;return K.base*Math.pow(K.growth,Math.min(stage,K.from)-1)*Math.pow(K.growth2,Math.max(0,stage-K.from))*(boss?K.boss:1)};
 function gainXp(n){
   const X=BAL.xp;if(S.lvl>=X.maxLv)return;
   S.xp+=n;
@@ -37,6 +38,7 @@ function gainXp(n){
     blog(`⭐ Nível ${S.lvl}!`+(S.cls&&classTier()>t0?` Evoluiu: ${classEvoName()}!`:''),'lvl');
     if(S.cls&&classTier()>t0)heroArtChanged=true;
     if(!S.cls&&S.lvl>=BAL.classLevel)needClass=true;
+    if(S.lvl===BAL.promo.lv&&canPromote()){needPromo=true;blog(`🌟 Promoção disponível! ${clsName(S.cls,1)} → ${clsName(S.cls,2)} (aba Herói › Classe)`,'lvl')}
   }
   if(S.lvl>=X.maxLv)S.xp=0;
   dirty=true;
@@ -51,7 +53,21 @@ function chooseClass(k){
   const w=giveClassWeapon(S,true);giveClassOff(S,true);S.cg=1;
   if(S.auto)equipBest(); // a classe muda o bônus dos itens
   if(w)toast(`🎁 Arma de classe: ${itemName(w)}`);
-  toast(`${CLS[k].ic} Classe: ${CLS[k].n} (${CLS[k].evo[classTier()]})`);return true;
+  S.tier=1;blog(`${CLS[k].ic} Classe escolhida: ${CLS[k].n}!`,'lvl');
+  toast(`${CLS[k].ic} Classe: ${CLS[k].n}`);return true;
+}
+/* custo da promoção em texto de {cur:valor} (BAL.promo.cost); 0 = gratuita */
+const promoCostOf=()=>Object.entries(BAL.promo.cost||{}).filter(([,v])=>v>0);
+/* Promoção (etapa 1 -> 2) no nível BAL.promo.lv: ação explícita, uma vez só. Mantém talentos, itens e pontos; paga BAL.promo.cost. */
+function promote(){
+  if(!canPromote())return false;
+  const cost=promoCostOf();
+  for(const[cur,v]of cost)if((S[cur]||0)<v){toast(`Faltam ${cur==='gold'?ICON.gold:ICON.crystal} para a promoção.`);return false}
+  for(const[cur,v]of cost){S[cur]-=v;logTx('promo',cur,-v)}
+  S.tier=2;needPromo=false;heroArtChanged=true;dirty=true;
+  if(S.auto)equipBest(); // o bônus de classe dos itens não muda, mas garante a melhor combinação
+  blog(`🌟 Promoção! ${clsName(S.cls,1)} → ${clsName(S.cls,2)}`,'lvl');
+  toast(`${clsIcon(S.cls,2)} Promovido a ${clsName(S.cls,2)}!`);return true;
 }
 /* concede um item da classe de s no espaço sk (tipo em BAL.drops[tbl]); equip=true: equipa (o antigo vai à mochila). Retorna o item ou null. */
 function giveClassGear(s,sk,tbl,equip){
@@ -64,7 +80,7 @@ function giveClassGear(s,sk,tbl,equip){
 const giveClassWeapon=(s,equip)=>giveClassGear(s,'weapon','classWeapon',equip);
 const giveClassOff=(s,equip)=>giveClassGear(s,'off','classOff',equip);
 function buyTalent(k){
-  if(!S.cls)return false;const t=BAL.cls[S.cls].talents.find(x=>x.k===k);
+  if(!S.cls)return false;const t=talentList().find(x=>x.k===k);
   if(!t||tpFree()<=0||(S.tal[k]||0)>=t.max)return false;
   S.tal[k]=(S.tal[k]||0)+1;dirty=true;return true;
 }
@@ -344,7 +360,7 @@ function mkItem(slot,r,lv,tk){
 }
 const itemName=it=>{const T=TYPE[it.t]||TYPE[defType(it.s)];return `${T.n} ${ADJ[T.g||'m'][it.r]}`};
 /* etiqueta de classe preferida do item (com bônus ativo quando bate com a do herói) */
-const clsTagHtml=it=>{const c=itemCls(it);if(!c)return '';const on=clsMatch(it);return `<span class="ctag ${on?'on':''}">${CLS[c].ic} ${CLS[c].n}${on?` · +${Math.round(BAL.item.classBonus*100)}%`:''}</span>`};
+const clsTagHtml=it=>{const c=itemCls(it);if(!c)return '';const on=clsMatch(it),t=S.cls===c?tierOf(S):1;return `<span class="ctag ${on?'on':''}">${clsIcon(c,t)} ${clsName(c,t)}${on?` · +${Math.round(BAL.item.classBonus*100)}%`:''}</span>`};
 function coreWeightsAt(lv){
   const C=BAL.core,L=C.late,e=Math.max(0,lv-3);
   const b=lv<=3?C.tbl[lv-1]:[Math.max(L.common.min,L.common.base-L.common.slope*e),Math.min(L.unc.max,L.unc.base+L.unc.slope*e),Math.min(L.rare.max,L.rare.base+L.rare.slope*e),Math.min(L.magic.max,L.magic.base+L.magic.slope*e)];
@@ -593,6 +609,6 @@ function applyOffline(){
   const{g,crystals}=offlineGain(sec);
   S.gold+=g;S.crystals+=crystals;logTx('offline','crystals',crystals);S.last=now;
   const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60);
-  modal(`<h3 style="font-size:20px">Bem-vindo de volta! ✨</h3><p>Seu Espírito Novato treinou por <b>${h?h+'h ':''}${m}min</b> enquanto você estava fora.</p><p style="font-size:20px">${ci('gold')} +${fmt(g)}<br>${ci('crystal')} +${crystals}</p><button class="buy" onclick="closeModal()">Coletar</button>`);
+  modal(`<h3 style="font-size:20px">Bem-vindo de volta! ✨</h3><p>Seu Aventureiro treinou por <b>${h?h+'h ':''}${m}min</b> enquanto você estava fora.</p><p style="font-size:20px">${ci('gold')} +${fmt(g)}<br>${ci('crystal')} +${crystals}</p><button class="buy" onclick="closeModal()">Coletar</button>`);
   save();
 }

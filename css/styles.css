@@ -659,3 +659,13 @@ html,body{background:#2b1a0d;font-family:var(--f)}
 #chat .cpf{padding:3px 5px}
 #chat .cpf input,#chat .cpb{height:24px}
 @media (max-height:700px){#app[data-tab=hero] #chat.pl ~ #panel{min-height:44px}}
+
+/* ---- classes em duas etapas: promoção, marcos, talentos bloqueados ---- */
+.card.promo{border-color:#e0a21a;background:linear-gradient(#fff3c4,#f6d77c);box-shadow:0 0 0 2px #ffd23f66,0 2px 0 #7a4f22;animation:promoGlow 1.6s ease-in-out infinite alternate}
+@keyframes promoGlow{from{box-shadow:0 0 0 2px #ffd23f33,0 2px 0 #7a4f22}to{box-shadow:0 0 10px 3px #ffd23faa,0 2px 0 #7a4f22}}
+.card.lockd{opacity:.6;filter:grayscale(.5)}
+.mile{display:grid;grid-template-columns:1fr;gap:3px;margin-bottom:8px}
+.mile div{display:flex;gap:8px;align-items:baseline;font-size:12px;padding:3px 8px;border-radius:7px;background:#0002;color:var(--ink,#3b2312);opacity:.75}
+.mile div.done{opacity:1;background:#6bd16a33}
+.mile b{min-width:44px}
+@media (prefers-reduced-motion:reduce){.card.promo{animation:none}}

@@ -53,7 +53,7 @@ async function loadOne(k){
 }
 const loadArt=keys=>Promise.all(keys.map(loadOne));
 const heroKey=()=>HERO_FILE[S.cls||'']||HERO_FILE[''];
-function heroArtUrl(){const k=heroKey();return HAS[k]?ART[k]:HAS.hero?ART.hero:heroSvg(S.cls,classTier())}
+function heroArtUrl(){const k=heroKey();return HAS[k]?ART[k]:HAS.hero?ART.hero:heroSvg(S.cls,tierOf(S)===2?2:classTier())}
 /* molduras e botões em imagem (assets/ui): se existirem, o CSS troca o visual via classes em <html> */
 async function loadUi(){
   const H=document.documentElement,L=[] /* v2: visual agora vem de assets/ui2 via CSS (css/styles.css) */;

@@ -8,7 +8,7 @@
 /* ---------- perfil ---------- */
 let pf={uid:'',self:true,p:null,sel:''};
 const myProfile=()=>{const p=cleanProfile(profileFromState(heroPower()));p.nick=S.nick;return p};
-const classLine=p=>p.cls&&CLS[p.cls]?`${CLS[p.cls].ic} ${CLS[p.cls].evo[p.evo]||CLS[p.cls].n} <small>(${CLS[p.cls].n})</small>`:'✨ Espírito Novato';
+const classLine=p=>{const c=parsePubCls(p.cls);if(!c)return `✨ ${HERO_TITLE}`;const e=clsEvo(c.cls,c.tier,p.evo),n=clsName(c.cls,c.tier);return `${clsIcon(c.cls,c.tier)} ${e}${e!==n?` <small>(${n})</small>`:''}`};
 const pfOpen=()=>$('#modal').classList.contains('on')&&$('#mbox').dataset.k==='pf';
 function pfSlot(k,it){
   if(!it)return `<div class="slot empty" title="${SLOT[k].n}">${slotIconHtml(k)}</div>`;
@@ -27,7 +27,7 @@ function showProfile(p,self){
   pf.p=p;pf.self=!!self;pf.uid=self?'':p.uid;
   const eq=SLOTS.map(sl=>pfSlot(sl.k,p.equip[sl.k])).join('');
   const blk=!self&&Online.isBlocked(p.uid);
-  modal(`<h3>Perfil</h3><div class="pfh"><div class="pfav">${self?`<img src="${heroArtUrl()}" alt="" width="64" height="64">`:`<span>${p.cls&&CLS[p.cls]?CLS[p.cls].ic:'✨'}</span>`}</div><div class="pfn"><b id="pfNick"></b>${self?'<button class="buy gem pfed" data-pa="edit">✏️ Editar</button>':''}<div class="pfc">${classLine(p)}</div></div></div>
+  modal(`<h3>Perfil</h3><div class="pfh"><div class="pfav">${self?`<img src="${heroArtUrl()}" alt="" width="64" height="64">`:`<span>${pubIcon(p.cls)||'✨'}</span>`}</div><div class="pfn"><b id="pfNick"></b>${self?'<button class="buy gem pfed" data-pa="edit">✏️ Editar</button>':''}<div class="pfc">${classLine(p)}</div></div></div>
   <div class="stats"><div><b>${p.lvl}</b>Nível</div><div><b>${p.stage}</b>Fase alcançada</div><div><b>⚔ ${fmt(p.cp)}</b>Poder total</div></div>
   <div class="cmh">Equipamentos</div><div class="pfeq">${eq}</div><div class="cmb" id="pfDet"></div>
   ${self?`<p class="mini">${Online.logged?'Seu perfil público é atualizado sozinho a cada minuto.':'Você não está logado: ninguém mais vê o seu perfil. Entre com Google (aba Mais) para entrar no ranking.'}</p>`:`<button class="buy ${blk?'gem':'off'}" data-c="${blk?'blue':'red'}" data-pa="block">${blk?'Desbloquear jogador':'Bloquear jogador'}</button>`}
@@ -128,7 +128,7 @@ function paintRanking(){
   box.appendChild(list);
   if(R.me&&!R.me.inTop){
     const sep=mk('rkgap','⋯');box.appendChild(sep);
-    const me=rankRow(document,{uid:Online.myUid,nick:R.me.nick||S.nick,cls:S.cls,lvl:S.lvl,cp:R.me.cp},R.me.rank,Online.myUid,fmt);
+    const me=rankRow(document,{uid:Online.myUid,nick:R.me.nick||S.nick,cls:pubCls(S),lvl:S.lvl,cp:R.me.cp},R.me.rank,Online.myUid,fmt);
     box.appendChild(me);
   }
 }

@@ -75,7 +75,7 @@ test('nick: S.nick nasce padrão, migra v6->v7, nunca é nome/e-mail e sanitize 
   g.ev('applyRaw(null)');
   assert.match(g.ev('S.nick'), /^Espirito\d{4}$/);
   g.ev('applyRaw({v:6,lvl:3})');
-  assert.match(g.ev('S.nick'), /^Espirito\d{4}$/); assert.equal(g.ev('S.nickAt'), 0); assert.equal(g.ev('S.v'), 7);
+  assert.match(g.ev('S.nick'), /^Espirito\d{4}$/); assert.equal(g.ev('S.nickAt'), 0); assert.equal(g.ev('S.v'), 8);
   g.ev('applyRaw({v:7,nick:"Zé Ninja",nickAt:5})');
   assert.equal(g.ev('S.nick'), 'Zé Ninja'); assert.equal(g.ev('S.nickAt'), 5);
   g.ev('applyRaw({v:7,nick:"<script>",nickAt:"x"})');

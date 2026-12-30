@@ -7,7 +7,7 @@ const itemM=it=>enhM(it.s)*(clsMatch(it)?1+BAL.item.classBonus:1);
 const invMaxFor=s=>BAL.item.invMax+(s.bagX||0)*BAL.shop.bagStep;
 const invMax=()=>invMaxFor(S);
 /* ============ estado ============ */
-const fresh=()=>({v:BAL.version,bagX:0,tk:0,log:[],gold:0,crystals:0,frags:BAL.start.frags,stage:1,kills:0,best:1,up:{atk:0,hp:0,def:0,crit:0,spd:0},items:{},enh:{},inv:[],core:{lv:1,xp:0},pity:0,auto:true,qn:0,qk:0,ql:0,pets:[0,0,0,0],sk:BAL.skills.map((_,i)=>i?0:1),cp:BAL.skills.map(()=>0),eq:BAL.skillSlots.map((_,i)=>i?null:0),spity:0,last:storage.clock(),total:0,lvl:1,xp:0,cls:'',tal:{},rs:0,cg:0,nick:'',nickAt:0});
+const fresh=()=>({v:BAL.version,bagX:0,tk:0,log:[],gold:0,crystals:0,frags:BAL.start.frags,stage:1,kills:0,best:1,up:{atk:0,hp:0,def:0,crit:0,spd:0},items:{},enh:{},inv:[],core:{lv:1,xp:0},pity:0,auto:true,qn:0,qk:0,ql:0,pets:[0,0,0,0],sk:BAL.skills.map((_,i)=>i?0:1),cp:BAL.skills.map(()=>0),eq:BAL.skillSlots.map((_,i)=>i?null:0),spity:0,last:storage.clock(),total:0,lvl:1,xp:0,cls:'',tier:1,tal:{},rs:0,cg:0,nick:'',nickAt:0});
 /* nº de slots de habilidade abertos (nível E fase atingidos) para o estado s */
 const skillSlotsOpenFor=s=>BAL.skillSlots.filter(x=>s.lvl>=x.lv&&s.best>=x.stage).length;
 let S=fresh();
@@ -58,6 +58,10 @@ function migrate(o){
     if(o.nick===undefined)o.nick='';
     if(o.nickAt===undefined)o.nickAt=0;
     v=7;
+  }
+  if(v<8){ // v7 -> v8: classes em duas etapas. Quem já tem classe vira ETAPA 1 (Guardião->Espadachim, Caçador->Arqueiro, Arcanista->Mago; ids iguais) e, se já está no nível de promoção, vê a oferta
+    if(o.tier===undefined)o.tier=1;
+    v=8;
   }
   o.v=v;
   return o;
@@ -112,9 +116,9 @@ function sanitize(o){
   s.eq=s.eq.map((id,j)=>j<skillSlotsOpenFor(s)?id:null); // slots ainda bloqueados ficam vazios
   s.rs=int(o.rs,0,0,1e6);
   if(typeof o.cls==='string'&&CLS[o.cls]&&s.lvl>=BAL.classLevel){
-    s.cls=o.cls;
+    s.cls=o.cls;s.tier=int(o.tier,1,1,2)===2&&s.lvl>=BAL.promo.lv?2:1;
     let left=tpTotalAt(s.lvl);
-    for(const t of BAL.cls[s.cls].talents){const r=Math.min(int(o.tal&&o.tal[t.k],0,0,t.max),left);if(r>0){s.tal[t.k]=r;left-=r}}
+    for(const t of talentsOf(s.cls,s.tier)){const r=Math.min(int(o.tal&&o.tal[t.k],0,0,t.max),left);if(r>0){s.tal[t.k]=r;left-=r}}
   }
   s.cg=o.cg?1:0;
   s.nickAt=num(o.nickAt,0,0,8.64e15);
@@ -140,16 +144,34 @@ function ensureStarter(){
 }
 function load(){applyRaw(storage.load())}
 function save(){S.last=storage.clock();storage.save(S)}
-/* Evolução da classe: nº de marcos de evoluções (BAL.evoLv) já atingidos (0..2). */
-const classTier=()=>BAL.evoLv.filter(l=>S.lvl>=l).length;
-const classEvoName=()=>S.cls?CLS[S.cls].evo[classTier()]:'';
-/* Soma dos bônus da classe (evolução atual) + talentos. */
+/* ---- classes em duas etapas (S.tier 1|2; ids internos iguais nas duas) ---- */
+const tierOf=s=>s.cls&&s.tier===2?2:1;
+/* talentos disponíveis para a classe c na etapa t (a etapa 2 soma os talents2) */
+const talentsOf=(c,t)=>{const B=BAL.cls[c];return t===2?B.talents.concat(B.talents2||[]):B.talents};
+const talentList=()=>S.cls?talentsOf(S.cls,tierOf(S)):[];
+/* índice da evolução (0..2) dentro da etapa atual de s: marcos de BAL.evoLv (etapa 1) ou BAL.evoLv2 (etapa 2) */
+const evoIdxOf=s=>!s.cls?0:(tierOf(s)===2?BAL.evoLv2:BAL.evoLv).filter(l=>s.lvl>=l).length;
+const classTier=()=>evoIdxOf(S);
+/* nome/ícone/descrição de exibição de uma classe (id interno) numa etapa: clsName('hunter',1)='Arqueiro', clsName('hunter',2)='Caçador' */
+const clsName=(k,t)=>CLS[k]?(t===2?CLS[k].n2:CLS[k].n):'';
+const clsIcon=(k,t)=>CLS[k]?(t===2?CLS[k].ic2:CLS[k].ic):'✨';
+const clsEvo=(k,t,i)=>CLS[k]?(t===2?CLS[k].evo2:CLS[k].evo)[i]||clsName(k,t):'';
+const HERO_TITLE='Aventureiro';
+/* título do herói (sem classe: Aventureiro) */
+const heroTitleOf=s=>s.cls?clsEvo(s.cls,tierOf(s),evoIdxOf(s)):HERO_TITLE;
+const classEvoName=()=>S.cls?clsEvo(S.cls,tierOf(S),classTier()):'';
+/* id público da classe (perfil/chat/ranking, <= 12 caracteres): 'hunter' (etapa 1) ou 'hunter2' (etapa 2). parsePubCls devolve {cls,tier} ou null */
+const pubCls=s=>s.cls?s.cls+(tierOf(s)===2?'2':''):'';
+const parsePubCls=v=>{const m=typeof v==='string'&&/^([a-z]+)(2?)$/.exec(v);return m&&CLS[m[1]]?{cls:m[1],tier:m[2]?2:1}:null};
+/* promoção disponível: classe de etapa 1 no nível BAL.promo.lv ou acima */
+const canPromote=()=>!!S.cls&&tierOf(S)===1&&S.lvl>=BAL.promo.lv;
+/* Soma dos bônus da classe (evolução atual da etapa atual) + talentos. */
 function classBonus(){
   const b={};
   const add=(o,m)=>{for(const k in o)b[k]=(b[k]||0)+o[k]*m};
   if(S.cls&&BAL.cls[S.cls]){
-    const c=BAL.cls[S.cls];add(c.tiers[classTier()],1);
-    for(const t of c.talents){const r=S.tal[t.k]||0;if(r)add(t.eff,r)}
+    const c=BAL.cls[S.cls],t=tierOf(S);add((t===2?c.tiers2:c.tiers)[classTier()],1);
+    for(const x of talentsOf(S.cls,t)){const r=S.tal[x.k]||0;if(r)add(x.eff,r)}
   }
   return b;
 }

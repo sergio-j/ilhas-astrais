@@ -187,7 +187,7 @@ const Online=(()=>{
       await ensureMine();
       await publish(true); // mantém lvl/cls/cp em dia (ignora o intervalo) — o nick da mensagem tem que ser igual ao de players/{uid}
       const {sdk,db,uid}=n,b=sdk.writeBatch(db),mref=sdk.doc(sdk.collection(db,'chatGlobal'));
-      b.set(mref,{uid,nick:S.nick,cls:S.cls||'',lvl:S.lvl,text:g.text,ts:sdk.serverTimestamp()});
+      b.set(mref,{uid,nick:S.nick,cls:pubCls(S),lvl:S.lvl,text:g.text,ts:sdk.serverTimestamp()});
       b.update(sdk.doc(db,'players',uid),{lastChat:sdk.serverTimestamp()});
       await b.commit();
       gate.lastText=g.text;chat.err='';chat.sending=false;notify();return{ok:true};

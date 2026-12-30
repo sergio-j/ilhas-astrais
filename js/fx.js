@@ -47,7 +47,7 @@ function petHop(){
 
 /* ---------- projéteis do herói ----------
    shoot(f,cb): ataque básico até o inimigo f; cb() roda no IMPACTO (é ali que nasce o número de dano).
-   Caçador: flecha (SVG inline) · Arcanista: orbe · Guardião: golpe curto no alvo · sem classe: faísca.
+   Arqueiro/Caçador: flecha (SVG inline) · Mago/Arcanista: orbe · Espadachim/Cavaleiro: golpe curto no alvo · sem classe: faísca.
    Sem animação (cb imediato) se prefers-reduced-motion, aba oculta, cena sem largura ou camada lotada. Todo elemento é removido no fim. */
 const PJ_ARROW='<svg width="40" height="12" viewBox="0 0 40 12" aria-hidden="true"><path d="M5 6H32" stroke="#9a6a35" stroke-width="2.4" stroke-linecap="round"/><path d="M31 1.2L40 6L31 10.8Z" fill="#eef3f8" stroke="#66717e" stroke-width=".9" stroke-linejoin="round"/><path d="M0 .8L7 .8L10.5 6L7 11.2L0 11.2L3.2 6Z" fill="#d4533f"/><path d="M6 6H11" stroke="#f6e3b4" stroke-width="1.4"/></svg>';
 let pjN=0,pjAt=-1e9,pjIdx=0;
@@ -91,7 +91,7 @@ function shoot(f,cb){
   };
   if(S.cls==='guard')pjSlash(x1,y1,BAL.ui.slashMs,delay,land);
   else if(S.cls==='hunter'){
-    const n=Math.min(P.volley[classTier()]||1,Math.max(1,P.max-pjN));
+    const n=Math.min(P.volley[(tierOf(S)===2?3:0)+classTier()]||1,Math.max(1,P.max-pjN));
     pjFly('arrow',x0,y0,x1,y1,dur,delay,land);
     for(let i=1;i<n;i++){ // flechas extras: só visuais, mesma pancada
       const o=(i%2?1:-1)*Math.ceil(i/2)*7;

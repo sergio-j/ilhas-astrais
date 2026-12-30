@@ -3,9 +3,11 @@
    Único lugar com números de balanceamento. Mudou algo que afeta saves antigos
    (formato/escala)? Incremente BAL.version e acrescente um passo em migrate() (state.js). */
 const BAL={
-  version:7,                       // versão do esquema do save (S.v)
+  version:8,                       // versão do esquema do save (S.v)
   classLevel:10,                   // nível do herói em que escolhe a classe
-  evoLv:[25,45],                   // níveis das evoluções 2 e 3 da classe (a 1ª vem ao escolher)
+  evoLv:[25,45],                   // ETAPA 1 (Espadachim/Arqueiro/Mago): níveis das evoluções 2 e 3 (a 1ª vem ao escolher)
+  evoLv2:[75,90],                  // ETAPA 2 (Cavaleiro/Caçador/Arcanista): níveis das evoluções 2 e 3 (a 1ª vem ao promover)
+  promo:{lv:60,cost:{crystals:0}}, // promoção (etapa 1 -> 2): nível mínimo e custo. Decisão: GRATUITA (cost 0) para não travar quem já chegou ao 60; ponha {crystals:N} ou {gold:N} para cobrar
   hero:{baseAtk:5,baseHp:80,baseCrit:.05,critCap:.75,spdCap:1.5,regenPct:.01,lvStat:.03, // lvStat: +% ATQ/HP por nível acima do 1
     cap:{dodge:.5,block:.5,pen:.6,ls:.25}}, // regen: fração do HP máx por segundo
   combat:{
@@ -28,7 +30,14 @@ const BAL={
     zone:{dodge:[0,.04,.06,.02],block:[0,.05,0,.08],magic:[0,.5,.2,.4]}, // por zona: esquiva, bloqueio, fração do ataque que é mágica
     boss:{hp:6,atk:1.5,gold:8,def:1.3}
   },
-  xp:{maxLv:60,need:{base:25,growth:1.15},kill:{base:3,growth:1.13,boss:6}},
+  /* XP até o nível 99. Curva do nível 1 ao 60 inalterada (need = base*growth^(l-1)); do 60 em diante cada nível extra multiplica por growth2.
+     Abates: kill = base*growth^(fase-1) até a fase kill.from; depois só growth2 por fase (senão o XP por abate explodiria e os níveis 60+ viriam de graça).
+     METAS DE CALIBRAÇÃO (bot de progressão em tests/sim.test.js: joga sozinho, puxa Núcleo, aprimora, recicla, compra talentos; é um jogador "ideal", o humano é bem mais lento):
+       Passo do bot de 0,1 s: Nv10 ~4 min · Nv30 ~8 min · Nv60 ~19 min · Nv70 ~25 min · Nv80 ~44 min · Nv90 ~3,4 h · Nv99 ~19 h (semente 7).
+       (o teste usa passo de 0,25 s, mais rápido de rodar: Nv60 ~16 min · Nv90 ~2,5 h · Nv99 ~13 h.)
+       Por nível: 1->60 ~19 s; 60->70 ~36 s; 70->80 ~2 min; 80->90 ~9 min; 90->99 ~1,7 h. Cada nível custa ~16% mais XP que o anterior (sem muro),
+       e o XP por abate cresce só 3%/fase depois da fase 70 (o poder do jogador desacelera nessa faixa; sem isso os níveis 60+ viriam de graça). */
+  xp:{maxLv:99,need:{base:25,growth:1.15,from:60,growth2:1.16},kill:{base:3,growth:1.13,boss:6,from:70,growth2:1.03}},
   status:{
     burn:{dur:4,dps:.35},          // dps = fração de (ATQ+MAG) da fonte por segundo
     poison:{dur:6,dps:.18,maxStacks:3},
@@ -102,7 +111,7 @@ const BAL={
   },
   skillSlots:[{lv:1,stage:1},{lv:8,stage:5},{lv:20,stage:15},{lv:35,stage:30}], // slot desbloqueia com nível E fase (melhor)
   ui:{castFlash:.5,
-    proj:{minMs:200,maxMs:300,msPerPx:.35,baseMs:170,stagger:70,max:14,volley:[1,2,3]}, // projéteis do herói: duração (ms) = base+dist*msPerPx limitada a min..max; stagger = atraso entre disparos no mesmo quadro; volley = flechas visuais do Caçador por evolução
+    proj:{minMs:200,maxMs:300,msPerPx:.35,baseMs:170,stagger:70,max:14,volley:[1,2,3,4,5,6]}, // projéteis do herói: duração (ms) = base+dist*msPerPx limitada a min..max; stagger = atraso entre disparos no mesmo quadro; volley = flechas visuais do Arqueiro por evolução (etapa 1: 0..2; etapa 2: 3..5)
     slashMs:170},                  // golpe curto do Guardião
   chat:{max:80,heightPx:84,heightSmallPx:52}, // linhas máx. do log de batalha; altura da área de rolagem (px)
   quest:{rewardBase:10,rewardPerLv:8,kills:{base:5,growth:2,add:5},stage:{base:3,add:6},pulls:{mul:3}},
@@ -115,17 +124,26 @@ const BAL={
 };
 
 /* ============ classes ============
-   tiers[i]: bônus TOTAL da evolução i (substitui a anterior). Talentos: eff é por rank.
+   Ids internos (guard/hunter/arcane) são os mesmos nas duas ETAPAS (S.tier 1|2): etapa 1 = Espadachim/Arqueiro/Mago (escolha no nível
+   BAL.classLevel), etapa 2 = Cavaleiro/Caçador/Arcanista (promoção no nível BAL.promo.lv). Nomes de exibição: CLASSES abaixo.
+   tiers[i]: bônus TOTAL da evolução i da etapa 1 (substitui a anterior). tiers2[i]: idem para a etapa 2 (já inclui/supera a última da etapa 1).
+   Talentos: eff é por rank. talents2 = talentos extras que só existem na etapa 2 (os da etapa 1 continuam valendo depois da promoção).
    Chaves: atkM hpM defM magM (multiplicadores), defA (flat), magAtk (fração do ATQ vira dano mágico),
    spdA critA dodgeA blockA penA lsA regenA (somados), cdR (recarga), dotM, durM, shieldM,
    burnCh poisonCh freezeCh stunCh (chance ao acertar), stunBlk (chance de atordoar ao bloquear). */
 BAL.cls={
   guard:{tiers:[{defM:.25,defA:3,hpM:.15,blockA:.08},{defM:.45,defA:8,hpM:.3,blockA:.14,regenA:.003},{defM:.7,defA:16,hpM:.5,blockA:.2,regenA:.006,shieldM:.5}],
-    talents:[{k:'bulwark',n:'Baluarte',max:5,eff:{hpM:.04}},{k:'ironskin',n:'Pele de Ferro',max:5,eff:{defM:.05}},{k:'shieldwall',n:'Muralha',max:5,eff:{blockA:.02}},{k:'vigor',n:'Vigor',max:5,eff:{regenA:.001}},{k:'aegis',n:'Égide',max:5,eff:{shieldM:.15}},{k:'bash',n:'Golpe de Escudo',max:5,eff:{stunBlk:.05}}]},
+    tiers2:[{defM:.9,defA:24,hpM:.65,blockA:.24,regenA:.008,shieldM:.7},{defM:1.1,defA:34,hpM:.8,blockA:.28,regenA:.01,shieldM:.9,stunBlk:.05},{defM:1.4,defA:48,hpM:1,blockA:.32,regenA:.013,shieldM:1.2,stunBlk:.1}],
+    talents:[{k:'bulwark',n:'Baluarte',max:5,eff:{hpM:.04}},{k:'ironskin',n:'Pele de Ferro',max:5,eff:{defM:.05}},{k:'shieldwall',n:'Muralha',max:5,eff:{blockA:.02}},{k:'vigor',n:'Vigor',max:5,eff:{regenA:.001}},{k:'aegis',n:'Égide',max:5,eff:{shieldM:.15}},{k:'bash',n:'Golpe de Escudo',max:5,eff:{stunBlk:.05}}],
+    talents2:[{k:'fortress',n:'Fortaleza',max:6,eff:{hpM:.05}},{k:'bastion',n:'Bastião',max:6,eff:{defM:.06}},{k:'rampart',n:'Paredão',max:6,eff:{blockA:.015}},{k:'oath',n:'Juramento Real',max:6,eff:{regenA:.0015}},{k:'sanct',n:'Santuário',max:6,eff:{shieldM:.2}}]},
   hunter:{tiers:[{spdA:.12,critA:.06,atkM:.05},{spdA:.22,critA:.1,atkM:.12,dodgeA:.05},{spdA:.35,critA:.16,atkM:.2,dodgeA:.1,penA:.1}],
-    talents:[{k:'aim',n:'Mira',max:5,eff:{critA:.015}},{k:'frenzy',n:'Frenesi',max:5,eff:{spdA:.03}},{k:'evade',n:'Esquiva',max:5,eff:{dodgeA:.02}},{k:'fangs',n:'Presas',max:5,eff:{penA:.03}},{k:'venom',n:'Veneno',max:5,eff:{poisonCh:.08}},{k:'thirst',n:'Sede de Caça',max:5,eff:{lsA:.01}}]},
+    tiers2:[{spdA:.42,critA:.2,atkM:.3,dodgeA:.13,penA:.14},{spdA:.5,critA:.24,atkM:.42,dodgeA:.16,penA:.18,lsA:.02},{spdA:.6,critA:.3,atkM:.6,dodgeA:.2,penA:.22,lsA:.04}],
+    talents:[{k:'aim',n:'Mira',max:5,eff:{critA:.015}},{k:'frenzy',n:'Frenesi',max:5,eff:{spdA:.03}},{k:'evade',n:'Esquiva',max:5,eff:{dodgeA:.02}},{k:'fangs',n:'Presas',max:5,eff:{penA:.03}},{k:'venom',n:'Veneno',max:5,eff:{poisonCh:.08}},{k:'thirst',n:'Sede de Caça',max:5,eff:{lsA:.01}}],
+    talents2:[{k:'deadeye',n:'Olho de Águia',max:6,eff:{critA:.02}},{k:'rapid',n:'Rajada',max:6,eff:{spdA:.03}},{k:'piercing',n:'Flecha Perfurante',max:6,eff:{penA:.035}},{k:'shadow',n:'Passo Sombrio',max:6,eff:{dodgeA:.02}},{k:'bloodhunt',n:'Caça Sangrenta',max:6,eff:{lsA:.012}}]},
   arcane:{tiers:[{magAtk:.35,magM:.1,burnCh:.08},{magAtk:.6,magM:.25,burnCh:.12,freezeCh:.08,cdR:.1},{magAtk:.9,magM:.45,burnCh:.16,freezeCh:.12,cdR:.2,dotM:.3,durM:.25}],
-    talents:[{k:'flames',n:'Chamas',max:5,eff:{burnCh:.04}},{k:'frost',t:'Debuff',n:'Geada',max:5,eff:{freezeCh:.04}},{k:'power',n:'Poder Arcano',max:5,eff:{magM:.06}},{k:'mastery',n:'Maestria',max:5,eff:{cdR:.04}},{k:'corrode',n:'Corrosão',max:5,eff:{dotM:.1}},{k:'daze',n:'Atordoar',max:5,eff:{stunCh:.02}}]}
+    tiers2:[{magAtk:1.1,magM:.7,burnCh:.2,freezeCh:.15,cdR:.25,dotM:.45,durM:.3},{magAtk:1.3,magM:1,burnCh:.24,freezeCh:.18,cdR:.3,dotM:.65,durM:.4,stunCh:.04},{magAtk:1.6,magM:1.4,burnCh:.28,freezeCh:.22,cdR:.35,dotM:.9,durM:.5,stunCh:.08}],
+    talents:[{k:'flames',n:'Chamas',max:5,eff:{burnCh:.04}},{k:'frost',t:'Debuff',n:'Geada',max:5,eff:{freezeCh:.04}},{k:'power',n:'Poder Arcano',max:5,eff:{magM:.06}},{k:'mastery',n:'Maestria',max:5,eff:{cdR:.04}},{k:'corrode',n:'Corrosão',max:5,eff:{dotM:.1}},{k:'daze',n:'Atordoar',max:5,eff:{stunCh:.02}}],
+    talents2:[{k:'cosmos',n:'Cosmos',max:6,eff:{magM:.08}},{k:'inferno',n:'Inferno',max:6,eff:{burnCh:.05}},{k:'glacier',n:'Era Glacial',max:6,eff:{freezeCh:.05}},{k:'timewarp',n:'Dobra Temporal',max:6,eff:{cdR:.04}},{k:'ruin',n:'Ruína',max:6,eff:{dotM:.12}}]}
 };
 
 /* ============ tipos de item (por classe) ============
@@ -176,7 +194,7 @@ BAL.shop={
 };
 BAL.log={max:120};
 const LOG_CUR=['gold','crystals','frags','tk']; // moedas que entram no histórico (tk = tickets de invocação)
-const TXL={shop:'Loja',quest:'Missão',boss:'Chefe',pet:'Companheiro',respec:'Talentos',frag:'Troca de fragmentos',summon:'Invocação',offline:'Offline'};
+const TXL={shop:'Loja',quest:'Missão',boss:'Chefe',pet:'Companheiro',respec:'Talentos',frag:'Troca de fragmentos',summon:'Invocação',offline:'Offline',promo:'Promoção'};
 
 /* ============ dados ============ */
 const ICON={gold:'🪙',crystal:'💎',frag:'💠',core:'🌀',tk:'🎟️'};
@@ -234,10 +252,11 @@ function skillDesc(d,l){
 }
 const SKILL_TYPE=d=>d.t;
 
+/* n/ic/evo = etapa 1; n2/ic2/evo2 = etapa 2 (evo[i]: nome por evolução; a [0] é o nome da própria classe) */
 const CLASSES=[
-  {k:'guard',n:'Guardião',ic:'🛡️',d:'Defesa e bloqueio. Resiste ao que vier e protege com escudos.',evo:['Sentinela','Protetor Celestial','Titã Ancestral']},
-  {k:'hunter',n:'Caçador',ic:'🏹',d:'Velocidade e crítico. Ataca rápido, esquiva e envenena.',evo:['Rastreador','Arqueiro Astral','Predador Eterno']},
-  {k:'arcane',n:'Arcanista',ic:'🔮',d:'Magia, área e status. Queima, congela e atordoa.',evo:['Conjurador','Mestre Rúnico','Sábio Primordial']}
+  {k:'guard',n:'Espadachim',ic:'⚔️',n2:'Cavaleiro',ic2:'🛡️',d:'Defesa e bloqueio. Resiste ao que vier e protege com escudos.',d2:'Armadura pesada e escudos reforçados: o baluarte da linha de frente.',evo:['Espadachim','Lâmina Rúnica','Mestre Espadachim'],evo2:['Cavaleiro','Cavaleiro Celestial','Lorde Imortal']},
+  {k:'hunter',n:'Arqueiro',ic:'🏹',n2:'Caçador',ic2:'🦅',d:'Velocidade e crítico. Atira rápido, esquiva e envenena.',d2:'Mira letal e saraivadas: caça qualquer presa em movimento.',evo:['Arqueiro','Atirador Astral','Olho de Águia'],evo2:['Caçador','Caçador Astral','Arauto da Caça']},
+  {k:'arcane',n:'Mago',ic:'🔮',n2:'Arcanista',ic2:'🌌',d:'Magia, área e status. Queima, congela e atordoa.',d2:'Domínio arcano total: magia devastadora e recarga acelerada.',evo:['Mago','Mestre Rúnico','Sábio Primordial'],evo2:['Arcanista','Arcanista Primordial','Arquimago Eterno']}
 ];
 const CLS=Object.fromEntries(CLASSES.map(c=>[c.k,c]));
 const STATUS_ICON={burn:'🔥',poison:'☠️',freeze:'❄️',stun:'💫',shield:'🛡️'};
