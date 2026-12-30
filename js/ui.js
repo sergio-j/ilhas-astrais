@@ -4,13 +4,13 @@ function closeModal(){$('#modal').classList.remove('on')}
 /* ============ interface ============ */
 let tab='hero',dirty=true,bagFilter='all',bagSort='rar',skCur='crystals';
 /* abas do menu inferior; 'class' e 'core' são telas secundárias que acendem a aba pai */
-const TABS=[['hero','Herói','menu_hero','🧙'],['gear','Equip.','menu_equip','🎒'],['pets','Compan.','menu_pets','🐾'],['skills','Habilid.','menu_skills','✨'],['shop','Loja','','🛒'],['more','Mais','','⋯']];
+const TABS=[['hero','Herói','menu_hero','🧙'],['gear','Equipar','menu_equip','🎒'],['pets','Compan.','menu_pets','🐾'],['skills','Habilid.','menu_skills','✨'],['shop','Loja','','🛒'],['more','Mais','','⋯']];
 const NAVOF={class:'hero',core:'gear',history:'shop'};
 function buildTabs(){$('#tabs').innerHTML=TABS.map(([k,n,ic,fb])=>`<button data-tab="${k}"><span class="ti">${ic?aIcon(ic,fb,'',40):fb}</span>${n}<i class="dot" data-dot="${k}"></i></button>`).join('')}
 function paintTabs(){const on=NAVOF[tab]||tab;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===on))}
 function go(t){tab=t;paintTabs();lastSig='';render();const p=$('#panel');p.scrollTop=0;p.classList.remove('anim');void p.offsetWidth;p.classList.add('anim')}
 function buildQuick(){
-  $('#quick').innerHTML=[['gear','Inventário','menu_equip','🎒'],['skills','Habilidades','menu_skills','✨'],['core','Núcleo Astral','core','🌀']].map(([t,n,ic,fb])=>`<button data-go="${t}">${aIcon(ic,fb,'',32)}${n}<i class="dot" data-dot="q${t}"></i></button>`).join('');
+  $('#quick').innerHTML=[['gear','Inventário','menu_equip','🎒'],['skills','Habilidades','menu_skills','✨'],['core','Núcleo Astral','core','🌀']].map(([t,n,ic,fb])=>`<button data-go="${t}">${aIcon(ic,fb,'',40)}<span class="ql">${n}</span><i class="dot" data-dot="q${t}"></i></button>`).join('');
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go)});
 $('#tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)go(b.dataset.tab)};
@@ -80,7 +80,7 @@ $('#panel').addEventListener('pointerdown',()=>{pressAt=performance.now()});
 for(const ev of['pointerup','pointercancel'])document.addEventListener(ev,()=>setTimeout(()=>{pressAt=0},80));
 function flushPanel(){if(dirty&&panelSig()!==lastSig)render();else dirty=false}
 function render(){
-  const st=stats(true),p=$('#panel');let h='';
+  const st=stats(true),p=$('#panel');let h='';$('#app').dataset.tab=tab;
   if(tab==='hero'){
     h+=`<div class="card"><div class="ic">⭐</div><div class="tx"><b>Nível ${S.lvl}${S.cls?` · ${classEvoName()}`:''}</b><span>${S.lvl>=BAL.xp.maxLv?'Nível máximo':`XP ${fmt(S.xp)}/${fmt(xpNeed(S.lvl))}`}</span><div class="xpb"><i style="width:${S.lvl>=BAL.xp.maxLv?100:S.xp/xpNeed(S.lvl)*100}%"></i></div></div><button class="buy gem" data-go="class">Classe</button></div>
     <div class="stats"><div><b>${fmt(st.atk)}</b>ATQ</div><div><b>${fmt(st.hp)}</b>HP</div><div><b>${fmt(st.def)}</b>DEF</div><div><b>${pct(st.crit)}</b>Crítico</div><div><b>${st.spd.toFixed(2)}/s</b>Vel. ataque</div><div><b>${fmt(totalDps(st))}</b>DPS</div></div>
@@ -147,7 +147,7 @@ function gearHtml(st){
   list.sort((a,b)=>bagSort==='rar'?(b.it.r-a.it.r||b.p-a.p):(b.p-a.p||b.it.r-a.it.r));
   if(!list.length)h+=`<div class="empty-st">${S.inv.length?'Nenhum item neste filtro.':'Mochila vazia. Use o Núcleo Astral para ganhar equipamentos!'}</div>`;
   else h+=`<div class="bag">${list.map(x=>slotHtml(x.it.s,x.it,{act:'inv',arg:x.i,better:x.p>itemPower(S.items[x.it.s])})).join('')}</div>`;
-  h+=`<div class="chips"><button class="buy" data-act="fuse">🔮 Fundir</button><button class="buy" data-act="best">✨ Equipar melhores</button><button class="buy gem" data-act="sellc">Vender comuns</button></div>
+  h+=`<div class="chips"><button class="buy" data-act="fuse">Fundir</button><button class="buy" data-act="best">Equipar melhores</button><button class="buy gem" data-act="sellc">Vender comuns</button></div>
     <p class="mini">▲ = melhor que o equipado · 🔒 = protegido contra venda, reciclagem e fusão. ★ = classe preferida (+${Math.round(BAL.item.classBonus*100)}%). Fundir: ${BAL.item.fuseCount} itens do mesmo espaço e raridade viram 1 de raridade acima.</p>`;
   return h;
 }

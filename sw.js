@@ -1,6 +1,6 @@
 // Service worker: cache-first simples para Ilhas Astrais.
 // Mude CACHE_NAME ao alterar arquivos em ASSETS para forçar atualização.
-const CACHE_NAME = 'ilhas-astrais-v1.4.0';
+const CACHE_NAME = 'ilhas-astrais-v1.5.0';
 
 const ASSETS = [
   './',
@@ -20,6 +20,7 @@ const ASSETS = [
 const add = (dir, names, ext) => names.forEach((n) => ASSETS.push(`./assets/${dir}/${n}.${ext || 'png'}`));
 add('icons', ['slot_weapon','slot_helm','slot_armor','slot_gloves','slot_amulet','slot_belt','slot_cape','slot_boots','slot_pants','slot_staff','slot_book','slot_bow','slot_dagger','slot_axe','slot_shield','slot_wand','slot_ring','slot_hat','slot_quiver','slot_orb','gold','crystal','fragment','core','menu_hero','menu_equip','menu_pets','menu_skills']);
 add('ui', ['btn_green','btn_blue','btn_gray','btn_red','btn_purple','panel_frame','btn_close','lock','notif_dot','slot_frame']);
+add('ui2', ['panel_parchment','panel_wood','ribbon_title','btn_green','btn_blue','btn_gold','btn_red','btn_close','slot_round','slot_square','tabbar','tab_active']);
 add('characters', ['hero_novato','hero_guardiao','hero_cacador','hero_arcanista','pet0','pet1','pet2','pet3']);
 add('enemies', ['enemy0','enemy1','enemy2','enemy3','boss0','boss1','boss2','boss3']);
 add('backgrounds', ['bg0','bg1','bg2','bg3'], 'jpg');

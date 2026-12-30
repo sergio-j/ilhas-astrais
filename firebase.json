@@ -3,7 +3,7 @@
     "public": ".",
     "ignore": [
       "firebase.json", "**/.*", ".git/**", ".firebase/**", "assets/**/preview*.html", "art/icons/preview.html", "**/node_modules/**", "tests/**", "backup/**",
-      "assets/sheets/**", "*.md", "package.json", "*.zip", ".firebaserc"
+      "assets/sheets/**", "assets/mockups/**", "*.md", "package.json", "*.zip", ".firebaserc"
     ],
     "headers": [
       { "source": "sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },

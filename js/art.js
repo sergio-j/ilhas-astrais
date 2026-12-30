@@ -56,7 +56,7 @@ const heroKey=()=>HERO_FILE[S.cls||'']||HERO_FILE[''];
 function heroArtUrl(){const k=heroKey();return HAS[k]?ART[k]:HAS.hero?ART.hero:heroSvg(S.cls,classTier())}
 /* molduras e botões em imagem (assets/ui): se existirem, o CSS troca o visual via classes em <html> */
 async function loadUi(){
-  const H=document.documentElement,L=[['btn_green','ui-btn'],['panel_frame','ui-panel'],['slot_frame','ui-slot'],['notif_dot','ui-dot']];
+  const H=document.documentElement,L=[] /* v2: visual agora vem de assets/ui2 via CSS (css/styles.css) */;
   await Promise.all(L.map(async([f,c])=>{if(await probe(`assets/ui/${f}.png`))H.classList.add(c)}));
 }
 const BGCSS=['linear-gradient(#8fd8ff,#c9f4b0 62%,#5aa14a 62%,#3e7a34)','linear-gradient(#3b2a6b,#6a4aa8 62%,#2e2250 62%,#1d1636)','linear-gradient(#a9d6a0,#7fb58a 62%,#456b46 62%,#2f4d33)','linear-gradient(#5a1d1d,#c4552b 62%,#4a2020 62%,#2b1212)'];
