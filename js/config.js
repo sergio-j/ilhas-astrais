@@ -86,7 +86,10 @@ const BAL={
     sellMult:1.5,sellLvGrowth:1.05,sellCommonMaxRar:1,
     fuseCount:3,
     confirmSellRar:2,                // Raro+ pede confirmação ao vender/reciclar
-    recycleFrags:[0,0,1,2,4,8,16,32] // fragmentos ao reciclar, por raridade (0 = não recicla)
+    // fragmentos ao reciclar, por raridade (0 = não recicla, vende por ouro). CALIBRADO: o retorno médio por giro do Núcleo
+    // fica em ~8% (Núcleo nv5) a ~68% (nv40) do custo de 1 fragmento, nunca >=100% (senão o gacha vira loop infinito de graça).
+    // Se mudar a tabela de chances (core.tbl/late/high) ou pull1, recalcule esse retorno.
+    recycleFrags:[0,0,0,1,1,1,2,2]
   },
   power:{atk:5,hp:.2,def:3,crit:2000,spd:1500,mag:4,dodge:1500,block:1200,pen:1500,ls:3000,regen:30000}, // pesos do "poder"
   pet:{dpsPerLv:.2,lvCostDiv:2},

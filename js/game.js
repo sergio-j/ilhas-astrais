@@ -371,8 +371,11 @@ const corePct=lv=>{const w=coreWeightsAt(lv),t=w.reduce((a,b)=>a+b,0);return w.m
 const coreCost=()=>S.core.lv===1?BAL.core.costLv1:Math.floor(BAL.core.costBase*Math.pow(BAL.core.costGrowth,S.core.lv-2));
 const fmtP=x=>x===0?'0%':(Math.abs(x-Math.round(x))<.05?Math.round(x):Math.round(x*10)/10)+'%';
 function rollRar(){
-  const min=S.pity>=PITY_AT-1?PITY_TIER:0;
+  let min=S.pity>=PITY_AT-1?PITY_TIER:0;
   const w=coreWeights();let tot=0;for(let i=min;i<w.length;i++)tot+=w[i];
+  // garantia (pity) num nível de Núcleo em que a raridade garantida ainda tem chance 0 (nv1): vale a melhor raridade que já existe,
+  // senão tot=0 e o sorteio caía no último índice (a raridade mais alta do jogo)
+  if(tot<=0){for(let i=w.length-1;i>=0;i--)if(w[i]>0){min=i;break}for(let i=min;i<w.length;i++)tot+=w[i]}
   let x=rand()*tot;
   for(let i=min;i<w.length;i++){x-=w[i];if(x<0)return i}
   return w.length-1;

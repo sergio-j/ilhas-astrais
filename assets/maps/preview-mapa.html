@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Preview do mapa (arena de caça)</title>
+<style>
+  body{margin:0;background:#1d2b1a;color:#eee;font:14px system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px}
+  canvas{border:3px solid #3b2312;border-radius:10px;max-width:100%;height:auto;touch-action:none;background:#222}
+  .row{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center}
+  button{background:#3b2312;color:#ffe9b0;border:2px solid #c9a24a;border-radius:8px;padding:8px 12px;font:inherit;cursor:pointer}
+  button.on{background:#c9a24a;color:#3b2312;font-weight:700}
+  .pad{display:grid;grid-template-columns:repeat(3,52px);gap:4px}
+  .pad button{padding:12px 0}
+  small{opacity:.8;max-width:620px;text-align:center}
+  label{display:flex;gap:6px;align-items:center}
+</style>
+</head>
+<body>
+<h3 style="margin:0">Preview do mapa: caça automática</h3>
+<div class="row" id="maps"></div>
+<div class="row" id="classes"></div>
+<canvas id="c" width="768" height="576"></canvas>
+<div class="row">
+  <button id="auto" class="on">Caça automática</button>
+  <button id="atk">Atacar (espaço / J)</button>
+  <button id="legs">Pernas fixas no ataque (teste)</button>
+  <button id="procn" class="on">Andar p/ cima e baixo: passos no código</button>
+  <button id="neww" class="on">Caminhada nova (só Arqueiro)</button>
+  <label>Tamanho do herói <input type="range" id="sz" min="35" max="80" value="52"></label>
+</div>
+<div class="pad" id="pad">
+  <span></span><button data-k="up">▲</button><span></span>
+  <button data-k="left">◀</button><button data-k="down">▼</button><button data-k="right">▶</button>
+</div>
+<small id="hint"></small>
+<script>
+const CLS=[['espadachim','Espadachim'],['arqueiro','Arqueiro'],['mago','Mago'],['aventureiro','Aventureiro'],['cavaleiro','Cavaleiro'],['cacador','Caçador'],['arcanista','Arcanista']];
+const ATK={espadachim:'slash',arqueiro:'arrow',mago:'orb'};
+const RANGE={slash:70,arrow:260,orb:220};            // alcance de ataque em px
+const DIRS=['s','se','e','ne','n'];
+const VEC={s:[0,1],se:[.85,.55],e:[1,0],ne:[.85,-.55],n:[0,-1]};
+const MAPS={
+  floresta:{name:'Floresta Ensolarada',lv:'Nv 1-5',src:'map_floresta.png',area:[.18,.80,.36,.90]},
+  orcs:{name:'Acampamento dos Orcs',lv:'Nv 6-10',src:'map_acampamento_orcs.png',area:[.20,.80,.34,.86]}
+};
+const load=src=>{const i=new Image();i.src=src;return i};
+for(const k in MAPS)MAPS[k].img=load(MAPS[k].src);
+const IMG={},AIMG={};
+for(const [k] of CLS){IMG[k]={};for(const d of DIRS)IMG[k][d]=[0,1,2,3].map(n=>load(`../characters/${k}/walk_${d}_${n}.png`))}
+for(const k in ATK){AIMG[k]={};for(const d of DIRS)AIMG[k][d]=[0,1,2,3].map(n=>load(`../characters/${k}/atk_${d}_${n}.png`))}
+// Caminhada NOVA (ciclo real: contato, passagem, contato, passagem), 3 direções. Por enquanto só o Arqueiro.
+const NEWW={arqueiro:{}};
+for(const k in NEWW)for(const d of ['s','e','n'])NEWW[k][d]=[0,1,2,3].map(n=>load(`../characters/${k}/w3_${d}_${n}.png`));
+let NEWON=true;
+// pontos de saída do projétil (px do sprite em tamanho natural, relativos aos pés)
+const TIP={
+  arqueiro:{s:[84,-106],se:[84,-107],e:[86,-108],ne:[82,-114],n:[-85,-111]},
+  mago:{s:[84,-105],se:[89,-104],e:[91,-100],ne:[89,-120],n:[58,-185]}
+};
+const cv=document.getElementById('c'),g=cv.getContext('2d');
+let mapId='floresta',cur='arqueiro',auto=true,S=.52;
+let x=384,y=420,face='e',mir=false,moving=false,last=performance.now(),atk=null;
+let kills=0,wave=1,targets=[],fx=[],waveTimer=0;
+const keys={};
+const FR=130;
+
+const area=()=>{const a=MAPS[mapId].area;return[a[0]*cv.width,a[1]*cv.width,a[2]*cv.height,a[3]*cv.height]};
+function spawnWave(){
+  const [x0,x1,y0,y1]=area();targets=[];
+  for(let i=0;i<3;i++){
+    let p,tries=0;
+    do{p={x:x0+60+Math.random()*(x1-x0-120),y:y0+30+Math.random()*(y1-y0-60)};tries++}
+    while(tries<30&&(Math.hypot(p.x-x,p.y-y)<150||targets.some(t=>Math.hypot(t.x-p.x,t.y-p.y)<110)));
+    targets.push({x:p.x,y:p.y,hp:420,max:420,hit:0,dead:0,fade:1,txt:[]});
+  }
+}
+function setMap(id){mapId=id;kills=0;wave=1;fx=[];atk=null;const [x0,x1,y0,y1]=area();x=(x0+x1)/2;y=(y0+y1)/2+40;spawnWave();sync()}
+
+const mbox=document.getElementById('maps'),cbox=document.getElementById('classes'),hint=document.getElementById('hint'),abtn=document.getElementById('atk');
+for(const k in MAPS){const b=document.createElement('button');b.textContent=MAPS[k].name+' · '+MAPS[k].lv;b.dataset.k=k;b.onclick=()=>setMap(k);mbox.appendChild(b)}
+for(const [k,n] of CLS){const b=document.createElement('button');b.textContent=n;b.dataset.k=k;b.onclick=()=>{cur=k;atk=null;fx=[];sync()};cbox.appendChild(b)}
+function sync(){
+  [...mbox.children].forEach(b=>b.classList.toggle('on',b.dataset.k===mapId));
+  [...cbox.children].forEach(b=>b.classList.toggle('on',b.dataset.k===cur));
+  document.getElementById('auto').classList.toggle('on',auto);
+  const has=!!ATK[cur];abtn.disabled=!has;abtn.style.opacity=has?1:.45;
+  hint.textContent=has
+    ?'3 direções (lado, frente, costas). O ataque usa sempre a pose de lado, virada para o alvo. Para cima e para baixo os passos são feitos no código. Setas/WASD andam, espaço/J ataca. Os monstros são bonecos provisórios.'
+    :'Esta classe ainda não tem folha de ataque: ela só anda até os alvos.';
+}
+document.getElementById('auto').onclick=()=>{auto=!auto;sync()};
+document.getElementById('legs').onclick=e=>{LEGFIX=!LEGFIX;e.target.classList.toggle('on',LEGFIX)};
+document.getElementById('procn').onclick=e=>{PROCN=!PROCN;e.target.classList.toggle('on',PROCN)};
+document.getElementById('neww').onclick=e=>{NEWON=!NEWON;e.target.classList.toggle('on',NEWON)};
+document.getElementById('sz').oninput=e=>{S=e.target.value/100};
+// Arco e cajado: as poses de frente (s) e de costas (n) atiram de lado na arte original.
+// Solução: atacar com a pose diagonal (se / ne), espelhada para o lado do alvo.
+// Regra atual: todo ataque usa a pose de LADO (e), virada para o lado do alvo, não importa se o alvo está acima ou abaixo.
+function atkPose(){
+  const n=nearest();
+  const m=(n&&Math.abs(n.t.x-x)>6)?n.t.x<x:lastMir;
+  lastMir=m;
+  return{face:'e',mir:m};
+}
+// Pernas fixas no ataque: as pernas dos quadros de ataque ficam tortas, então cada quadro é recomposto com
+// o tronco/braços/arma do ataque e as pernas de um quadro parado (caminhada, quadro 1), alinhadas pelo quadril.
+let PROCN=true;     // andar para cima (n): passos procedurais em vez dos quadros 0/2 (pose aberta em V)
+let LEGFIX=false;   // testado e reprovado: o recorte na cintura ficou feio. Mantido só para comparação.
+const CUT=134,BOX=54,COMP={};
+function hipX(k,x0,w){const d=k.getImageData(x0,CUT-14,w,14).data;let s=0,n=0;for(let i=0;i<d.length;i+=4){if(d[i+3]>40){s+=((i/4)%w)+x0;n++}}return n?s/n:x0+w/2}
+function composed(cls,dir,n){
+  const key=cls+dir+n;if(COMP[key])return COMP[key];
+  const A=AIMG[cls][dir][n],W=IMG[cls][dir][1];
+  if(!(A.complete&&A.naturalWidth&&W.complete&&W.naturalWidth))return null;
+  const c=document.createElement('canvas');c.width=320;c.height=224;
+  const k=c.getContext('2d',{willReadFrequently:true});k.drawImage(A,0,0);
+  const t=document.createElement('canvas');t.width=224;t.height=224;const tk=t.getContext('2d',{willReadFrequently:true});tk.drawImage(W,0,0);
+  const hA=hipX(k,0,320),hW=hipX(tk,0,224)+48,dx=Math.round(hA-hW);
+  const x0=Math.max(0,Math.round(hA-BOX)),bw=Math.min(320-x0,BOX*2);
+  k.clearRect(x0,CUT,bw,224-CUT);
+  k.save();k.beginPath();k.rect(x0,CUT,bw,224-CUT);k.clip();k.drawImage(W,48+dx,0);k.restore();
+  return COMP[key]=c;
+}
+function startAttack(){if(!ATK[cur]||atk)return;atk={t0:performance.now(),fired:false,pose:atkPose()}}
+abtn.onclick=startAttack;
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k===' '||k==='j'){e.preventDefault();startAttack();return}if(k.startsWith('arrow')||'wasd'.includes(k)){keys[k]=1;auto=false;sync()}});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0});
+for(const b of document.querySelectorAll('#pad button')){const k=b.dataset.k;const on=()=>{keys['pad'+k]=1;auto=false;sync()},off=()=>keys['pad'+k]=0;b.onpointerdown=on;b.onpointerup=off;b.onpointerleave=off}
+
+// 3 direções desenhadas: lado (e, espelhado para a esquerda), frente (s) e costas (n). Diagonais usam a mais próxima.
+let lastMir=false;   // último lado horizontal para onde o herói olhou (usado quando ele anda só para cima/baixo)
+function dirFromVec(dx,dy){
+  if(Math.abs(dx)>=Math.abs(dy)){lastMir=dx<0;return['e',lastMir]}
+  return[dy>0?'s':'n',false];
+}
+function aim(){const v=VEC[face];return[mir?-v[0]:v[0],v[1]]}
+const alive=()=>targets.filter(t=>t.hp>0);
+function nearest(){let b=null,bd=1e9;for(const t of alive()){const d=Math.hypot(t.x-x,t.y-y);if(d<bd){bd=d;b=t}}return b&&{t:b,d:bd}}
+function dmg(t,v){t.hp-=v;t.hit=.25;t.txt.push({v,t:0});if(t.hp<=0){t.hp=0;t.dead=1;kills++}}
+
+function fire(){
+  const kind=ATK[cur];let [vx,vy]=aim();
+  const n=nearest();
+  if(kind==='slash'){
+    if(n){const l=Math.hypot(n.t.x-x,n.t.y-y)||1;vx=(n.t.x-x)/l;vy=(n.t.y-y)/l}
+    fx.push({k:'slash',x:x+vx*46*S/.52,y:y-56*S/.52+vy*20,ang:Math.atan2(vy*.8,vx),life:.22,t:0});
+    for(const t of alive()){const dx=t.x-x,dy=t.y-y,d=Math.hypot(dx,dy);if(d<RANGE.slash+22&&(dx*vx+dy*vy)/(d||1)>-.1)dmg(t,Math.round(90+Math.random()*60))}
+    return;
+  }
+  const P=atk&&atk.pose||{face,mir};
+  const T=TIP[cur]&&TIP[cur][P.face];
+  const sx=T?x+(P.mir?-T[0]:T[0])*S:x+vx*34, sy=T?y+T[1]*S:y-62*S;
+  if(n){const dx=n.t.x-sx,dy=(n.t.y-34*S/.52)-sy,l=Math.hypot(dx,dy)||1;vx=dx/l;vy=dy/l}
+  const sp=520;
+  fx.push({k:kind,x:sx,y:sy,vx:vx*sp,vy:vy*sp,life:1.1,ang:Math.atan2(vy,vx)});
+}
+
+function drawArrow(){
+  const L=91,H=14;g.scale(.66*S/.52*.62,.66*S/.52*.62);g.lineCap='butt';
+  g.strokeStyle='#1c1c0b';g.lineWidth=5;g.beginPath();g.moveTo(-L,0);g.lineTo(-H+2,0);g.stroke();
+  g.strokeStyle='#9aa074';g.lineWidth=3;g.beginPath();g.moveTo(-L,0);g.lineTo(-H+2,0);g.stroke();
+  for(const s of [-1,1]){g.fillStyle='#3f7d2c';g.strokeStyle='#1c1c0b';g.lineWidth=1;
+    g.beginPath();g.moveTo(-L+16,0);g.lineTo(-L+2,s*6);g.lineTo(-L-3,s*5);g.lineTo(-L+8,0);g.closePath();g.fill();g.stroke()}
+  g.fillStyle='#c8e0bc';g.strokeStyle='#1c1c0b';g.lineWidth=1.5;
+  g.beginPath();g.moveTo(0,0);g.lineTo(-H,-4.5);g.lineTo(-H+4,0);g.lineTo(-H,4.5);g.closePath();g.fill();g.stroke();
+}
+function drawFx(dt){
+  for(let i=fx.length-1;i>=0;i--){
+    const f=fx[i];f.life-=dt;
+    if(f.k==='slash'){f.t+=dt;const p=Math.min(1,f.t/.22);
+      g.save();g.translate(f.x,f.y);g.rotate(f.ang);g.scale(S/.52,S/.52);g.strokeStyle=`rgba(255,255,255,${1-p})`;g.lineWidth=7*(1-p)+2;g.lineCap='round';
+      g.beginPath();g.arc(-6,0,34,-1.1+p*.5,1.1-p*.2);g.stroke();g.restore();
+      if(f.life<=0)fx.splice(i,1);continue}
+    f.x+=f.vx*dt;f.y+=f.vy*dt;
+    g.save();g.translate(f.x,f.y);g.rotate(f.ang);
+    if(f.k==='arrow')drawArrow();
+    else{const p=1+Math.sin(performance.now()/90)*.08,R=11*p*S/.52*.8;
+      const gr=g.createRadialGradient(0,0,1,0,0,R);gr.addColorStop(0,'#fff');gr.addColorStop(.45,'#8ff7ff');gr.addColorStop(1,'rgba(40,180,255,0)');
+      g.fillStyle=gr;g.beginPath();g.arc(0,0,R,0,7);g.fill()}
+    g.restore();
+    let hit=false;
+    for(const t of alive()){if(Math.hypot(f.x-t.x,f.y-(t.y-34*S/.52))<26*S/.52){dmg(t,Math.round(80+Math.random()*70));hit=true;break}}
+    if(hit||f.life<=0||f.x<-40||f.x>cv.width+40||f.y<-40||f.y>cv.height+40)fx.splice(i,1);
+  }
+}
+function drawTarget(t,dt){
+  const k=S/.52*1.05;
+  g.save();g.globalAlpha=t.hp>0?1:Math.max(0,t.fade);if(t.hp<=0)t.fade-=dt*1.6;
+  g.fillStyle='rgba(0,0,0,.28)';g.beginPath();g.ellipse(t.x,t.y-2,26*k,8*k,0,0,7);g.fill();
+  g.translate(t.x+(t.hit>0?Math.sin(t.hit*80)*3:0),t.y);g.scale(k,k);
+  g.fillStyle=t.hit>0?'#ffd2d2':'#c9a26a';g.strokeStyle='#4a2f12';g.lineWidth=3;
+  g.fillRect(-5,-48,10,48);g.strokeRect(-5,-48,10,48);
+  g.beginPath();g.arc(0,-62,18,0,7);g.fill();g.stroke();
+  g.fillStyle='#b33';g.beginPath();g.arc(0,-62,8,0,7);g.fill();
+  if(t.hp>0){g.fillStyle='#000a';g.fillRect(-24,-92,48,7);g.fillStyle='#e8493b';g.fillRect(-23,-91,46*t.hp/t.max,5)}
+  g.restore();
+  if(t.hit>0)t.hit-=dt;
+  for(let i=t.txt.length-1;i>=0;i--){const d=t.txt[i];d.t+=dt;g.fillStyle=`rgba(255,240,120,${Math.max(0,1-d.t/.9)})`;g.strokeStyle=`rgba(60,30,0,${Math.max(0,1-d.t/.9)})`;g.lineWidth=3;g.font='bold 18px system-ui';
+    g.strokeText(d.v,t.x-12,t.y-110*k-d.t*42);g.fillText(d.v,t.x-12,t.y-110*k-d.t*42);if(d.t>.9)t.txt.splice(i,1)}
+}
+function drawHero(now){
+  let im,fr,mm=mir,proc=false;
+  if(atk){
+    const el=now-atk.t0;fr=Math.max(0,Math.min(3,Math.floor(el/FR)));
+    if(fr>=2&&!atk.fired){atk.fired=true;fire()}
+    im=(LEGFIX&&composed(cur,atk.pose.face,fr))||AIMG[cur][atk.pose.face][fr];mm=atk.pose.mir;if(el>FR*4+60)atk=null;
+  }else if(NEWON&&NEWW[cur]&&NEWW[cur][face]){fr=moving?Math.floor(now/150)%4:1;im=NEWW[cur][face][fr]}
+  else{proc=PROCN&&moving&&(face==='n'||face==='s');fr=moving?Math.floor(now/125)%4:1;im=IMG[cur][face][proc?1:fr]}
+  g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(x,y-3,34*S/.52*.8,11*S/.52*.8,0,0,7);g.fill();
+  if(im&&(im.complete===undefined||im.complete)&&(im.naturalWidth||im.width)){
+    g.save();g.translate(x,y);if(mm)g.scale(-1,1);
+    const iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height;
+    if(proc){
+      // andar para cima procedural: base = quadro estreito (1); o corpo fica parado e cada pé sobe alternadamente
+      const s=Math.sin(now/135),lift=6,Y0=172,cx=iw/2;
+      const lL=Math.max(0,s)*lift,lR=Math.max(0,-s)*lift,top=-ih+10;
+      g.drawImage(im,0,0,iw,Y0,-cx*S,top*S,iw*S,Y0*S);
+      g.drawImage(im,0,Y0,cx,ih-Y0,-cx*S,(top+Y0-lL)*S,cx*S,(ih-Y0)*S);
+      g.drawImage(im,cx,Y0,iw-cx,ih-Y0,0,(top+Y0-lR)*S,(iw-cx)*S,(ih-Y0)*S);
+    }else g.drawImage(im,-iw/2*S,(-ih+10)*S,iw*S,ih*S);
+    g.restore();
+  }
+}
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  const [x0,x1,y0,y1]=area();
+  let dx=0,dy=0;
+  const n=nearest();
+  if(auto&&!atk){
+    if(n){
+      const range=ATK[cur]?RANGE[ATK[cur]]:60,vx=n.t.x-x,vy=n.t.y-y;
+      if(n.d>range*(ATK[cur]==='slash'?.85:.9)){dx=vx/n.d;dy=vy/n.d}
+      else{const r=dirFromVec(vx,vy);face=r[0];mir=r[1];if(ATK[cur])startAttack()}
+    }
+  }else if(!auto){
+    dx=(keys.arrowright||keys.d||keys.padright?1:0)-(keys.arrowleft||keys.a||keys.padleft?1:0);
+    dy=(keys.arrowdown||keys.s||keys.paddown?1:0)-(keys.arrowup||keys.w||keys.padup?1:0);
+  }
+  const len=Math.hypot(dx,dy);moving=len>.05&&!atk;
+  if(moving){dx/=len;dy/=len;x+=dx*150*dt;y+=dy*150*dt*.8;const r=dirFromVec(dx,dy);face=r[0];mir=r[1]}
+  x=Math.max(x0,Math.min(x1,x));y=Math.max(y0,Math.min(y1,y));
+  // próxima onda
+  if(!alive().length){waveTimer+=dt;if(waveTimer>1.1){waveTimer=0;wave++;spawnWave()}}
+  // desenho
+  const m=MAPS[mapId];g.clearRect(0,0,cv.width,cv.height);
+  if(m.img.complete&&m.img.naturalWidth)g.drawImage(m.img,0,0,cv.width,cv.height);
+  const ents=[...targets.map(t=>({y:t.y,f:()=>drawTarget(t,dt)})),{y,f:()=>drawHero(now)}].sort((a,b)=>a.y-b.y);
+  for(const e of ents)e.f();
+  drawFx(dt);
+  // HUD
+  g.fillStyle='rgba(30,18,8,.72)';g.strokeStyle='#c9a24a';g.lineWidth=2;
+  g.beginPath();g.roundRect(10,10,250,48,10);g.fill();g.stroke();
+  g.fillStyle='#ffe9b0';g.font='bold 15px system-ui';g.fillText(`${m.name}  ·  ${m.lv}`,20,30);
+  g.font='13px system-ui';g.fillStyle='#fff';g.fillText(`Onda ${wave}   ·   Abates ${kills}`,20,49);
+  requestAnimationFrame(frame);
+}
+setMap('floresta');requestAnimationFrame(frame);
+</script>
+</body>
+</html>

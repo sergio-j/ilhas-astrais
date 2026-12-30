@@ -88,3 +88,27 @@ test('histórico: limite, ordem, e missão/chefe/pets registram', () => {
   g.ctx.__o = { v: 4, log: [{ t: 1, k: 'x', c: 'ouro', d: 1, b: 1 }, { t: 5, k: 'shop', c: 'gold', d: -3, b: 7 }, null, 'lixo'] };
   assert.equal(g.ev('sanitize(migrate(__o)).log.length'), 1);
 });
+
+test('economia: reciclar nunca devolve >=100% do custo do giro do Núcleo, em nenhum nível do Núcleo', () => {
+  const g = loadGame();
+  const pull = g.ev('BAL.core.pull1');
+  const max = g.ev('CORE_MAX');
+  const pityAt = g.ev('PITY_AT'), pityTier = g.ev('PITY_TIER');
+  const R = g.ev('BAL.item.recycleFrags');
+  const ev = (w, min) => { let tot = 0, s = 0; for (let i = min; i < w.length; i++) { tot += w[i]; s += w[i] * (R[i] || 0); } return s / tot; };
+  for (let lv = 1; lv <= max; lv++) {
+    const w = g.ev(`coreWeightsAt(${lv})`);
+    // nv sem chance na raridade da garantia (nv1): a garantia cai na melhor raridade que existe (ver rollRar)
+    const piso = w.slice(pityTier).some((x) => x > 0) ? pityTier : w.map((x) => x > 0).lastIndexOf(true);
+    const retorno = (ev(w, 0) * (pityAt - 1) + ev(w, piso)) / pityAt / pull;
+    assert.ok(retorno < 0.9, `Núcleo nv${lv}: reciclar devolve ${(retorno * 100).toFixed(0)}% do custo do giro (limite 90%)`);
+  }
+});
+
+test('garantia (pity) no Núcleo nv1 não entrega a raridade mais alta do jogo', () => {
+  const g = loadGame({ seed: 5 });
+  g.ev('S.core.lv=1;S.pity=24');
+  const w = g.ev('coreWeightsAt(1)');
+  const melhor = w.map((x) => x > 0).lastIndexOf(true);
+  for (let i = 0; i < 50; i++) assert.ok(g.ev('rollRar()') <= melhor, 'garantia sorteou raridade que o nv1 não tem');
+});

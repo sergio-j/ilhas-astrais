@@ -14,7 +14,7 @@ test('pesos do Núcleo somam 100% em todos os níveis', () => {
 
 test('pity garante Mágico+ na puxada configurada', () => {
   const g = loadGame({ seed: 11 });
-  g.ev('S=fresh();S.auto=false;S.pity=PITY_AT-1');
+  g.ev('S=fresh();S.auto=false;S.core.lv=2;S.pity=PITY_AT-1'); // nv2: primeiro nível em que Mágico tem chance (no nv1 a garantia cai na melhor raridade existente)
   for (let i = 0; i < 200; i++) assert.ok(g.ev('rollRar()') >= g.ev('PITY_TIER'));
   g.ev('S.frags=100;S.pity=PITY_AT-1;pull(1)');
   assert.equal(g.ev('S.pity'), 0);
@@ -23,7 +23,7 @@ test('pity garante Mágico+ na puxada configurada', () => {
 
 test('sem pity, raridades baixas aparecem; sequência de 24 puxadas contém Mágico+ ao menos 1 vez em 25', () => {
   const g = loadGame({ seed: 7 });
-  g.ev('S=fresh();S.frags=1000;S.auto=false');
+  g.ev('S=fresh();S.frags=1000;S.auto=false;S.core.lv=2');
   let max = 0;
   for (let i = 0; i < 25; i++) { g.ev('pull(1)'); }
   assert.ok(g.ev('Math.max(...S.inv.map(i=>i.r))') >= g.ev('PITY_TIER'));
