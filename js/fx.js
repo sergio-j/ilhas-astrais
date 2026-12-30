@@ -1,0 +1,133 @@
+'use strict';
+/* ============ apresentação da cena de combate (só visual, não mexe nas regras) ============
+   - fundo em rolagem infinita (4 faixas alternadas normal/espelhada = sem emenda) + faixa de chão em parallax
+   - herói e inimigos andando enquanto a leva chega; pets seguindo o herói; efeitos de habilidade (WAAPI) */
+const RM=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+const ENTER_MS=850; // tempo que os inimigos levam para entrar andando
+const SCN={x:0,sp:0,W:0,walk:false,fight:false,buffed:false};
+function sceneW(){const w=$('#scene').clientWidth;if(w)SCN.W=w;return SCN.W}
+addEventListener('resize',()=>{SCN.W=0});
+/* chamado a cada quadro (dt em s) */
+function sceneFx(dt){
+  if(document.hidden)return;
+  const sc=$('#scene'),W=sceneW();if(!W)return;
+  const now=performance.now();
+  const moving=!foes.length||foes.some(f=>now<f.arrAt);
+  const target=moving&&!RM?1:0;
+  SCN.sp+=(target-SCN.sp)*Math.min(1,dt*(target?4:3));
+  if(SCN.sp<.015)SCN.sp=0;
+  if(SCN.sp>0){
+    SCN.x=(SCN.x+SCN.sp*dt*50)%(2*W);SCN.g=((SCN.g||0)+SCN.sp*dt*130)%80;
+    $('#bgimg').style.transform=`translate3d(${-SCN.x.toFixed(1)}px,0,0)`;
+    $('#gnd i').style.transform=`translate3d(${-SCN.g.toFixed(1)}px,0,0)`;
+  }
+  const walk=SCN.sp>.3;
+  if(walk!==SCN.walk){SCN.walk=walk;sc.classList.toggle('walk',walk)}
+  if(!moving!==SCN.fight){SCN.fight=!moving;sc.classList.toggle('fight',!moving)}
+  const bf=buff>0;if(bf!==SCN.buffed){SCN.buffed=bf;$('#hero').classList.toggle('buffed',bf)}
+  for(const f of foes){const w=now<f.arrAt;if(f.el&&f.wk!==w){f.wk=w;f.el.classList.toggle('walk',w)}}
+}
+
+/* ---------- companheiros ---------- */
+let petSig='',lastHop=0;
+function activePets(){const a=[];for(let i=0;i<PETS.length;i++)if(S.pets[i]>0)a.push(i);return a.slice(-3)}
+function syncPets(){
+  const a=activePets(),sig=a.join(',');
+  if(sig===petSig)return;petSig=sig;
+  const box=$('#pets');
+  box.innerHTML=a.map((id,k)=>`<div class="pet p${k}" style="--ph:${-k*.17}s"><div class="sh"></div><img alt="" width="40" height="40" decoding="async"></div>`).join('');
+  [...box.children].forEach((el,k)=>setImg(el.querySelector('img'),'pet'+a[k]));
+}
+/* o herói atacou: companheiros dão um pulinho/investida (escalonados) */
+function petHop(){
+  const box=$('#pets'),now=performance.now();
+  if(!box.children.length||now-lastHop<220)return;lastHop=now;
+  [...box.children].forEach((el,k)=>el.animate([{transform:'translate(0,0) rotate(0)'},{transform:'translate(18px,-15px) rotate(10deg)',offset:.45},{transform:'translate(0,0) rotate(0)'}],{duration:320,delay:k*70,easing:'ease-out'}));
+}
+
+/* ---------- efeitos de habilidade ---------- */
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const T=(x,y,s,r)=>`translate(-50%,-50%) translate(${x}px,${y}px) scale(${s==null?1:s}) rotate(${r||0}deg)`;
+/* cria um elemento de efeito animado em (x,y); keyframes já em T(). Devolve a animação (ou null se a camada está cheia). */
+function sfx(cls,x,y,kf,opt,txt){
+  const L=$('#sfx');if(L.childElementCount>80)return null;
+  const d=document.createElement('div');d.className='sf '+cls;d.style.left=x+'px';d.style.top=y+'px';if(txt)d.textContent=txt;
+  L.appendChild(d);
+  const a=d.animate(kf,Object.assign({fill:'both',easing:'ease-out'},opt));a.onfinish=()=>d.remove();return a;
+}
+const center=el=>el?{x:el.offsetLeft+el.offsetWidth/2,y:el.offsetTop+el.offsetHeight*.55}:{x:80,y:80};
+/* anel + clarão de impacto */
+function impact(x,y,col,big){
+  const s=big||1;
+  sfx('imp',x,y,[{transform:T(0,0,.2),opacity:1},{transform:T(0,0,1.5*s),opacity:0}],{duration:420});
+  sfx('ring',x,y,[{transform:T(0,0,.3),opacity:1,borderColor:col},{transform:T(0,0,1.7*s),opacity:0,borderColor:col}],{duration:480});
+  for(let i=0;i<5;i++){const an=rnd(0,6.28),r=rnd(22,44)*s;sfx('sp',x,y,[{transform:T(0,0,1),opacity:1,color:col},{transform:T(Math.cos(an)*r,Math.sin(an)*r-8,.4),opacity:0,color:col}],{duration:rnd(380,560)},'✦')}
+}
+function flash(col,dur){sfx('flash',0,0,[{opacity:0},{opacity:.65,offset:.2},{opacity:0}],{duration:dur||420,easing:'ease-out'});const f=$('#sfx').lastChild;if(f)f.style.background=col}
+function shake(a){if(RM)return;$('#bgimg').parentNode.animate([{translate:'0 0'},{translate:`${a}px ${-a/2}px`},{translate:`${-a}px ${a/2}px`},{translate:`${a/2}px 0`},{translate:'0 0'}],{duration:320})}
+function fxLabel(d,h){
+  sfx('lbl',Math.max(78,Math.min(sceneW()-78,h.x)),h.y-34,[{transform:T(0,8,.6),opacity:0},{transform:T(0,-6,1.1),opacity:1,offset:.2},{transform:T(0,-34,1),opacity:1,offset:.7},{transform:T(0,-46,1),opacity:0}],{duration:1250,easing:'ease-out'},`${d.i} ${d.n}`);
+}
+const FX_SK={
+  rain(d,t){ // meteoros caindo do alto sobre cada inimigo
+    t.forEach((c,fi)=>{for(let k=0;k<3;k++){
+      const ex=c.x+(k-1)*16+rnd(-5,5),dl=fi*70+k*120,ey=c.y+rnd(-4,8);
+      const a=sfx('mt',0,0,[{transform:T(ex-80,-30,1),opacity:0},{transform:T(ex-60,ey-90,1),opacity:1,offset:.12},{transform:T(ex,ey,1),opacity:1}],{duration:380,delay:dl,easing:'ease-in'});
+      if(a)a.onfinish=function(){this.effect.target.remove();impact(ex,ey,'#ffb347',.8)};
+    }});
+  },
+  nova(d,t){
+    flash('radial-gradient(circle,#fff6d0,#ff9a3d 60%,#ff5a1f)',650);shake(5);
+    t.forEach((c,fi)=>{const dl=fi*80;
+      sfx('imp big',c.x,c.y,[{transform:T(0,0,.2),opacity:1},{transform:T(0,0,2.6),opacity:0}],{duration:620,delay:dl});
+      sfx('ring',c.x,c.y,[{transform:T(0,0,.3),opacity:1,borderColor:'#ff8a3d'},{transform:T(0,0,3),opacity:0,borderColor:'#ff8a3d'}],{duration:700,delay:dl});
+      for(let i=0;i<8;i++){const an=i*.785,r=rnd(34,66);sfx('sp',c.x,c.y,[{transform:T(0,0,1.2),opacity:1},{transform:T(Math.cos(an)*r,Math.sin(an)*r*.7,.4),opacity:0}],{duration:620,delay:dl},'💥')}
+    });
+  },
+  frost(d,t){
+    flash('radial-gradient(circle,#e8fbff,#7fd8ff 70%)',500);
+    t.forEach((c,fi)=>{const dl=fi*80;
+      sfx('shard',c.x,c.y,[{transform:T(0,-110,.6,200),opacity:0},{transform:T(0,0,1.4,200),opacity:1,offset:.7},{transform:T(0,0,2,200),opacity:0}],{duration:560,delay:dl,easing:'ease-in'});
+      impact(c.x,c.y,'#9fe6ff',1.1);
+      for(let i=0;i<6;i++){const an=i*1.05,r=rnd(26,50);sfx('sp',c.x,c.y,[{transform:T(0,0,.5),opacity:0},{transform:T(Math.cos(an)*r,Math.sin(an)*r*.7,1.1),opacity:1,offset:.4},{transform:T(Math.cos(an)*r*1.2,Math.sin(an)*r*.8+10,.7),opacity:0}],{duration:760,delay:dl+200},'❄')}
+    });
+  },
+  toxic(d,t){
+    t.forEach((c,fi)=>{
+      for(let i=0;i<5;i++){const x=c.x+rnd(-26,26),y=c.y+rnd(-6,18),dl=fi*70+i*90;sfx('puff',x,y,[{transform:T(0,0,.3),opacity:0},{transform:T(rnd(-8,8),-12,1),opacity:.8,offset:.4},{transform:T(rnd(-12,12),-34,1.5),opacity:0}],{duration:1000,delay:dl})}
+      sfx('sp',c.x,c.y-20,[{transform:T(0,10,.6),opacity:0},{transform:T(0,-14,1.5),opacity:1,offset:.4},{transform:T(0,-44,1.2),opacity:0}],{duration:1000,delay:fi*70+150},'☠️');
+    });
+  },
+  heal(d,t,h){
+    sfx('aura grn',h.x,h.y+16,[{transform:T(0,0,.4),opacity:0},{transform:T(0,-6,1.1),opacity:.9,offset:.4},{transform:T(0,-14,1.4),opacity:0}],{duration:1100});
+    for(let i=0;i<9;i++){const x=h.x+rnd(-34,34);sfx('sp g',x,h.y+30,[{transform:T(0,0,.5),opacity:0},{transform:T(rnd(-6,6),-26,1.2),opacity:1,offset:.35},{transform:T(rnd(-10,10),-70,.6),opacity:0}],{duration:rnd(800,1200),delay:i*70},i%3?'✦':'+')}
+  },
+  ward(d,t,h){
+    sfx('bubble',h.x,h.y,[{transform:T(0,0,.4),opacity:0},{transform:T(0,0,1.05),opacity:1,offset:.25},{transform:T(0,0,1),opacity:.85,offset:.8},{transform:T(0,0,1.15),opacity:0}],{duration:1200});
+    impact(h.x,h.y,'#8fe3ff',.7);
+  },
+  fury(d,t,h){
+    sfx('ring fire',h.x,h.y+14,[{transform:T(0,0,.3),opacity:1},{transform:T(0,0,1.9),opacity:0}],{duration:700});
+    sfx('aura org',h.x,h.y+16,[{transform:T(0,0,.5),opacity:0},{transform:T(0,-4,1.2),opacity:.9,offset:.4},{transform:T(0,-12,1.5),opacity:0}],{duration:1000});
+    for(let i=0;i<7;i++){const x=h.x+rnd(-32,32);sfx('sp',x,h.y+26,[{transform:T(0,0,.5),opacity:0},{transform:T(rnd(-6,6),-24,1.3),opacity:1,offset:.35},{transform:T(rnd(-8,8),-64,.5),opacity:0}],{duration:rnd(700,1000),delay:i*60},'🔥')}
+  },
+  bless(d,t,h){
+    sfx('beam',h.x,h.y-20,[{transform:T(0,-70,1),opacity:0},{transform:T(0,-70,1),opacity:.95,offset:.25},{transform:T(0,-70,1),opacity:0}],{duration:900});
+    FX_SK.heal(d,t,h);
+    for(let i=0;i<6;i++){sfx('sp',h.x+rnd(-30,30),h.y-30+rnd(0,40),[{transform:T(0,-20,.4),opacity:0},{transform:T(0,0,1.3),opacity:1,offset:.5},{transform:T(0,16,.6),opacity:0}],{duration:900,delay:i*90},'✨')}
+  }
+};
+/* chamado por castSkill: d = definição, foesHit = inimigos vivos atingidos */
+function skillFx(d,foesHit){
+  if(document.hidden||!$('#scene').clientWidth)return;
+  const h=center($('#hero')),t=foesHit.map(f=>center(f.el));
+  fxLabel(d,h);
+  const fn=FX_SK[d.k];
+  if(fn)fn(d,t,h);
+  else{ // habilidade nova sem efeito próprio: genérico por tipo
+    if(d.dmg)t.forEach(c=>impact(c.x,c.y,'#ff9bf0',1.2));
+    if(d.heal)FX_SK.heal(d,t,h);else if(d.shield)FX_SK.ward(d,t,h);
+    if(d.buff)FX_SK.fury(d,t,h);
+  }
+  if(d.dmg&&d.k!=='nova')t.forEach(c=>{if(d.st&&d.st.k==='burn'&&d.k!=='rain')sfx('sp',c.x,c.y-30,[{transform:T(0,0,.6),opacity:1},{transform:T(0,-26,1.2),opacity:0}],{duration:700},'🔥')});
+}

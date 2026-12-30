@@ -32,18 +32,21 @@ function uiEnemy(){
   const sc=$('#scene');
   for(const e of foes){
     const f=document.createElement('div');f.className='unit foe'+(e.boss?' boss':'');
+    e.w=Math.min(e.w,Math.round(sc.clientHeight*.64)||e.w); // chefe não estoura a cena baixa
     f.style.width=e.w+'px';f.style.right=e.right+'px';
-    f.innerHTML='<img alt="Inimigo" width="84" height="84" decoding="async"><div class="fxi"></div><div class="bar"><i></i></div>';
+    f.style.setProperty('--ex',(sc.clientWidth||400)+'px');
+    e.arrAt=performance.now()+(RM?0:ENTER_MS+e.t*300);f.style.animationDelay=(RM?0:e.t*300)+'ms'; // entra andando pela direita
+    f.innerHTML='<div class="sh"></div><img alt="Inimigo" width="84" height="84" decoding="async"><div class="fxi"></div><div class="bar"><i></i></div>';
     setImg(f.querySelector('img'),(e.boss?'boss':'enemy')+e.z);
-    sc.insertBefore(f,$('#fx'));e.el=f;e.bar=f.querySelector('.bar i');e.fxEl=f.querySelector('.fxi');
+    sc.insertBefore(f,$('#sfx'));e.el=f;e.bar=f.querySelector('.bar i');e.fxEl=f.querySelector('.fxi');
   }
-  const bg=$('#bgimg'),z=foes[0].z;
-  bg.style.backgroundImage=HAS['bg'+z]?`url(${ART['bg'+z]})`:'none';
-  $('#scene').style.background=HAS['bg'+z]?'#000':BGCSS[z];
+  const z=foes[0].z,bgu=HAS['bg'+z]?`url(${ART['bg'+z]})`:'none';
+  if(uiEnemy.bg!==bgu){uiEnemy.bg=bgu;document.querySelectorAll('#bgimg i').forEach(i=>i.style.backgroundImage=bgu)}
+  $('#scene').style.backgroundImage=HAS['bg'+z]?'none':BGCSS[z]; // (não usar o atalho 'background': ele zera o background-clip da moldura)
 }
 function hurtAnim(e){const f=e.el;if(!f)return;f.classList.add('hit');clearTimeout(e.hT);e.hT=setTimeout(()=>f.classList.remove('hit'),80)}
 function flt(t,cls,who){
-  const fx=$('#fx');if(fx.children.length>14)return;
+  const fx=$('#fx');if(fx.children.length>18)return;
   const d=document.createElement('div');d.className='fl '+cls;d.textContent=t;
   const hero=who==='hero';
   let lx=58+Math.random()*22;
@@ -138,7 +141,7 @@ function hardReset(){storage.clear();S=fresh();clearFoes();buff=0;buffAmt=0;cds=
 function gearHtml(st){
   const on=k=>SLOTS.some(x=>x.k===k),cell=k=>slotHtml(k,S.items[k],{act:'slot',arg:k,enh:S.enh[k]});
   const DL=DOLL.l.filter(on),DR=DOLL.r.filter(on),DB=DOLL.b.filter(on).concat(SLOTS.map(x=>x.k).filter(k=>![...DOLL.l,...DOLL.r,...DOLL.b].includes(k)));
-  let h=`<div class="doll"><div class="col">${DL.map(cell).join('')}</div><div class="mid"><img class="hp" src="${heroArtUrl()}" width="130" height="130" decoding="async" alt=""><div class="pt">⚔ ${fmt(heroPower())}<small>Poder total</small></div><div class="brow">${DB.map(cell).join('')}</div></div><div class="col">${DR.map(cell).join('')}</div></div>`;
+  let h=`<div class="doll"><div class="col">${DL.map(cell).join('')}</div><div class="mid"><div class="dstage"${dollBg()}><div class="dsh"></div><img class="hp" src="${heroArtUrl()}" width="130" height="130" decoding="async" alt=""></div><div class="pt">⚔ ${fmt(heroPower())}<small>Poder total</small></div><div class="brow">${DB.map(cell).join('')}</div></div><div class="col">${DR.map(cell).join('')}</div></div>`;
   h+=`<div class="stats"><div><b>${fmt(st.atk)}</b>ATQ</div><div><b>${fmt(st.hp)}</b>Vida</div><div><b>${fmt(st.def)}</b>DEF</div><div><b>${pct(st.crit)}</b>Crítico</div><div><b>${st.spd.toFixed(2)}/s</b>Vel.</div><div><b>${fmt(totalDps(st))}</b>DPS</div></div>`;
   const full=S.inv.length>=invMax();
   h+=`<div class="cap"><h3>Mochila</h3><h3><b class="${full?'full':''}">${S.inv.length}/${invMax()}</b></h3></div>`;
@@ -151,6 +154,8 @@ function gearHtml(st){
     <p class="mini">▲ = melhor que o equipado · 🔒 = protegido contra venda, reciclagem e fusão. ★ = classe preferida (+${Math.round(BAL.item.classBonus*100)}%). Fundir: ${BAL.item.fuseCount} itens do mesmo espaço e raridade viram 1 de raridade acima.</p>`;
   return h;
 }
+/* fundo do boneco: floresta da batalha (bg0, ou o do mundo atual se já carregado) */
+function dollBg(){const k=HAS['bg'+zoneOf(S.stage)]?'bg'+zoneOf(S.stage):HAS.bg0?'bg0':null;return k?` style="background-image:url(${ART[k]})"`:''}
 function coreHtml(){
   const L=S.core,pc=corePct(L.lv),maxed=L.lv>=CORE_MAX,B=BAL.core;
   return `<button class="buy gem back" data-go="gear">‹ Inventário</button><div class="lamp"><div class="big" data-act="coreinfo">${aIcon('core',ICON.core)}</div>
@@ -239,7 +244,7 @@ function uiFrame(){
   if(sk0!==uiFrame.k){uiFrame.k=sk0;$('#stinfo').innerHTML=`${ZONES[zoneOf(S.stage)]} · Fase ${S.stage}${bossStage?' · Chefe!':''}<div class="nodes">${nodes}</div>`}
   if(heroArtChanged){heroArtChanged=false;refreshHeroArt();dirty=true}
   if(needClass&&!classAsked&&!$('#modal').classList.contains('on')){classAsked=true;openClassModal()}
-  setFx($('#hfx'),heroFx);
+  setFx($('#hfx'),heroFx);syncPets();
   $('#hero .bar i').style.width=Math.max(0,heroHp/st.hp*100)+'%';
   for(const f of foes){if(f.bar)f.bar.style.width=Math.max(0,f.hp/f.max*100)+'%';if(f.fxEl)setFx(f.fxEl,f.fx)}
   skillStrip();questBar();
@@ -259,9 +264,11 @@ function skillStrip(){
   for(const el of sk.children){
     const id=el.dataset.id;if(id===undefined)continue;
     const cd=cds[id],d=SKILLS[id];
-    el.querySelector('.cd').style.transform=`scaleY(${Math.min(1,cd/d.cd)})`;
-    el.querySelector('.ct').textContent=cd>0?Math.ceil(cd):'';
-    el.classList.toggle('fire',castFlash[id]>0);
+    const cdE=el._cd||(el._cd=el.querySelector('.cd')),ctE=el._ct||(el._ct=el.querySelector('.ct')),a=Math.round(Math.min(1,cd/d.cd)*180)*2;
+    if(el._a!==a){el._a=a;cdE.style.setProperty('--a',a+'deg')} // varredura radial de recarga
+    const ct=cd>0?Math.ceil(cd):'';if(el._t!==ct){el._t=ct;ctE.textContent=ct}
+    el.classList.toggle('rdy',cd<=0);
+    const fr=castFlash[id]>0;if(fr!==el._f){el._f=fr;el.classList.toggle('fire',fr)}
   }
 }
 
@@ -269,7 +276,7 @@ function skillStrip(){
 let lastT=0,accUI=0,accSave=0;
 function frame(t){
   const dt=Math.min(BAL.combat.maxDt,(t-lastT)/1000||0);lastT=t;
-  tick(dt);uiFrame();
+  tick(dt);uiFrame();sceneFx(dt);
   if(toastT>0){toastT-=dt;if(toastT<=0)$('#toast').textContent=''}
   accUI+=dt;if(accUI>.25){accUI=0;if(dirty&&!isPressing())flushPanel();refreshAfford();paintDots()}
   accSave+=dt;if(accSave>5){accSave=0;save()}
@@ -331,7 +338,7 @@ function classTabHtml(){
   return h;
 }
 /* ============ boneco do inventário: 11 espaços (4 + 4 nas laterais, 3 embaixo do herói) ============ */
-const DOLL={l:['helm','armor','gloves','weapon'],r:['amulet','cape','belt','off'],b:['pants','boots','ring']};
+const DOLL={l:['weapon','helm','armor','gloves'],r:['off','cape','amulet','belt'],b:['boots','pants','ring']};
 
 /* ============ loja e histórico (sem pagamento real) ============ */
 const brl=v=>'R$ '+v.toFixed(2).replace('.',',');

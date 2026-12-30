@@ -19,9 +19,12 @@
   </header>
   <div id="qbar" role="button" tabindex="0"></div>
   <section id="scene">
-    <div id="bgimg"></div>
+    <div id="bgimg"><i></i><i class="m"></i><i></i><i class="m"></i></div>
+    <div id="gnd"><i></i></div>
     <div id="stinfo"></div>
-    <div class="unit" id="hero"><img alt="Herói" width="110" height="110" decoding="async"><div class="fxi" id="hfx"></div><div class="bar"><i></i></div></div>
+    <div id="pets"></div>
+    <div class="unit" id="hero"><div class="sh"></div><img alt="Herói" width="110" height="110" decoding="async"><div class="fxi" id="hfx"></div><div class="bar"><i></i></div></div>
+    <div id="sfx"></div>
     <div id="fx"></div>
     <div id="toast"></div>
   </section>
@@ -38,6 +41,7 @@
 <script src="js/storage.js"></script>
 <script src="js/state.js"></script>
 <script src="js/game.js"></script>
+<script src="js/fx.js"></script>
 <script src="js/ui.js"></script>
 <script>
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){const had=!!navigator.serviceWorker.controller;let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl){rl=true;location.reload()}});addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}

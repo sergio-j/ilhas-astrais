@@ -141,6 +141,7 @@ function hitEnemy(f,d,cls){f.hp-=d;flt(fmt(d),cls,f);hurtAnim(f)}
 function hit(st,f){
   const r=heroStrike(st,f);
   $('#hero').classList.add('atk');setTimeout(()=>$('#hero').classList.remove('atk'),110);
+  if(typeof petHop==='function')petHop();
   if(r.miss){flt('Esquivou','miss',f);return r}
   hitEnemy(f,r.dmg,r.crit?'crit':'dmg');
   if(st.ls>0&&r.dmg>0){const h=Math.min(st.hp-heroHp,r.dmg*st.ls);if(h>0){heroHp+=h;flt('+'+fmt(h),'heal','hero')}}
@@ -159,6 +160,7 @@ function heroProc(st,f){
 function castSkill(i,st){
   const d=BAL.skills[i],lv=Math.max(1,S.sk[i]),v=o=>o.base+o.perLv*lv;
   cds[i]=d.cd;castFlash[i]=BAL.ui.castFlash;
+  if(typeof skillFx==='function')skillFx(d,d.dmg?foes.filter(f=>f.hp>0):[]); // só apresentação
   if(d.dmg){
     const pw=d.st?(st.atk+st.mag)*(1+st.dotM)*(BAL.status[d.st.k].dps||0):0;
     for(const f of foes.slice())if(f.hp>0){
