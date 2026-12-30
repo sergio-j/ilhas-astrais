@@ -3,3 +3,5 @@ backup/
 *.zip
 assets/sheets/
 .claude/
+
+.firebase/
