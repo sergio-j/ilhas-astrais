@@ -151,7 +151,7 @@ function gearHtml(st){
   if(!list.length)h+=`<div class="empty-st">${S.inv.length?'Nenhum item neste filtro.':'Mochila vazia. Use o Núcleo Astral para ganhar equipamentos!'}</div>`;
   else h+=`<div class="bag">${list.map(x=>slotHtml(x.it.s,x.it,{act:'inv',arg:x.i,better:x.p>itemPower(S.items[x.it.s])})).join('')}</div>`;
   h+=`<div class="chips"><button class="buy" data-act="fuse">Fundir</button><button class="buy" data-act="best">Equipar melhores</button><button class="buy gem" data-act="sellc">Vender comuns</button></div>
-    <p class="mini">▲ = melhor que o equipado · 🔒 = protegido contra venda, reciclagem e fusão. ★ = classe preferida (+${Math.round(BAL.item.classBonus*100)}%). Fundir: ${BAL.item.fuseCount} itens do mesmo espaço e raridade viram 1 de raridade acima.</p>`;
+    <p class="mini">▲ = melhor que o equipado · 🔒 = protegido contra venda, reciclagem e fusão. ★ = item da sua classe (+${Math.round(BAL.item.classBonus*100)}%); com classe, só dropam itens da sua classe. Fundir: ${BAL.item.fuseCount} itens do mesmo espaço e raridade viram 1 de raridade acima.</p>`;
   return h;
 }
 /* fundo do boneco: floresta da batalha (bg0, ou o do mundo atual se já carregado) */

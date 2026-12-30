@@ -44,8 +44,19 @@ const tpSpent=()=>{let n=0;for(const k in S.tal)n+=S.tal[k];return n};
 const tpFree=()=>tpTotal()-tpSpent();
 function chooseClass(k){
   if(S.cls||!CLS[k]||S.lvl<BAL.classLevel)return false;
-  S.cls=k;needClass=false;heroArtChanged=true;dirty=true;if(S.auto)equipBest(); // a classe muda o bônus dos itens
+  S.cls=k;needClass=false;heroArtChanged=true;dirty=true;
+  const w=giveClassWeapon(S,true);S.cg=1;
+  if(S.auto)equipBest(); // a classe muda o bônus dos itens
+  if(w)toast(`🎁 Arma de classe: ${itemName(w)}`);
   toast(`${CLS[k].ic} Classe: ${CLS[k].n} (${CLS[k].evo[classTier()]})`);return true;
+}
+/* concede uma arma da classe de s; equip=true: equipa (a antiga vai à mochila). Retorna o item ou null. */
+function giveClassWeapon(s,equip){
+  const t=BAL.drops.classWeapon[s.cls];if(!t||!TYPE[t])return null;
+  const it=mkItem(SLOT.weapon,BAL.drops.giftRarity,Math.max(1,s.best),t);
+  if(equip){const old=s.items.weapon;s.items.weapon=it;if(old)s.inv.push(old)}
+  else s.inv.push(it);
+  return it;
 }
 function buyTalent(k){
   if(!S.cls)return false;const t=BAL.cls[S.cls].talents.find(x=>x.k===k);
@@ -292,8 +303,15 @@ function die(st){
   dirty=true;
 }
 /* ---------- Núcleo Astral, inventário e fusão ---------- */
+/* tipos sorteáveis de um espaço: sem classe, a arma é só a inicial; com classe, só tipos da classe (ou sem classe). Nunca vazio. */
+function dropTypes(sk,cls){
+  const all=typesOf(sk);if(!BAL.drops.classOnly)return all;
+  if(cls===undefined)cls=S.cls;
+  const f=cls?all.filter(t=>!t.starter&&(!t.cls||t.cls===cls)):sk==='weapon'?all.filter(t=>!t.cls):all;
+  return f.length?f:all;
+}
 function mkItem(slot,r,lv,tk){
-  const st={},I=BAL.item,tl=typesOf(slot.k);
+  const st={},I=BAL.item,tl=dropTypes(slot.k);
   const T=tk&&TYPE[tk]&&TYPE[tk].slot===slot.k?TYPE[tk]:tl.length>1?tl[Math.floor(rand()*tl.length)]:tl[0];
   const add=(k,w)=>{const sc=(k==='crit'||k==='spd')?1:Math.pow(I.lvGrowth,lv-1);st[k]=STATB[k]*w*sc*RAR[r].m*(I.jitter[0]+rand()*I.jitter[1])};
   const d=T.dist||DIST[slot.k];for(const k in d)add(k,d[k]);

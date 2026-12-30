@@ -3,7 +3,7 @@
    Único lugar com números de balanceamento. Mudou algo que afeta saves antigos
    (formato/escala)? Incremente BAL.version e acrescente um passo em migrate() (state.js). */
 const BAL={
-  version:4,                       // versão do esquema do save (S.v)
+  version:5,                       // versão do esquema do save (S.v)
   classLevel:10,                   // nível do herói em que escolhe a classe
   evoLv:[25,45],                   // níveis das evoluções 2 e 3 da classe (a 1ª vem ao escolher)
   hero:{baseAtk:5,baseHp:80,baseCrit:.05,critCap:.75,spdCap:1.5,regenPct:.01,lvStat:.03, // lvStat: +% ATQ/HP por nível acima do 1
@@ -48,6 +48,13 @@ const BAL={
     fragsPerStage:1,fragsPerBoss:3 // Fragmentos de Núcleo ao concluir a fase
   },
   start:{frags:8},
+  drops:{
+    classOnly:true,                // com classe: só sorteia tipos da classe do herói (e os sem classe); sem classe: arma só do tipo inicial
+    starterWeapon:'twig',          // arma neutra do herói sem classe (única que dropa antes da classe)
+    classWeapon:{guard:'sword',hunter:'bow',arcane:'staff'}, // arma concedida e equipada ao escolher a classe
+    giftRarity:1,                  // raridade da arma de classe concedida (0 comum, 1 incomum)
+    migrateGift:true               // saves antigos com classe e sem arma dela ganham 1 arma (uma vez)
+  },
   slots:{active:['weapon','helm','armor','gloves','amulet','belt','cape','boots','pants','off','ring']}, // espaços de equipamento ativos (definidos em SLOT_DEFS); 'off' = mão secundária
   core:{                           // Núcleo Astral (gacha)
     maxLv:40,pityAt:25,pityTier:3, // pity: Mágico+ (índice 3)
@@ -115,6 +122,7 @@ BAL.cls={
 /* ============ tipos de item (por classe) ============
    slot = espaço; cls = classe preferida (+BAL.item.classBonus); ia = ícone; g = gênero do nome. */
 BAL.types={
+  twig:{slot:'weapon',starter:true,n:'Graveto',g:'m',ia:'slot_weapon'}, // arma neutra inicial (sem classe)
   sword:{slot:'weapon',cls:'guard',n:'Espada',g:'f',ia:'slot_weapon',dist:{atk:1,hp:.25,def:.35,mag:.15}},
   axe:{slot:'weapon',cls:'guard',n:'Machado',g:'m',ia:'slot_axe',dist:{atk:1.15,hp:.3,def:.1}},
   bow:{slot:'weapon',cls:'hunter',n:'Arco',g:'m',ia:'slot_bow',dist:{atk:1,crit:.25,hp:.2,def:.1},extra:'spd'},

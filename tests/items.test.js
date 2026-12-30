@@ -6,7 +6,7 @@ const { loadGame } = require('./helpers');
 test('tipos por classe: armas, mão secundária, chapéu, calça e anel existem', () => {
   const g = loadGame();
   const tipos = (slot) => g.ev(`typesOf("${slot}").map(t=>t.k)`);
-  assert.deepEqual(tipos('weapon').sort(), ['axe', 'bow', 'dagger', 'staff', 'sword', 'wand']);
+  assert.deepEqual(tipos('weapon').sort(), ['axe', 'bow', 'dagger', 'staff', 'sword', 'twig', 'wand']);
   assert.deepEqual(tipos('off').sort(), ['book', 'orb', 'quiver', 'shield']);
   assert.deepEqual(tipos('helm').sort(), ['hat', 'helm']);
   assert.deepEqual(tipos('pants'), ['pants']); assert.deepEqual(tipos('ring'), ['ring']);
@@ -19,7 +19,8 @@ test('tipos por classe: armas, mão secundária, chapéu, calça e anel existem'
 test('mkItem gera todos os tipos, com ícone e nome em português por tipo', () => {
   const g = loadGame({ seed: 3 });
   const vistos = new Set();
-  for (let i = 0; i < 400; i++) {
+  for (let i = 0; i < 1200; i++) {
+    g.ev(`S.cls=${['"guard"', '"hunter"', '"arcane"'][i % 3]}`);
     const it = g.ev('mkItem(SLOT.weapon,2,5)');
     vistos.add(it.t);
     assert.equal(g.ev(`TYPE.${it.t}.slot`), 'weapon');
@@ -97,7 +98,7 @@ test('migração v3 -> v4: itens antigos ganham tipo e nada se perde', () => {
   };
   g.ctx.__o = JSON.parse(JSON.stringify(v3));
   const s = g.ev('sanitize(migrate(__o))');
-  assert.equal(s.v, 4); assert.equal(g.ev('BAL.version'), 4);
+  assert.equal(s.v, 5); assert.equal(g.ev('BAL.version'), 5);
   assert.equal(s.gold, 500); assert.equal(s.crystals, 9); assert.equal(s.enh.weapon, 2);
   assert.equal(s.items.weapon.t, 'staff'); assert.equal(s.items.weapon.st.atk, 10); assert.equal(s.items.helm.t, 'helm');
   assert.equal(s.inv.length, 2); assert.equal(s.inv[0].t, 'boots'); assert.equal(s.inv[1].t, 'staff'); assert.equal(s.inv[1].lk, 1);
@@ -110,4 +111,43 @@ test('sanitize corrige tipo incompatível com o espaço e limita mochila ampliad
   const s = g.ev('sanitize(migrate(__o))');
   assert.equal(s.items.weapon.t, 'staff');
   assert.equal(s.bagX, g.ev('BAL.shop.bagMax')); assert.equal(s.tk, 0);
+});
+
+test('drops por classe: sem classe só arma neutra; com classe só tipos da classe', () => {
+  const g = loadGame({ seed: 11 });
+  g.ev('S=fresh()');
+  for (let i = 0; i < 300; i++) assert.equal(g.ev('mkItem(SLOT.weapon,1,5).t'), 'twig');
+  g.ev("S.cls='hunter'");
+  const w = new Set(), todos = new Set();
+  for (let i = 0; i < 2000; i++) w.add(g.ev('mkItem(SLOT.weapon,1,5).t'));
+  assert.deepEqual([...w].sort(), ['bow', 'dagger']);
+  for (let i = 0; i < 2000; i++) for (const sl of ['helm', 'off', 'ring', 'armor']) todos.add(g.ev(`mkItem(SLOT.${sl},1,5).t`));
+  for (const t of ['axe', 'sword', 'staff', 'wand', 'shield', 'book', 'orb']) assert.ok(!todos.has(t), t);
+  for (const t of ['quiver', 'helm', 'hat', 'ring', 'armor']) assert.ok(todos.has(t), t);
+  g.ev('BAL.drops.classOnly=false');
+  const livre = new Set(); for (let i = 0; i < 500; i++) livre.add(g.ev('mkItem(SLOT.weapon,1,5).t'));
+  assert.ok(livre.size >= 6);
+});
+
+test('herói novo começa com Graveto; escolher classe concede e equipa arma da classe', () => {
+  const g = loadGame({ seed: 4 });
+  g.ev('S=fresh();applyRaw(null)');
+  assert.equal(g.ev('S.items.weapon.t'), 'twig');
+  g.ev('S.lvl=10;chooseClass("hunter")');
+  assert.equal(g.ev('S.items.weapon.t'), 'bow'); assert.equal(g.ev('S.items.weapon.r'), g.ev('BAL.drops.giftRarity'));
+  assert.equal(g.ev('S.inv.filter(i=>i.t==="twig").length'), 1); assert.equal(g.ev('S.cg'), 1);
+  assert.ok(g.msg.toasts.some(t => /Arma de classe/.test(t)));
+});
+
+test('migração v4 -> v5: concede UMA arma da classe a quem não tem, sem remover nada', () => {
+  const g = loadGame({ seed: 2 });
+  const v4 = () => ({ v: 4, lvl: 15, cls: 'hunter', stage: 5, best: 5, items: { weapon: { s: 'weapon', t: 'axe', r: 2, lv: 3, st: { atk: 9 } } }, inv: [] });
+  g.ctx.__o = v4();
+  let s = g.ev('sanitize(migrate(__o))');
+  assert.equal(s.items.weapon.t, 'axe'); assert.equal(s.inv.length, 1); assert.equal(s.inv[0].t, 'bow'); assert.equal(s.cg, 1);
+  g.ctx.__o = JSON.parse(JSON.stringify(s)); // já v5: não concede de novo
+  s.inv.length = 0; g.ctx.__o = JSON.parse(JSON.stringify(s));
+  s = g.ev('sanitize(migrate(__o))'); assert.equal(s.inv.length, 0);
+  const o = v4(); o.items.weapon = { s: 'weapon', t: 'bow', r: 1, lv: 1, st: { atk: 5 } }; g.ctx.__o = o;
+  assert.equal(g.ev('sanitize(migrate(__o))').inv.length, 0);
 });
