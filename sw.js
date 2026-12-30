@@ -1,6 +1,6 @@
 // Service worker: cache-first simples para Ilhas Astrais.
 // Mude CACHE_NAME ao alterar arquivos em ASSETS para forçar atualização.
-const CACHE_NAME = 'ilhas-astrais-v1.6.0';
+const CACHE_NAME = 'ilhas-astrais-v1.6.1';
 
 const ASSETS = [
   './',
@@ -32,7 +32,7 @@ self.addEventListener('install', (event) => {
       // Adiciona um a um: um arquivo ausente não impede o precache dos demais.
       Promise.all(
         ASSETS.map((url) =>
-          cache.add(url).catch((err) => console.warn('[sw] falha no precache:', url, err))
+          cache.add(new Request(url,{cache:'reload'})).catch((err) => console.warn('[sw] falha no precache:', url, err))
         )
       )
     ).then(() => self.skipWaiting())
@@ -58,6 +58,20 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
+  const isCode = /\.(html|js|css|json)$/.test(url.pathname) || url.pathname.endsWith('/');
+  if (isCode) {
+    // código: rede primeiro (sempre a versão nova), cache só se estiver offline
+    event.respondWith(
+      fetch(event.request, { cache: 'no-cache' }).then((response) => {
+        if (response && response.ok && response.type === 'basic') {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        }
+        return response;
+      }).catch(() => caches.match(event.request).then((c) => c || caches.match('index.html')))
+    );
+    return;
+  }
   event.respondWith(
     caches.match(event.request).then((cached) => {
       if (cached) return cached;
