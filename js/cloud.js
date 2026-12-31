@@ -4,9 +4,9 @@
    salva em localStorage 'ilhas-astrais-cloud'. O SDK do Firebase é carregado por import() sob demanda.
    Guarda só uid, nome e foto (para exibir). Decisões usam `rev` (contador), nunca o relógio do cliente. */
 const Cloud=(()=>{
-  const CFG={apiKey:'AIzaSyANlV97nrQ8iemrPFzjCUT5zxBJupSTknw',authDomain:'ilhas-astrais.firebaseapp.com',projectId:'ilhas-astrais',storageBucket:'ilhas-astrais.firebasestorage.app',messagingSenderId:'39149547862',appId:'1:39149547862:web:aaab1fffb524a5469726f7'};
+  const CFG={apiKey:'AIzaSyANlV97nrQ8iemrPFzjCUT5zxBJupSTknw',authDomain:'ilhas-astrais.web.app',projectId:'ilhas-astrais',storageBucket:'ilhas-astrais.firebasestorage.app',messagingSenderId:'39149547862',appId:'1:39149547862:web:aaab1fffb524a5469726f7'};
   const SDK='https://www.gstatic.com/firebasejs/10.14.1/';
-  const K='ilhas-astrais-cloud',KDEV='ilhas-astrais-dev',KBK='ilhas-astrais-backup-';
+  const K='ilhas-astrais-cloud',KRD='ilhas-astrais-redirect',KDEV='ilhas-astrais-dev',KBK='ilhas-astrais-backup-';
   const DEBOUNCE=30000,MINGAP=20000;
 
   /* ---- lógica pura (testável sem rede) ----
@@ -167,16 +167,20 @@ const Cloud=(()=>{
         fireAuth();
       }else{user=null;if(rec&&H)setSt('off');fireAuth()}
     });
-    sf.getRedirectResult(auth).catch(()=>{});
+    // volta do login por redirecionamento (celular): sem isto a volta do Google caía no jogo sem entrar
+    sf.getRedirectResult(auth).then(()=>ls.del(KRD)).catch(e=>{ls.del(KRD);H&&H.toast('Não foi possível concluir o login'+(e&&e.code?' ('+e.code+')':'')+'. Tente de novo.');setSt(user?'idle':'off')});
   }
+  const touchDevice=()=>{try{return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches)}catch(e){return false}};
 
   async function signIn(){
     if(!H)return;
     try{
       setSt('sending');await attach().catch(e=>{throw e});
       const p=new sdk.GoogleAuthProvider();
-      try{await sdk.signInWithPopup(auth,p)}
-      catch(e){
+      try{
+        if(touchDevice()){ls.set(KRD,'1');await sdk.signInWithRedirect(auth,p);return} // celular: popup falha (tela branca); vai direto por redirecionamento
+        await sdk.signInWithPopup(auth,p)
+      }catch(e){
         if(e&&(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment'))await sdk.signInWithRedirect(auth,p);
         else if(e&&(e.code==='auth/popup-closed-by-user'||e.code==='auth/cancelled-popup-request')){setSt(user?'idle':'off')}
         else throw e;
@@ -195,6 +199,7 @@ const Cloud=(()=>{
   function init(h){
     H=h;rec=loadRec();
     if(rec&&rec.uid){setSt('idle');st.at=0;setTimeout(()=>attach().catch(()=>setSt(online()?'error':'offline')),1500)}
+    else if(ls.get(KRD)){setSt('sending');attach().catch(()=>{ls.del(KRD);setSt(online()?'error':'offline')})} // acabou de voltar do login do Google
   }
   /* acesso do módulo online (js/online.js): {sdk,db,uid} só com sessão ativa e SDK carregado; senão null */
   const net=()=>user&&sdk&&db?{sdk,db,uid:user.uid}:null;
