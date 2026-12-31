@@ -4,23 +4,23 @@ function closeModal(){$('#modal').classList.remove('on')}
 /* ============ interface ============ */
 let tab='hunt',dirty=true,bagFilter='all',bagSort='rar',skCur='crystals',sumSec='item'; // sumSec: seção aberta da Invocação ('item' | 'skill')
 /* abas do menu inferior; 'class' é tela secundária que acende a aba pai. Companheiros estão desligados por enquanto (a aba 'pets' segue no código, sem entrada no menu). */
-const TABS=[['hunt','Caçada','menu_hunt','⚔️'],['hero','Herói','menu_hero','🧙'],['gear','Equipar','menu_equip','🎒'],['summon','Invocar','core','🌀'],['skills','Habilid.','menu_skills','✨'],['more','Mais','','⋯']];
-const NAVOF={class:'hero',history:'more',ranking:'more',shop:'more',lair:'more'}; // Loja, Histórico e Ranking ficam dentro de Mais
+const TABS=[['hunt','Caçada','menu_hunt','⚔️'],['hero','Herói','menu_hero','🧙'],['gear','Equipar','menu_equip','🎒'],['summon','Invocar','core','🌀'],['skills','Habilid.','menu_skills','✨'],['quests','Missões','menu_quests','📜']];
+const NAVOF={class:'hero',history:'more',ranking:'more',shop:'more',lair:'more'}; // Loja, Histórico, Ranking e Covil ficam dentro do menu ☰ (topo); 'more' não tem aba embaixo
 function buildTabs(){$('#tabs').innerHTML=TABS.map(([k,n,ic,fb])=>`<button data-tab="${k}"><span class="ti">${ic?aIcon(ic,fb,'',40):fb}</span>${n}<i class="dot" data-dot="${k}"></i></button>`).join('')}
-function paintTabs(){const on=NAVOF[tab]||tab;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===on))}
+function paintTabs(){const on=NAVOF[tab]||tab;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===on));const mb=$('#moreBtn');if(mb)mb.classList.toggle('on',on==='more')}
 function go(t){if(t==='core'){t='summon';sumSec='item'} // atalho antigo do Núcleo -> Invocação, seção de equipamentos
   tab=t;paintTabs();lastSig='';render();if(t==='hunt'){for(const id of['#chBattle','#chPlayers']){const l=$(id);if(l)l.scrollTop=l.scrollHeight}}const p=$('#panel');p.scrollTop=0;p.classList.remove('anim');void p.offsetWidth;p.classList.add('anim')}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go)});
 $('#tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)go(b.dataset.tab)};
 /* bolinhas de notificação: algo novo para fazer */
 function notifs(){
-  const q=questDef(S.qn);
   return{
     hero:(!S.cls&&S.lvl>=BAL.classLevel)||canPromote()||tpFree()>0,
     gear:betterInInv(),
     summon:S.frags>=BAL.core.pull1||skillAnyAffordable(),
     skills:skillAnyAffordable()||(S.eq.some((x,j)=>x==null&&j<skillSlotsOpen())&&S.sk.some((l,i)=>l>0&&skillUsable(i)&&skillEquipped(i)<0)),
-    more:q.p()>=q.g||questList().some(x=>x.ok)||(S.lair<0&&lairKeys()>=BAL.lair.keys.cap)||S.stones>0&&sockFree()
+    quests:questList().some(x=>x.ok),
+    more:(S.lair<0&&lairKeys()>=BAL.lair.keys.cap)||S.stones>0&&sockFree()
   };
 }
 function paintDots(){const n=notifs();document.querySelectorAll('[data-dot]').forEach(d=>d.classList.toggle('on',!!n[d.dataset.dot]))}
@@ -143,10 +143,11 @@ function render(){
   if(tab==='history')h+=historyHtml();
   if(tab==='ranking')h+=rankingShell();
   if(tab==='class')h+=classTabHtml();
+  if(tab==='quests'){
+    h+=questList().map(x=>`<div class="card"><div class="ic">${x.ic}</div><div class="tx"><b>${x.t}</b><span>${fmt(x.p)}/${fmt(x.g)}</span><div class="xpb"><i style="width:${x.p/x.g*100}%"></i></div></div><button class="buy gem ${x.ok?'':'off'}" data-act="claimq" data-arg="${x.id}">${x.ok?'Coletar':''} ${ci('crystal')}${x.gem}</button></div>`).join('');
+  }
   if(tab==='more'){
     const mm=offlineGain(3600);
-    const q=questDef(S.qn),qp=Math.min(q.g,q.p()),ok=qp>=q.g;
-    h+=`<h3>Missões</h3>`+questList().map(x=>`<div class="card"><div class="ic">${x.ic}</div><div class="tx"><b>${x.t}</b><span>${fmt(x.p)}/${fmt(x.g)}</span><div class="xpb"><i style="width:${x.p/x.g*100}%"></i></div></div><button class="buy gem ${x.ok?'':'off'}" data-act="claimq" data-arg="${x.id}">${x.ok?'Coletar':''} ${ci('crystal')}${x.gem}</button></div>`).join('');
     h+=cloudCard();
     h+=`<div class="card"><div class="ic">${aIcon('covil','🗼')}</div><div class="tx"><b>Covil</b><span>Cartas de monstros, pedras de slot e chaves. Roda até com o jogo fechado.</span></div><button class="buy gem" data-go="lair">Abrir</button></div>`;
     h+=`<div class="card"><div class="ic">🛒</div><div class="tx"><b>Loja</b><span>Cristais, pacotes e utilidades. Ainda em breve.</span></div><button class="buy gem" data-go="shop">Abrir</button></div>`;
@@ -501,7 +502,7 @@ const DOLL={l:['weapon','helm','armor','gloves'],r:['off','cape','pants','boots'
 const brl=v=>'R$ '+v.toFixed(2).replace('.',',');
 function shopHtml(){
   const SH=BAL.shop;
-  let h=`<button class="buy gem back" data-go="more">‹ Mais</button><h3>Cristais</h3><div class="notice">🔒 ${SH.payNote}. Os pacotes abaixo são apenas uma prévia.</div><div class="packs">`;
+  let h=`<button class="buy gem back" data-go="more">‹ Menu</button><h3>Cristais</h3><div class="notice">🔒 ${SH.payNote}. Os pacotes abaixo são apenas uma prévia.</div><div class="packs">`;
   for(const p of SH.packs)h+=`<div class="pack">${p.tag?`<em class="ptag">${p.tag}</em>`:''}<div class="pi">${aIcon('crystal',ICON.crystal,'',64)}</div><b>${fmt(p.crystals)}</b><span class="pn">${p.n}</span><button class="buy off" disabled data-act="nopay" title="${SH.payNote}">Comprar ${brl(p.brl)}</button></div>`;
   h+=`</div><h3>Itens (${ci('crystal')} ${fmt(S.crystals)} · ${ci('gold')} ${fmt(S.gold)})</h3>`;
   for(const g of SH.goods){
@@ -533,7 +534,7 @@ function questBar(){
   const el=$('#qbar');el.classList.toggle('ok',ok);
   el.innerHTML=`<span class="qt">${q.ic} ${q.t}</span><span class="qp"><i style="width:${p/q.g*100}%"></i></span><b>${ok?'Coletar '+ci('crystal')+q.gem+(more>0?' +'+more:''):fmt(p)+'/'+fmt(q.g)}</b>`;
 }
-$('#qbar').onclick=()=>{const r=questList().find(x=>x.ok);if(r){claimAny(r.id);qbarSig='';flushPanel()}else go('more')};
+$('#qbar').onclick=()=>{const r=questList().find(x=>x.ok);if(r){claimAny(r.id);qbarSig='';flushPanel()}else go('quests')};
 $('#hero').onclick=()=>go('gear');
 
 boot();

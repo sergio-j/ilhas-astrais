@@ -20,7 +20,7 @@ const Chat=(()=>{
   const hhmm=()=>{const d=new Date();return two(d.getHours())+':'+two(d.getMinutes())};
   /* aviso padrão da aba Jogadores (sem conta). O botão leva à aba Mais, onde fica o login. */
   function defaultPlayers(el){
-    el.innerHTML='<div class="chnote"><span>👥</span><p>Entre com sua conta Google (aba Mais) para conversar com outros jogadores</p><button class="buy" data-go="more">Ir para Mais</button></div>';
+    el.innerHTML='<div class="chnote"><span>👥</span><p>Entre com sua conta Google (botão ☰ no topo) para conversar com outros jogadores</p><button class="buy" data-go="more">Abrir menu</button></div>';
   }
   function renderPlayers(){
     const el=pl();if(!el)return;

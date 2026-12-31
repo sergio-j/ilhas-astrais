@@ -1,6 +1,6 @@
 // Service worker: cache-first simples para Ilhas Astrais.
 // Mude CACHE_NAME ao alterar arquivos em ASSETS para forçar atualização.
-const CACHE_NAME = 'ilhas-astrais-v3.10.0';
+const CACHE_NAME = 'ilhas-astrais-v3.11.0';
 
 const ASSETS = [
   './',
@@ -31,7 +31,7 @@ const ASSETS = [
 ];
 // Artes (todas opcionais: se um arquivo faltar, o precache dele só avisa e o jogo usa o desenho provisório).
 const add = (dir, names, ext) => names.forEach((n) => ASSETS.push(`./assets/${dir}/${n}.${ext || 'png'}`));
-add('icons', ['slot_weapon','slot_helm','slot_armor','slot_gloves','slot_amulet','slot_belt','slot_cape','slot_boots','slot_pants','slot_staff','slot_book','slot_bow','slot_dagger','slot_axe','slot_shield','slot_wand','slot_ring','slot_hat','slot_quiver','slot_orb','gold','crystal','fragment','core','menu_hero','menu_equip','menu_pets','menu_skills']);
+add('icons', ['slot_weapon','slot_helm','slot_armor','slot_gloves','slot_amulet','slot_belt','slot_cape','slot_boots','slot_pants','slot_staff','slot_book','slot_bow','slot_dagger','slot_axe','slot_shield','slot_wand','slot_ring','slot_hat','slot_quiver','slot_orb','gold','crystal','fragment','core','menu_hero','menu_equip','menu_pets','menu_skills','menu_quests']);
 add('ui/cartas', ['moldura_0','moldura_1','moldura_2']);
 add('icons', ['pedra_slot','chave_covil','covil','frag_carta','soquete','carta_verso']);
 add('ui', ['btn_green','btn_blue','btn_gray','btn_red','btn_purple','panel_frame','btn_close','lock','notif_dot','slot_frame']);

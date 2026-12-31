@@ -102,7 +102,7 @@ $('#avatar').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.p
    real ligada ao ranking, valide/recalcule o cp em servidor (Cloud Function ou verificação do save). */
 const rkAge=()=>Math.max(0,Math.round((Date.now()-Online.rk.at)/1000));
 function rankingShell(){
-  return `<button class="buy gem back" data-go="more">‹ Mais</button><h3>🏆 Ranking de poder</h3><div id="rkBox"></div><p class="mini">Top ${BAL.social.rankTop} por poder total. Os números são enviados pelo aparelho de cada jogador e ainda não são verificados por servidor.</p>`;
+  return `<button class="buy gem back" data-go="more">‹ Menu</button><h3>🏆 Ranking de poder</h3><div id="rkBox"></div><p class="mini">Top ${BAL.social.rankTop} por poder total. Os números são enviados pelo aparelho de cada jogador e ainda não são verificados por servidor.</p>`;
 }
 function paintRanking(){
   const box=$('#rkBox');if(!box)return;
