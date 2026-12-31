@@ -388,7 +388,7 @@ function setFx(el,fx){
 }
 function refreshHeroArt(){
   const u=heroArtUrl();
-  for(const im of [$('#hero img'),$('#avatar img')])if(im.getAttribute('src')!==u)im.src=u;
+  for(const im of [$('#hero img'),$('#avatar img')]){if(BAL.ui.pixelHero&&im.closest('#hero'))continue;if(im.getAttribute('src')!==u)im.src=u}
 }
 const effText=(eff,m)=>Object.keys(eff).map(k=>`${BLBL[k]} +${k==='defA'?fmt(eff[k]*m):Math.round(eff[k]*m*1000)/10+'%'}`).join(' · ');
 function openClassModal(){

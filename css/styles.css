@@ -672,3 +672,9 @@ html,body{background:#2b1a0d;font-family:var(--f)}
 #scene #skills .sk.atg.off{filter:grayscale(.6) drop-shadow(0 2px 3px #000a)}
 #scene #skills .sk.atg.off b{color:#ff9b8a}
 @media (max-height:700px){#scene #skills .sk.atg b{font-size:13px}#scene #skills .sk.atg .at{font-size:7.5px}}
+
+/* herói pixel art (BAL.ui.pixelHero): pixels nítidos, sem a inclinação do andar antigo, quadros trocados por código */
+#scene #hero.px{width:124px}
+#scene #hero.px img{image-rendering:pixelated;animation:none!important}
+#scene #hero.px.atk{transform:none!important} /* sem o avanço de 22-34px do golpe: o quadro pixel já mostra o golpe e o avanço fazia os pés deslizarem */
+@media (max-height:700px){#scene #hero.px{width:100px}}

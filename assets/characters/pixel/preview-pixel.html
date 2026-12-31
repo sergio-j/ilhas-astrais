@@ -33,7 +33,7 @@ function draw(){cx.clearRect(0,0,640,360);const h=+sz.value,n=pick(),im=IM[n],w=
   // sombra
   cx.fillStyle='#0004';cx.beginPath();cx.ellipse(x,y+2,w*.28,8,0,0,7);cx.fill();
   // balanço ao andar (quique) e avanço no golpe
-  let by=moving?-Math.abs(Math.sin(t*12))*6:Math.sin(t*3)*1.5, bx=atk>0&&atk<=.17?face*10:0;
+  let by=moving?-Math.abs(Math.sin(t*12))*6:Math.sin(t*3)*1.5, bx=0;
   cx.save();cx.translate(x+bx,y+by);cx.scale(face,1);cx.drawImage(im,-w/2,-h,w,h);cx.restore();
   cx.fillStyle='#fff';cx.font='12px system-ui';cx.fillText('quadro: '+n,8,16)}
 </script></body></html>

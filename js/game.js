@@ -1,6 +1,6 @@
 'use strict';
 /* ============ regras ============ */
-let buff=0,buffAmt=0,needClass=false,needPromo=false;
+let buff=0,buffAmt=0,needClass=false,needPromo=false,heroAtkAt=-1e9; // heroAtkAt: instante do último golpe (só apresentação)
 /* Linha no log de batalha (js/chat.js, objeto global Chat). Nada de texto sobre o cenário: tudo que nasce do combate vai para cá. */
 const blog=(h,k)=>{if(typeof Chat!=='undefined')Chat.battle(h,k)};
 const rarTxt=it=>`<b style="color:${RAR[it.r].c}">${itemName(it)}</b>`;
@@ -174,6 +174,7 @@ function hitEnemy(f,d,cls){f.hp-=d;flt(fmt(d),cls,f);hurtAnim(f)}
 const atImpact=(f,fn)=>{if(typeof shoot==='function')shoot(f,fn);else fn()};
 function hit(st,f){
   const r=heroStrike(st,f);
+  heroAtkAt=typeof performance!=='undefined'?performance.now():0;
   $('#hero').classList.add('atk');setTimeout(()=>$('#hero').classList.remove('atk'),110);
   if(typeof petHop==='function')petHop();
   if(r.miss){atImpact(f,()=>{});return r} // o projétil passa direto; sem texto no cenário

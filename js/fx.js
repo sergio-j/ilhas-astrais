@@ -26,6 +26,18 @@ function sceneFx(dt){
   if(!moving!==SCN.fight){SCN.fight=!moving;sc.classList.toggle('fight',!moving)}
   const bf=buff>0;if(bf!==SCN.buffed){SCN.buffed=bf;$('#hero').classList.toggle('buffed',bf)}
   for(const f of foes){const w=now<f.arrAt;if(f.el&&f.wk!==w){f.wk=w;f.el.classList.toggle('walk',w)}}
+  pixelHeroTick(now);
+}
+/* herói em pixel art (visão de lado, só virado para a direita): parado / andar A-B / preparar-golpear, por estado da cena */
+const PXDIR='assets/characters/pixel/aventureiro/e_',PXF=['parado','andar_a','andar_b','atk_prep','atk_golpe'],PXI={};
+function pixelHeroTick(now){
+  const h=$('#hero');if(!h)return;
+  if(!BAL.ui.pixelHero){if(h.classList.contains('px')){h.classList.remove('px');refreshHeroArt()}return}
+  if(!h.classList.contains('px')){h.classList.add('px');for(const n of PXF){PXI[n]=new Image();PXI[n].src=PXDIR+n+'.png'}}
+  const da=now-heroAtkAt;let f='parado';
+  if(da<110)f='atk_prep';else if(da<280)f='atk_golpe';
+  else if(SCN.walk)f=['andar_a','parado','andar_b','parado'][Math.floor(now/130)%4];
+  const im=h.querySelector('img'),u=PXDIR+f+'.png';if(im.getAttribute('src')!==u)im.src=u;
 }
 
 /* ---------- companheiros ---------- */
