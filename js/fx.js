@@ -28,6 +28,7 @@ function sceneFx(dt){
   for(const f of foes){const w=now<f.arrAt;if(f.el&&f.wk!==w){f.wk=w;f.el.classList.toggle('walk',w)}}
   meleeTick(dt,moving);
   pixelHeroTick(now);
+  if(BAL.ui.pixelFoes)pixelFoeTick(now);
 }
 /* classe corpo a corpo: quando os inimigos chegam o herói ANDA até o primeiro e volta quando a leva acaba (só visual) */
 function meleeTick(dt,moving){
@@ -47,15 +48,31 @@ function meleeTick(dt,moving){
   const mv=Math.abs(target-SCN.hx)>1;if(mv!==SCN.mv){SCN.mv=mv;h.classList.toggle('mv',mv)}
 }
 /* herói em pixel art (visão de lado, só virado para a direita): parado / andar A-B / preparar-golpear, por estado da cena */
-const PXDIR='assets/characters/pixel/aventureiro/e_',PXF=['parado','andar_a','andar_b','atk_prep','atk_golpe'],PXI={};
+const PXF=['parado','andar_a','andar_b','atk_prep','atk_golpe'],PXI={};let pxDir='';
 function pixelHeroTick(now){
   const h=$('#hero');if(!h)return;
   if(!BAL.ui.pixelHero){if(h.classList.contains('px')){h.classList.remove('px');refreshHeroArt()}return}
-  if(!h.classList.contains('px')){h.classList.add('px');for(const n of PXF){PXI[n]=new Image();PXI[n].src=PXDIR+n+'.png'}}
+  if(!h.classList.contains('px'))h.classList.add('px');
+  const dir='assets/characters/pixel/'+pxHeroDir()+'/e_';
+  if(dir!==pxDir){pxDir=dir;for(const n of PXF){PXI[n]=new Image();PXI[n].src=dir+n+'.png'}} // troca de classe/gênero: pré-carrega os 5 quadros
   const da=now-heroAtkAt;let f='parado';
   if(!SCN.mv&&da<110)f='atk_prep';else if(!SCN.mv&&da<280)f='atk_golpe';
   else if(SCN.walk||SCN.mv)f=['andar_a','parado','andar_b','parado'][Math.floor(now/95)%4];
-  const im=h.querySelector('img'),u=PXDIR+f+'.png';if(im.getAttribute('src')!==u)im.src=u;
+  const im=h.querySelector('img'),u=pxDir+f+'.png';if(im.getAttribute('src')!==u)im.src=u;
+}
+/* inimigos em pixel art (viram para a esquerda): andando na entrada, parado, atacando, levando dano */
+const PXM_PRE=new Set(),PXM_F=['parado','andar_a','andar_b','atk','dano'];
+function pxFoeUrl(m,f){return `assets/enemies/pixel/${m}/e_${f}.png`}
+function pxFoePreload(m){if(PXM_PRE.has(m))return;PXM_PRE.add(m);for(const f of PXM_F)new Image().src=pxFoeUrl(m,f)}
+function pixelFoeTick(now){
+  for(const e of foes){
+    if(!e.px||!e.el)continue;
+    let fr='parado';
+    if(now<e.arrAt)fr=['andar_a','andar_b'][Math.floor(now/170)%2];
+    else if(now-(e.hAt||-1e9)<150)fr='dano';
+    else if(now-(e.aAt||-1e9)<280)fr='atk';
+    if(e.pf!==fr){e.pf=fr;e.el.querySelector('img').src=pxFoeUrl(e.px,fr)}
+  }
 }
 
 /* ---------- companheiros ---------- */

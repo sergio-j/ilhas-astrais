@@ -53,7 +53,13 @@ async function loadOne(k){
 }
 const loadArt=keys=>Promise.all(keys.map(loadOne));
 const heroKey=()=>HERO_FILE[S.cls||'']||HERO_FILE[''];
-function heroArtUrl(){const k=heroKey();return HAS[k]?ART[k]:HAS.hero?ART.hero:heroSvg(S.cls,tierOf(S)===2?2:classTier())}
+/* inimigos em pixel art: [comum A, comum B, chefe] por mundo; os voadores ficam acima do chão */
+const PX_MON=[['brotinho','cogumelo','ent'],['esqueleto','morcego','golem'],['sapo','libelula','rainha'],['lagarto','fogofatuo','colosso']];
+const PX_FLY=['morcego','libelula','fogofatuo'];
+/* herói em pixel art: pasta por classe (etapa 1/2) e gênero */
+const PX_HERO={'':['aventureiro','aventureiro'],guard:['espadachim','cavaleiro'],hunter:['arqueiro','cacador'],arcane:['mago','arcanista']};
+const pxHeroDir=()=>{const p=PX_HERO[S.cls||'']||PX_HERO[''];return p[tierOf(S)===2?1:0]+'_'+(S.gender==='f'?'f':'m')};
+function heroArtUrl(){if(BAL.ui.pixelHero)return `assets/characters/pixel/${pxHeroDir()}/e_parado.png`;const k=heroKey();return HAS[k]?ART[k]:HAS.hero?ART.hero:heroSvg(S.cls,tierOf(S)===2?2:classTier())}
 /* molduras e botões em imagem (assets/ui): se existirem, o CSS troca o visual via classes em <html> */
 async function loadUi(){
   const H=document.documentElement,L=[] /* v2: visual agora vem de assets/ui2 via CSS (css/styles.css) */;

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ladino — golpes rápidos</title>
+<style>
+body{margin:0;background:#1d1a2e;color:#eee;font:14px system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px}
+canvas{width:min(96vw,720px);aspect-ratio:12/7;border:3px solid #5a4a2a;border-radius:8px;image-rendering:pixelated;background:#000}
+.row{display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:center}
+button,select{background:#3a2f55;color:#fff;border:1px solid #8a7ac0;border-radius:6px;padding:6px 10px;font-size:14px}
+input[type=range]{width:200px}
+small{opacity:.75;max-width:640px;text-align:center}
+</style></head><body>
+<canvas id="c" width="720" height="420"></canvas>
+<div class="row">
+  <label>Classe <select id="cls"><option value="ladino">Ladino</option><option value="assassino">Assassino</option></select></label>
+  <label>Gênero <select id="gen"><option value="m">masculino</option><option value="f">feminino</option></select></label>
+  <label>Golpes/s <input id="aps" type="range" min="1" max="20" value="10"> <b id="apsv">10</b></label>
+  <label>Números <select id="sty"><option value="pix">Cachoeira em pixel art (nossos dígitos)</option><option value="rag">Cachoeira (fonte do sistema)</option><option value="old">Pequenos</option></select></label>
+  <label>Tamanho <input id="siz" type="range" min="50" max="160" value="100"> <b id="sizv">100</b>%</label>
+  <label>Crítico <input id="crt" type="range" min="0" max="100" value="60"> <b id="crtv">60</b>%</label>
+</div>
+<small>A cada golpe o quadro alterna entre PREPARAR e GOLPEAR (uma adaga, depois a outra). Os números de dano caem em cascata; críticos são dourados e maiores. O alvo é um inimigo do jogo com vida enorme, só para a cascata não parar.</small>
+<script>
+const cv=document.getElementById('c'),x=cv.getContext('2d');x.imageSmoothingEnabled=false;
+const $=id=>document.getElementById(id);
+const DG={},DM={};async function loadDigits(){const m=await (await fetch('../../ui/dano/meta.json')).json();Object.assign(DM,m);await Promise.all(['crit','normal'].flatMap(r=>[...'0123456789k'].map(c=>new Promise(res=>{const i=new Image();i.onload=()=>{DG[r+c]=i;res()};i.onerror=()=>res();i.src='../../ui/dano/'+r+'/'+c+'.png'}))))}loadDigits();
+const IM={};function load(k,src){return new Promise(r=>{const i=new Image();i.onload=()=>{IM[k]=i;r()};i.onerror=()=>r();i.src=src})}
+const FR=['parado','atk_prep','atk_golpe'];
+let cur=null;
+async function loadChar(){cur=null;const d=`${$('cls').value}_${$('gen').value}/e_`;await Promise.all(FR.map(n=>load(n,d+n+'.png')));cur=true}
+let bgOk=false;
+Promise.all([load('bg','../../backgrounds/bg0.jpg'),load('foe','../../enemies/enemy0.png'),loadChar()]).then(()=>{bgOk=true;requestAnimationFrame(loop)});
+$('cls').onchange=$('gen').onchange=loadChar;
+$('aps').oninput=()=>$('apsv').textContent=$('aps').value;$('crt').oninput=()=>$('crtv').textContent=$('crt').value;$('siz').oninput=()=>$('sizv').textContent=$('siz').value;
+const fmt=n=>n>=1e3?(n/1e3).toFixed(n>=1e4?0:1)+'K':String(n);
+let t0=performance.now(),last=t0,acc=0,hit=0,shake=0,foeFlash=0,floats=[],total=0,hitsInSec=[],hitFrameUntil=0,frame='parado',sparks=[];
+function doHit(now){
+  hit++; frame=hit%2?'atk_golpe':'atk_prep'; hitFrameUntil=now+Math.max(60,900/$('aps').value);
+  const crit=Math.random()*100<+$('crt').value,base=900+Math.random()*500,dmg=Math.round(base*(crit?2.4+Math.random()*1.2:1));
+  total+=dmg; hitsInSec.push(now); shake=3; foeFlash=1;
+  if($('sty').value!=='old'){ // cachoeira: números enormes, em colunas sobre o alvo, subindo devagar e se sobrepondo
+    const col=Math.floor(Math.random()*3),k=$('siz').value/100;
+    floats.push({rag:1,pix:$('sty').value==='pix',v:dmg,crit,x:470+(col-1)*40+(Math.random()-.5)*8,y:318+(Math.random()-.5)*6,vx:80+Math.random()*40,vy:-290-Math.random()*60,life:1,size:(crit?54+Math.random()*18:32+Math.random()*9)*k});
+  } else floats.push({v:dmg,crit,x:470+(Math.random()-.5)*150,y:150+(Math.random()-.3)*60,vx:(Math.random()-.5)*80,vy:-90-Math.random()*60,life:1});
+  for(let i=0;i<(crit?5:2);i++)sparks.push({x:445+(Math.random()-.5)*20,y:230+(Math.random()-.5)*50,vx:(Math.random()-.2)*160,vy:-Math.random()*140,life:.35,crit});
+}
+/* relógio dos golpes: independente do desenho (o navegador reduz o requestAnimationFrame quando a aba está em segundo plano) */
+let tk=performance.now();
+setInterval(()=>{const n=performance.now(),d=Math.min(.5,(n-tk)/1000);tk=n;acc+=d*$('aps').value;let k=0;while(acc>=1&&k++<40){acc-=1;doHit(n)}},8);
+function loop(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  x.clearRect(0,0,720,420);
+  if(IM.bg)x.drawImage(IM.bg,0,0,720,420); else {x.fillStyle='#365';x.fillRect(0,0,720,420)}
+  x.fillStyle='rgba(0,0,0,.25)';x.fillRect(0,330,720,90);
+  // sombras
+  x.fillStyle='rgba(0,0,0,.35)';x.beginPath();x.ellipse(215,356,52,10,0,0,7);x.fill();x.beginPath();x.ellipse(485,356,60,11,0,0,7);x.fill();
+  // herói (avança 24px do chão ao bater; sem deslizar os pés)
+  const sp=IM[frame]||IM.parado; if(sp){const H=280,s=H/240;x.drawImage(sp,215-120*s,356-236*s,240*s,240*s)}
+  // inimigo
+  if(IM.foe){const sh=(Math.random()-.5)*shake*2;x.save();if(foeFlash>0)x.filter=`brightness(${1+foeFlash*1.4})`;x.drawImage(IM.foe,425+sh,230,130,130);x.restore()}
+  shake*=.8;foeFlash*=.7;
+  // faíscas
+  for(const p of sparks){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=500*dt;x.fillStyle=p.crit?'#ffd23f':'#fff';x.fillRect(p.x,p.y,p.crit?4:3,p.crit?4:3)}
+  sparks=sparks.filter(p=>p.life>0);
+  // números de dano
+  x.textAlign='center';
+  for(const f of floats){
+    if(f.rag){f.life-=dt*1.05;f.y+=f.vy*dt;f.x+=f.vx*dt;const dec=Math.pow(.18,dt);f.vy*=dec;f.vx*=dec; // sobe rápido, desacelera e foge para trás (direita), encolhendo
+      const pop=1+Math.max(0,f.life-.9)*8,sz=f.size*pop*(.58+.42*Math.min(1,f.life*1.25)),t=String(f.v);
+      if(f.pix&&DM.crit){const r=f.crit?'crit':'normal',m=DM[r],H=sz*1.15,sc=H/m.h,gap=-4*sc,ws=[...t].map(c=>m.w[c]*sc);const tw=ws.reduce((a,b)=>a+b,0)+gap*(t.length-1);let px=f.x-tw/2;x.globalAlpha=Math.max(0,Math.min(1,f.life*3));x.imageSmoothingEnabled=false;[...t].forEach((c,i)=>{const im=DG[r+c];if(im)x.drawImage(im,px,f.y-H,ws[i],H);px+=ws[i]+gap});continue}
+      x.globalAlpha=Math.max(0,Math.min(1,f.life*3));x.font=`900 ${sz}px Impact,"Arial Black",system-ui`;x.lineJoin='round';
+      x.lineWidth=Math.max(4,sz*.2);x.strokeStyle=f.crit?'#3a1a00':'#222';x.strokeText(t,f.x,f.y);
+      const g=x.createLinearGradient(0,f.y-sz*.8,0,f.y);g.addColorStop(0,f.crit?'#fff6a8':'#ffffff');g.addColorStop(1,f.crit?'#ffb400':'#b9c2cc');x.fillStyle=g;x.fillText(t,f.x,f.y);continue}
+    f.life-=dt*1.1;f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=120*dt;
+    x.globalAlpha=Math.max(0,Math.min(1,f.life*1.6));x.lineWidth=4;x.strokeStyle='#2a1500';
+    x.font=`bold ${f.crit?30:20}px system-ui`;x.fillStyle=f.crit?'#ffd23f':'#fff';
+    x.strokeText(fmt(f.v),f.x,f.y);x.fillText(fmt(f.v),f.x,f.y)}
+  x.globalAlpha=1; floats=floats.filter(f=>f.life>0).slice(-45);
+  // placar
+  hitsInSec=hitsInSec.filter(t=>now-t<1000);
+  x.textAlign='left';x.font='bold 18px system-ui';x.fillStyle='#fff';x.strokeStyle='#000';x.lineWidth=4;
+  const txt=`${hitsInSec.length} golpes/s   dano total ${fmt(total)}`;x.strokeText(txt,12,28);x.fillText(txt,12,28);
+  requestAnimationFrame(loop);
+}
+</script></body></html>

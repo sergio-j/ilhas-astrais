@@ -684,3 +684,15 @@ html,body{background:#2b1a0d;font-family:var(--f)}
 #scene #hero.mv img{animation:walk .5s linear infinite}
 #scene #hero.px.mv img{animation:none}
 #scene.walk #hero img,#scene #hero.mv img{animation-duration:.38s}
+
+/* ===== v3.0: inimigos e números de dano em pixel art ===== */
+#scene .foe.px img{width:var(--pw,150px);max-width:none;margin-left:calc((100% - var(--pw,150px))/2);image-rendering:pixelated;animation:none!important}
+#scene .foe.px.hit img{filter:none}
+#scene .foe.px.hit{transform:none}
+#scene .foe.px.fly img{position:relative;top:-28px}
+#scene .foe.px.dead img{animation:none}
+.fln{position:absolute;display:flex;align-items:flex-end;pointer-events:none;will-change:transform,opacity;filter:drop-shadow(0 1px 0 rgba(0,0,0,.35))}
+.fln img{display:block;margin-left:-2px;flex:none;max-width:none}.fln img:first-child{margin-left:0}
+.gpick{display:flex;gap:12px;justify-content:center;margin:10px 0}
+.gp{background:rgba(0,0,0,.25);border:2px solid #c9a24a;border-radius:12px;padding:8px 10px;color:#fff;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px}
+.gp img{width:96px;height:96px;image-rendering:pixelated}

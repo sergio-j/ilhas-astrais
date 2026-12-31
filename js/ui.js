@@ -26,23 +26,55 @@ function notifs(){
 function paintDots(){const n=notifs();document.querySelectorAll('[data-dot]').forEach(d=>d.classList.toggle('on',!!n[d.dataset.dot]))}
 function setImg(img,k){const u=ART[k];if(u&&img.getAttribute('src')!==u)img.src=u}
 function uiEnemy(){
-  const sc=$('#scene');
-  for(const e of foes){
+  const sc=$('#scene');let k=0;
+  for(const e of foes){k++;
     const f=document.createElement('div');f.className='unit foe'+(e.boss?' boss':'');
     e.w=Math.min(e.w,Math.round(sc.clientHeight*.64)||e.w); // chefe não estoura a cena baixa
     f.style.width=e.w+'px';f.style.right=e.right+'px';
     f.style.setProperty('--ex',(sc.clientWidth||400)+'px');
     e.arrAt=performance.now()+(RM?0:ENTER_MS+e.t*300);f.style.animationDelay=(RM?0:e.t*300)+'ms';f.style.animationDuration=(RM?0:ENTER_MS)+'ms'; // entra andando pela direita
     f.innerHTML='<div class="sh"></div><img alt="Inimigo" width="84" height="84" decoding="async"><div class="fxi"></div><div class="bar"><i></i></div>';
-    setImg(f.querySelector('img'),(e.boss?'boss':'enemy')+e.z);
+    const mon=BAL.ui.pixelFoes?(PX_MON[e.z]||[])[e.boss?2:(k%2)]:null;
+    if(mon){e.px=mon;f.classList.add('px');if(PX_FLY.includes(mon))f.classList.add('fly');f.style.setProperty('--pw',(e.boss?190:150)+'px');pxFoePreload(mon);f.querySelector('img').src=pxFoeUrl(mon,'parado')}
+    else setImg(f.querySelector('img'),(e.boss?'boss':'enemy')+e.z);
     sc.insertBefore(f,$('#sfx'));e.el=f;e.bar=f.querySelector('.bar i');e.fxEl=f.querySelector('.fxi');
   }
   const z=foes[0].z,bgu=HAS['bg'+z]?`url(${ART['bg'+z]})`:'none';
   if(uiEnemy.bg!==bgu){uiEnemy.bg=bgu;document.querySelectorAll('#bgimg i').forEach(i=>i.style.backgroundImage=bgu)}
   $('#scene').style.backgroundImage=HAS['bg'+z]?'none':BGCSS[z]; // (não usar o atalho 'background': ele zera o background-clip da moldura)
 }
-function hurtAnim(e){const f=e.el;if(!f)return;f.classList.add('hit');clearTimeout(e.hT);e.hT=setTimeout(()=>f.classList.remove('hit'),80)}
-function flt(t,cls,who){
+function hurtAnim(e){const f=e.el;if(!f)return;e.hAt=performance.now();f.classList.add('hit');clearTimeout(e.hT);e.hT=setTimeout(()=>f.classList.remove('hit'),80)}
+/* números de dano em pixel art (dígitos desenhados por nós em assets/ui/dano): sobem rápido, desaceleram, fogem para trás e encolhem */
+const DGL={},DGM={};let DGOK=false;
+async function loadDigitArt(){
+  try{const m=await (await fetch('assets/ui/dano/meta.json')).json();Object.assign(DGM,m);
+    await Promise.all(['crit','normal','cura'].flatMap(r=>[...'0123456789k'].map(c=>new Promise(res=>{const i=new Image();i.onload=()=>{DGL[r+c]=i;res()};i.onerror=res;i.src=`assets/ui/dano/${r}/${c}.png`}))));
+    DGOK=Object.keys(DGL).length>=33}catch(e){}
+}
+function fltPx(raw,cls,who){
+  const t=pxNum(raw);if(!t)return false;
+  const kind=cls==='crit'?'crit':cls==='heal'?'cura':'normal',m=DGM[kind];if(!m)return false;
+  const fx=$('#fx');if(fx.children.length>60)return true; // muito cheio: descarta (não cai no texto)
+  const H=kind==='crit'?46:kind==='cura'?26:30,sc=H/m.h,sw=$('#scene').clientWidth||420;
+  const d=document.createElement('div');d.className='fln';if(kind==='crit')d.style.zIndex=2;
+  d.innerHTML=[...t].map(c=>{c=c.toLowerCase();const g=DGL[kind+c];return g?`<img src="${g.src}" alt="" style="width:${(m.w[c]*sc).toFixed(1)}px;height:${H}px">`:''}).join('');
+  let left,top;const ox=fx.offsetLeft,oy=fx.offsetTop; // o #fx fica deslocado dentro da cena
+  if(who==='hero'){const h=$('#hero');left=sw*(.14+Math.random()*.1)+30-ox;top=h.offsetTop-oy+h.offsetHeight*.4}
+  else if(who&&typeof who==='object'&&who.el){left=sw-who.right-who.w/2-18-ox+(Math.floor(Math.random()*3)-1)*9+(Math.random()-.5)*6;top=who.el.offsetTop-oy+who.el.offsetHeight*.72}
+  else{left=sw*.7;top=110}
+  d.style.left=left.toFixed(1)+'px';d.style.top=top.toFixed(1)+'px';fx.appendChild(d);
+  const rm=typeof RM!=='undefined'&&RM,big=kind==='crit';
+  const R=big?[56,78]:[42,60],a=d.animate(rm?[{opacity:1},{opacity:0}]:[
+    {transform:`translate(-50%,-100%) scale(${big?1.45:1.25})`,opacity:1},
+    {transform:'translate(-50%,calc(-100% - 18px)) scale(1)',opacity:1,offset:.15},
+    {transform:`translate(calc(-50% + 8px),calc(-100% - ${R[0]}px)) scale(.85)`,opacity:1,offset:.65},
+    {transform:`translate(calc(-50% + 14px),calc(-100% - ${R[1]}px)) scale(.6)`,opacity:0}],
+    {duration:big?1100:900,easing:'ease-out',fill:'forwards'});
+  a.onfinish=()=>d.remove();setTimeout(()=>d.remove(),1300);
+  return true;
+}
+function flt(t,cls,who,raw){
+  if(BAL.ui.pixelNums&&DGOK&&raw!=null&&(cls==='crit'||cls==='dmg'||cls==='sk'||cls==='heal')&&fltPx(raw,cls,who))return;
   const fx=$('#fx');if(fx.children.length>18)return;
   const d=document.createElement('div');d.className='fl '+cls;d.textContent=t;
   const hero=who==='hero';
@@ -305,7 +337,8 @@ function uiFrame(){
   const sk0=`${S.stage}|${S.kills}|${S.lvl}`;
   if(sk0!==uiFrame.k){uiFrame.k=sk0;$('#stinfo').innerHTML=`${ZONES[zoneOf(S.stage)]} · Fase ${S.stage}${bossStage?' · Chefe!':''}<div class="nodes">${nodes}</div>`}
   if(heroArtChanged){heroArtChanged=false;refreshHeroArt();dirty=true}
-  if(needClass&&!classAsked&&!$('#modal').classList.contains('on')){classAsked=true;openClassModal()}
+  if(!S.gender&&!genderAsked&&!$('#modal').classList.contains('on')){genderAsked=true;openGenderModal()}
+  else if(needClass&&!classAsked&&!$('#modal').classList.contains('on')){classAsked=true;openClassModal()}
   else if(needPromo&&!promoAsked&&!$('#modal').classList.contains('on')){promoAsked=true;openPromoModal()}
   setFx($('#hfx'),heroFx);syncPets();
   $('#hero .bar i').style.width=Math.max(0,heroHp/st.hp*100)+'%';
@@ -368,7 +401,7 @@ async function boot(){
   const z0=zoneOf(S.stage);
   await Promise.all([loadUi(),loadArt([heroKey(),'enemy'+z0,'boss'+z0,'bg'+z0])]); // só o essencial bloqueia o início
   loadArt(Object.keys(SRC).filter(k=>!HAS[k])).then(()=>{refreshHeroArt();lastSig='';dirty=true}); // o resto carrega em segundo plano
-  refreshHeroArt();
+  refreshHeroArt();loadDigitArt();
   heroHp=stats().hp;if(!S.cls&&S.lvl>=BAL.classLevel)needClass=true;if(canPromote())needPromo=true;
   Cloud.init({getState:()=>S,apply:applyCloudSave,toast,modal,closeModal,onStatus:()=>{if(tab==='more'){lastSig='';dirty=true}paintCloudIcon()}});
   applyOffline();
@@ -391,6 +424,12 @@ function refreshHeroArt(){
   for(const im of [$('#hero img'),$('#avatar img')]){if(BAL.ui.pixelHero&&im.closest('#hero'))continue;if(im.getAttribute('src')!==u)im.src=u}
 }
 const effText=(eff,m)=>Object.keys(eff).map(k=>`${BLBL[k]} +${k==='defA'?fmt(eff[k]*m):Math.round(eff[k]*m*1000)/10+'%'}`).join(' · ');
+let genderAsked=false;
+function openGenderModal(){
+  const c=g=>`<button class="gp" onclick="setGender('${g}')"><img src="assets/characters/pixel/${pxHeroDir().replace(/_[mf]$/,'')}_${g}/e_parado.png" alt=""><span>${g==='f'?'Heroína':'Herói'}</span></button>`;
+  modal(`<h3>✨ Escolha seu herói</h3><p style="font-size:13px">É só o visual: não muda atributos. Dá para trocar depois no Perfil.</p><div class="gpick">${c('m')}${c('f')}</div>`);
+}
+function setGender(g){S.gender=g==='f'?'f':'m';heroArtChanged=true;dirty=true;closeModal();storage.save(S)}
 function openClassModal(){
   const b=CLASSES.map(c=>`<div class="card" style="text-align:left"><div class="ic">${c.ic}</div><div class="tx"><b>${c.n}</b><span>${c.d}<br>${effText(BAL.cls[c.k].tiers[0],1)}</span></div><button class="buy" onclick="if(chooseClass('${c.k}')){closeModal();refreshHeroArt();render()}">Escolher</button></div>`).join('');
   modal(`<h3>👑 Escolha sua classe!</h3><p style="font-size:13px">Nível ${BAL.classLevel} alcançado: o Aventureiro vira Espadachim, Arqueiro ou Mago. A escolha é permanente; os talentos podem ser redefinidos. No nível ${BAL.promo.lv} você será promovido(a).</p>${b}<button class="buy off" data-c="gray" onclick="closeModal()">Decidir depois</button>`);

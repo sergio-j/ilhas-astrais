@@ -171,7 +171,7 @@ function foeStrike(st,f){
   const blocked=chance(st.block);if(blocked)d*=1-C.blockReduce;
   return{miss:false,dmg:Math.max(C.minDmg,d),blocked};
 }
-function hitEnemy(f,d,cls){f.hp-=d;flt(fmt(d),cls,f);hurtAnim(f)}
+function hitEnemy(f,d,cls){f.hp-=d;flt(fmt(d),cls,f,d);hurtAnim(f)}
 /* só apresentação: o projétil (js/fx.js) leva o número de dano até o alvo; sem fx.js o efeito é imediato */
 const atImpact=(f,fn)=>{if(typeof shoot==='function')shoot(f,fn);else fn()};
 function hit(st,f){
@@ -180,8 +180,8 @@ function hit(st,f){
   $('#hero').classList.add('atk');setTimeout(()=>$('#hero').classList.remove('atk'),110);
   if(typeof petHop==='function')petHop();
   if(r.miss){atImpact(f,()=>{});return r} // o projétil passa direto; sem texto no cenário
-  f.hp-=r.dmg;atImpact(f,()=>{flt(fmt(r.dmg),r.crit?'crit':'dmg',f);hurtAnim(f)});
-  if(st.ls>0&&r.dmg>0){const h=Math.min(st.hp-heroHp,r.dmg*st.ls);if(h>0){heroHp+=h;flt('+'+fmt(h),'heal','hero')}}
+  f.hp-=r.dmg;atImpact(f,()=>{flt(fmt(r.dmg),r.crit?'crit':'dmg',f,r.dmg);hurtAnim(f)});
+  if(st.ls>0&&r.dmg>0){const h=Math.min(st.hp-heroHp,r.dmg*st.ls);if(h>0){heroHp+=h;flt('+'+fmt(h),'heal','hero',h)}}
   heroProc(st,f);
   return r;
 }
@@ -205,7 +205,7 @@ function castSkill(i,st){
       if(d.st&&chance(d.st.ch))applyStatus(f.fx,d.st.k,pw,{durM:st.durM,boss:f.boss});
     }
   }
-  if(d.heal){const h=st.hp*v(d.heal);heroHp=Math.min(st.hp,heroHp+h);flt('+'+fmt(h),'heal','hero')}
+  if(d.heal){const h=st.hp*v(d.heal);heroHp=Math.min(st.hp,heroHp+h);flt('+'+fmt(h),'heal','hero',h)}
   if(d.shield)applyStatus(heroFx,'shield',st.hp*v(d.shield)*(1+st.shieldM),{});
   if(d.buff){buff=d.buff.dur;buffAmt=v(d.buff)}
   blog(`${d.i} ${d.n}`,'skill');
@@ -316,6 +316,7 @@ function tick(dt){
   if(heroHp<=0)die(st);
 }
 function foeAttack(st,f){
+  f.aAt=performance.now(); // só apresentação: quadro de ataque do inimigo
   const r=foeStrike(st,f);
   if(r.miss)return;
   if(r.blocked){if(chance(st.stunBlk))applyStatus(f.fx,'stun',0,{boss:f.boss})}

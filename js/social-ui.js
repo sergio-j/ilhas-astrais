@@ -30,7 +30,7 @@ function showProfile(p,self){
   modal(`<h3>Perfil</h3><div class="pfh"><div class="pfav">${self?`<img src="${heroArtUrl()}" alt="" width="64" height="64">`:`<span>${pubIcon(p.cls)||'✨'}</span>`}</div><div class="pfn"><b id="pfNick"></b>${self?'<button class="buy gem pfed" data-pa="edit">✏️ Editar</button>':''}<div class="pfc">${classLine(p)}</div></div></div>
   <div class="stats"><div><b>${p.lvl}</b>Nível</div><div><b>${p.stage}</b>Fase alcançada</div><div><b>⚔ ${fmt(p.cp)}</b>Poder total</div></div>
   <div class="cmh">Equipamentos</div><div class="pfeq">${eq}</div><div class="cmb" id="pfDet"></div>
-  ${self?`<p class="mini">${Online.logged?'Seu perfil público é atualizado sozinho a cada minuto.':'Você não está logado: ninguém mais vê o seu perfil. Entre com Google (aba Mais) para entrar no ranking.'}</p>`:`<button class="buy ${blk?'gem':'off'}" data-c="${blk?'blue':'red'}" data-pa="block">${blk?'Desbloquear jogador':'Bloquear jogador'}</button>`}
+  ${self?`<button class="buy off" data-c="gray" onclick="openGenderModal()">🎭 Trocar herói/heroína</button><p class="mini">${Online.logged?'Seu perfil público é atualizado sozinho a cada minuto.':'Você não está logado: ninguém mais vê o seu perfil. Entre com Google (aba Mais) para entrar no ranking.'}</p>`:`<button class="buy ${blk?'gem':'off'}" data-c="${blk?'blue':'red'}" data-pa="block">${blk?'Desbloquear jogador':'Bloquear jogador'}</button>`}
   <button class="buy off cmk" data-c="gray" onclick="closeModal()">Fechar</button>`);
   $('#mbox').dataset.k='pf';
   $('#pfNick').textContent=p.nick;
