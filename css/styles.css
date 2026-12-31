@@ -700,3 +700,8 @@ html,body{background:#2b1a0d;font-family:var(--f)}
 /* botão de velocidade 1x/2x (canto da cena) */
 #spd{position:absolute;left:8px;top:8px;z-index:8;min-width:38px;height:26px;padding:0 8px;border-radius:13px;border:2px solid #7a5a2a;background:linear-gradient(#fff3c9,#e8c878);color:#5a3a12;font:800 13px/1 system-ui;cursor:pointer;box-shadow:0 2px 0 rgba(0,0,0,.35)}
 #spd.on{background:linear-gradient(#9dffb0,#38c765);color:#0b3a1a;border-color:#1f7a3c}
+
+/* botão de desafiar a fase (aparece depois de morrer, enquanto o jogo treina a fase anterior) */
+#chal{position:absolute;left:50%;top:58px;transform:translateX(-50%);z-index:8;padding:6px 14px;border-radius:16px;border:2px solid #7a1f1f;background:linear-gradient(#ffb0a0,#e0483a);color:#fff;font:800 14px/1 system-ui;text-shadow:0 1px 0 #0006;cursor:pointer;box-shadow:0 2px 0 rgba(0,0,0,.4);animation:chalPulse 1.2s ease-in-out infinite}
+#chal[hidden]{display:none}
+@keyframes chalPulse{50%{transform:translateX(-50%) scale(1.07)}}

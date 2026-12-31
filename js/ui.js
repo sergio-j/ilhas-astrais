@@ -334,8 +334,9 @@ function uiFrame(){
   $('#hxp').style.width=(S.lvl>=BAL.xp.maxLv?100:S.xp/xpNeed(S.lvl)*100)+'%';
   const bossStage=isBossStage(),KP=BAL.stage.killsPerStage;
   let nodes='';for(let i=0;i<KP;i++){nodes+=(i===KP-1&&bossStage)?`<span class="b">💀</span>`:`<span class="${i<S.kills?'f':''}"></span>`}
-  const sk0=`${S.stage}|${S.kills}|${S.lvl}`;
-  if(sk0!==uiFrame.k){uiFrame.k=sk0;$('#stinfo').innerHTML=`${ZONES[zoneOf(S.stage)]} · Fase ${S.stage}${bossStage?' · Chefe!':''}<div class="nodes">${nodes}</div>`}
+  const sk0=`${S.stage}|${S.kills}|${S.lvl}|${S.farm}|${S.chal}`;
+  if(sk0!==uiFrame.k){uiFrame.k=sk0;const cb=$('#chal');cb.hidden=!S.farm;if(S.farm)cb.textContent=`⚔ Desafiar fase ${S.chal||S.stage+1}`;
+    $('#stinfo').innerHTML=`${ZONES[zoneOf(S.stage)]} · Fase ${S.stage}${S.farm?' · Treinando':bossStage?' · Chefe!':''}<div class="nodes">${nodes}</div>`}
   if(heroArtChanged){heroArtChanged=false;refreshHeroArt();dirty=true}
   if(!S.gender&&!genderAsked&&!$('#modal').classList.contains('on')){genderAsked=true;openGenderModal()}
   else if(needClass&&!classAsked&&!$('#modal').classList.contains('on')){classAsked=true;openClassModal()}
@@ -405,7 +406,7 @@ async function boot(){
   const z0=zoneOf(S.stage);
   await Promise.all([loadUi(),loadArt([heroKey(),'enemy'+z0,'boss'+z0,'bg'+z0])]); // só o essencial bloqueia o início
   loadArt(Object.keys(SRC).filter(k=>!HAS[k])).then(()=>{refreshHeroArt();lastSig='';dirty=true}); // o resto carrega em segundo plano
-  refreshHeroArt();loadDigitArt();paintSpd();$('#spd').onclick=e=>{e.stopPropagation();toggleSpd()};
+  refreshHeroArt();loadDigitArt();paintSpd();$('#spd').onclick=e=>{e.stopPropagation();toggleSpd()};$('#chal').onclick=e=>{e.stopPropagation();if(challengeStage())toast('Desafio iniciado!')};
   heroHp=stats().hp;if(!S.cls&&S.lvl>=BAL.classLevel)needClass=true;if(canPromote())needPromo=true;
   Cloud.init({getState:()=>S,apply:applyCloudSave,toast,modal,closeModal,onStatus:()=>{if(tab==='more'){lastSig='';dirty=true}paintCloudIcon()}});
   applyOffline();

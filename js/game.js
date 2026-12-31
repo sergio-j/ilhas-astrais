@@ -339,15 +339,26 @@ function kill(e){
   }
   gainXp(xp);
   S.qk++;S.kills++;
-  if(S.kills>=BAL.stage.killsPerStage){const done=S.stage;S.kills=0;S.stage++;S.best=Math.max(S.best,S.stage);const c=e.boss?D.fragsPerBoss:D.fragsPerStage;S.frags+=c;blog(`🏁 Fase ${done} concluída! +${c} ${ICON.frag} fragmento${c>1?'s':''} de Núcleo`,'stage')}
+  if(S.kills>=BAL.stage.killsPerStage&&S.farm)S.kills=0; // treinando (morreu na fase seguinte): repete esta fase sem avançar até o jogador desafiar
+  else if(S.kills>=BAL.stage.killsPerStage){const done=S.stage;S.kills=0;S.stage++;S.best=Math.max(S.best,S.stage);heroHp=stats().hp; // passou de fase: HP restaurado
+   const c=e.boss?D.fragsPerBoss:D.fragsPerStage;S.frags+=c;blog(`🏁 Fase ${done} concluída! +${c} ${ICON.frag} fragmento${c>1?'s':''} de Núcleo`,'stage')}
   dirty=true;
   const el=e.el;if(el){el.classList.add('dead');setTimeout(()=>el.remove(),350)}
 }
 function clearFoes(){for(const f of foes)if(f.el)f.el.remove();foes=[]}
 function die(st){
-  clearFoes();spawnT=BAL.combat.deathDelay;heroHp=st.hp;heroFx={};S.kills=0;if(S.stage>1)S.stage--;
+  clearFoes();spawnT=BAL.combat.deathDelay;heroHp=st.hp;heroFx={};S.kills=0;
+  if(!S.farm){S.chal=S.stage;S.farm=1;if(S.stage>1)S.stage--} // morreu desafiando: volta uma fase e treina nela até o jogador desafiar de novo
   blog(`💀 Derrotado! Treinando na fase ${S.stage}...`,'death');
   dirty=true;
+}
+/* botão "Desafiar": volta a avançar de fase, tentando de novo a fase em que morreu (HP cheio) */
+function challengeStage(){
+  if(!S.farm)return false;
+  S.farm=0;S.stage=Math.max(1,S.chal||S.stage+1);S.chal=0;S.kills=0;
+  clearFoes();heroHp=stats().hp;heroFx={};spawnT=0;dirty=true;
+  blog(`⚔ Desafio: fase ${S.stage}!`,'stage');
+  return true;
 }
 /* ---------- Núcleo Astral, inventário e fusão ---------- */
 /* tipos sorteáveis de um espaço. Sem classe: arma só a inicial. Com classe: o espaço 'weapon' só sorteia a arma da classe

@@ -18,12 +18,14 @@ test('simulação de 4000 ticks (seed 42) tem resultado fixo', () => {
   assert.equal(run(42, 4000), EXPECTED);
 });
 
-const EXPECTED = '{"gold":139,"total":34,"stage":1,"kills":1,"lvl":4,"xp":18,"hp":64,"crystals":2}';
+// v3.2: ao passar de fase o HP é restaurado => o herói sobrevive mais (antes: 34 abates)
+const EXPECTED = '{"gold":159,"total":39,"stage":1,"kills":2,"lvl":4,"xp":33,"hp":68,"crystals":3}';
 
 /* ---------- bot de progressão: joga sozinho do Nv 1 ao 99 (calibra BAL.xp; veja as metas no comentário de BAL.xp) ---------- */
 const BOT = `
 var __bot={cls:'hunter',prom:0};
 function botAct(){
+  if(S.farm)challengeStage(); // morreu: o bot desafia de novo na hora
   if(!S.cls&&S.lvl>=BAL.classLevel)chooseClass(__bot.cls);
   if(canPromote()&&promote())__bot.prom=1;
   if(S.cls){const ks=talentList().map(t=>t.k);for(let i=0;i<8;i++)buyTalent(ks[i%ks.length])}
