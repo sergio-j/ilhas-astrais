@@ -198,7 +198,7 @@ function heroProc(st,f){
 /* Habilidade id: efeitos genéricos da tabela BAL.skills (dano em área, status, cura, escudo, buff). */
 function castSkill(i,st){
   const d=BAL.skills[i],lv=Math.max(1,S.sk[i]),v=o=>o.base+o.perLv*lv;
-  cds[i]=d.cd;castFlash[i]=BAL.ui.castFlash;
+  cds[i]=d.cd;castFlash[i]=BAL.ui.castFlash;mqBump('skill');
   if(typeof skillFx==='function')skillFx(d,d.dmg?foes.filter(f=>f.hp>0):[]); // só apresentação
   if(d.dmg){
     const pw=d.st?(st.atk+st.mag)*(1+st.dotM)*(BAL.status[d.st.k].dps||0):0;
@@ -343,7 +343,7 @@ function kill(e){
     if(chance(D.crystalChance+(B.crystalCh||0))){S.crystals++;blog(`${ICON.crystal} Drop: cristal`,'drop')}
   }
   gainXp(xp);
-  S.qk++;S.kills++;
+  S.qk++;S.kills++;if(e.boss)mqBump('boss');
   if(S.kills>=BAL.stage.killsPerStage&&S.farm)S.kills=0; // treinando (morreu na fase seguinte): repete esta fase sem avançar até o jogador desafiar
   else if(S.kills>=BAL.stage.killsPerStage){const done=S.stage;S.kills=0;S.stage++;S.best=Math.max(S.best,S.stage);heroHp=stats().hp; // passou de fase: HP restaurado
    const c=e.boss?D.fragsPerBoss+Math.floor(done/D.fragsBossDiv):D.fragsPerStage;S.frags+=c;blog(`🏁 Fase ${done} concluída! +${c} ${ICON.frag} fragmento${c>1?'s':''} de Núcleo`,'stage')}
@@ -492,7 +492,7 @@ function recycleYield(it){const f=recycleVal(it);return f?{frags:f,gold:0}:{frag
 function recycleItems(idx,allowSock){ // allowSock: só a reciclagem de UM item, já confirmada; em massa, item com slot nunca sai
   const set=new Set(idx),out={n:0,frags:0,gold:0},keep=[];
   S.inv.forEach((it,i)=>{
-    if(set.has(i)&&!it.lk&&(allowSock||!hasSock(it))&&S.items[it.s]!==it){sockRemember(it);const y=recycleYield(it);out.n++;out.frags+=y.frags;out.gold+=y.gold}
+    if(set.has(i)&&!it.lk&&(allowSock||!hasSock(it))&&S.items[it.s]!==it){sockRemember(it);mqBump('recycle');const y=recycleYield(it);out.n++;out.frags+=y.frags;out.gold+=y.gold}
     else keep.push(it);
   });
   S.inv=keep;S.frags+=out.frags;S.gold+=out.gold;
@@ -604,6 +604,22 @@ function questDef(n){
   if(t===1){const g=Q.stage.base+l*Q.stage.add;return{t:`Chegar à fase ${g}`,g,p:()=>S.best,gem}}
   const g=Math.min(Q.pulls.cap,Q.pulls.mul*(l+1));return{t:`Usar o Núcleo Astral ${g} vezes`,g,p:()=>S.ql,gem};
 }
+/* missões extras: contar progresso, meta/recompensa por nível e coletar */
+const mqDef=q=>{const n=S.mq[q.k].n;return{k:q.k,t:q.t,ic:q.ic,g:Math.min(q.cap,q.base+n*q.add),gem:q.gem+n*q.gemAdd,n}};
+function mqBump(k,by){const r=S.mq&&S.mq[k];if(r){r.p+=by||1;dirty=true}}
+function claimMq(k){
+  const q=BAL.questExtra.find(x=>x.k===k),r=S.mq[k];if(!q)return;const d=mqDef(q);if(r.p<d.g)return;
+  S.crystals+=d.gem;logTx('quest','crystals',d.gem,q.t);toast(`🎁 ${q.t}! +${d.gem} ${ICON.crystal}`);
+  r.n++;r.p=0;dirty=true;
+}
+/* todas as missões numa lista só: a principal (cadeia) + as extras */
+function questList(){
+  const m=questDef(S.qn),L=[{id:'main',t:m.t,ic:'📜',g:m.g,p:Math.min(m.g,m.p()),gem:m.gem}];
+  for(const q of BAL.questExtra){const d=mqDef(q);L.push({id:q.k,t:d.t,ic:d.ic,g:d.g,p:Math.min(d.g,S.mq[q.k].p),gem:d.gem})}
+  for(const x of L)x.ok=x.p>=x.g;
+  return L;
+}
+const claimAny=id=>id==='main'?claimQuest():claimMq(id);
 function claimQuest(){
   const q=questDef(S.qn);if(q.p()<q.g)return;
   S.crystals+=q.gem;logTx('quest','crystals',q.gem);toast(`🎁 Missão completa! +${q.gem} ${ICON.crystal}`);
@@ -611,7 +627,7 @@ function claimQuest(){
 }
 
 /* ============ compras ============ */
-function buyEnh(k){if(!S.items[k])return;const c=enhCost(k);if(S.gold<c)return;S.gold-=c;S.enh[k]=(S.enh[k]||0)+1;dirty=true}
+function buyEnh(k){if(!S.items[k])return;const c=enhCost(k);if(S.gold<c)return;mqBump('enh');S.gold-=c;S.enh[k]=(S.enh[k]||0)+1;dirty=true}
 function buyPet(i){const c=S.pets[i]?petLvlCost(i):PETS[i].cost;if(S.crystals<c)return;S.crystals-=c;logTx('pet','crystals',-c,PETS[i].n);S.pets[i]++;dirty=true}
 
 /* ============ histórico de transações e loja ============ */

@@ -20,7 +20,7 @@ function notifs(){
     gear:betterInInv(),
     summon:S.frags>=BAL.core.pull1||skillAnyAffordable(),
     skills:skillAnyAffordable()||(S.eq.some((x,j)=>x==null&&j<skillSlotsOpen())&&S.sk.some((l,i)=>l>0&&skillUsable(i)&&skillEquipped(i)<0)),
-    more:q.p()>=q.g||(S.lair<0&&lairKeys()>=BAL.lair.keys.cap)||S.stones>0&&sockFree()
+    more:q.p()>=q.g||questList().some(x=>x.ok)||(S.lair<0&&lairKeys()>=BAL.lair.keys.cap)||S.stones>0&&sockFree()
   };
 }
 function paintDots(){const n=notifs();document.querySelectorAll('[data-dot]').forEach(d=>d.classList.toggle('on',!!n[d.dataset.dot]))}
@@ -106,7 +106,7 @@ function panelSig(){
     case 'pets':return JSON.stringify([fmt(S.crystals),S.pets,fmt(st.atk)]);
     case 'skills':return JSON.stringify([S.sk,S.cp,S.eq,S.frags,S.crystals,S.tk,S.spity,skCur,skillSlotsOpen()]);
     case 'class':return JSON.stringify([S.lvl,S.cls,S.tier,S.tal,S.rs,fmt(S.crystals),fmt(S.gold),Math.floor(S.xp)]);
-    default:{const q=questDef(S.qn);return [S.best,fmt(S.total),fmt(offlineGain(3600).g),q.g,Math.min(q.g,q.p())].join('|')}
+    default:{const q=questDef(S.qn);return [S.best,fmt(S.total),fmt(offlineGain(3600).g),q.g,Math.min(q.g,q.p()),questList().map(x=>x.p+'/'+x.g).join(',')].join('|')}
   }
 }
 let lastSig='',pressAt=0;
@@ -146,7 +146,7 @@ function render(){
   if(tab==='more'){
     const mm=offlineGain(3600);
     const q=questDef(S.qn),qp=Math.min(q.g,q.p()),ok=qp>=q.g;
-    h+=`<h3>Missão</h3><div class="card"><div class="ic">📜</div><div class="tx"><b>${q.t}</b><span>${fmt(qp)}/${fmt(q.g)}</span><div class="xpb"><i style="width:${qp/q.g*100}%"></i></div></div><button class="buy gem ${ok?'':'off'}" data-act="claimq">${ok?'Coletar':''} ${ci('crystal')}${q.gem}</button></div>`;
+    h+=`<h3>Missões</h3>`+questList().map(x=>`<div class="card"><div class="ic">${x.ic}</div><div class="tx"><b>${x.t}</b><span>${fmt(x.p)}/${fmt(x.g)}</span><div class="xpb"><i style="width:${x.p/x.g*100}%"></i></div></div><button class="buy gem ${x.ok?'':'off'}" data-act="claimq" data-arg="${x.id}">${x.ok?'Coletar':''} ${ci('crystal')}${x.gem}</button></div>`).join('');
     h+=cloudCard();
     h+=`<div class="card"><div class="ic">${aIcon('covil','🗼')}</div><div class="tx"><b>Covil</b><span>Cartas de monstros, pedras de slot e chaves. Roda até com o jogo fechado.</span></div><button class="buy gem" data-go="lair">Abrir</button></div>`;
     h+=`<div class="card"><div class="ic">🛒</div><div class="tx"><b>Loja</b><span>Cristais, pacotes e utilidades. Ainda em breve.</span></div><button class="buy gem" data-go="shop">Abrir</button></div>`;
@@ -169,7 +169,7 @@ $('#panel').onclick=e=>{
   else if(a==='slot')slotInfo(g);else if(a==='inv')invInfo(+g);else if(a==='fuse')fuseAll();else if(a==='best')equipBest();else if(a==='sellc')sellCommon();else if(a==='recall')recycleModal(BAL.recycleAll.defaultMaxRar);
   else if(a==='bf'){bagFilter=g;dirty=true}else if(a==='bs'){bagSort=g;dirty=true}
   else if(a==='cls'){if(chooseClass(g)){refreshHeroArt();render()}}else if(a==='promo'){if(promote()){refreshHeroArt();render()}}else if(a==='tal')buyTalent(g);else if(a==='respec')respec();
-  else if(a==='enh')buyEnh(g);else if(a==='pet')buyPet(+g);else if(a==='claimq')claimQuest();
+  else if(a==='enh')buyEnh(g);else if(a==='pet')buyPet(+g);else if(a==='claimq')claimAny(g||'main');
   else if(a==='scur'){skCur=g;dirty=true}else if(a==='sum')doSummon(+g);else if(a==='sprob')skillProbModal();
   else if(a==='sslot')skillSlotModal(+g);else if(a==='skill')skillModal(+g);
   else if(a==='buy')shopBuy(g);else if(a==='nopay')toast(BAL.shop.payNote+'.');
@@ -527,12 +527,13 @@ function historyHtml(){
 /* faixa fina da missão no idle: toque para ver (ou coletar, se pronta) */
 let qbarSig='';
 function questBar(){
-  const q=questDef(S.qn),p=Math.min(q.g,q.p()),ok=p>=q.g,sig=`${S.qn}|${Math.floor(p)}|${ok}`;
+  const L=questList(),rd=L.filter(x=>x.ok),q=rd[0]||L.reduce((a,b)=>b.p/b.g>a.p/a.g?b:a),p=q.p,ok=q.ok,more=rd.length-1;
+  const sig=`${q.id}|${Math.floor(p)}|${q.g}|${rd.length}`;
   if(sig===qbarSig)return;qbarSig=sig;
   const el=$('#qbar');el.classList.toggle('ok',ok);
-  el.innerHTML=`<span class="qt">📜 ${q.t}</span><span class="qp"><i style="width:${p/q.g*100}%"></i></span><b>${ok?'Coletar '+ci('crystal')+q.gem:fmt(p)+'/'+fmt(q.g)}</b>`;
+  el.innerHTML=`<span class="qt">${q.ic} ${q.t}</span><span class="qp"><i style="width:${p/q.g*100}%"></i></span><b>${ok?'Coletar '+ci('crystal')+q.gem+(more>0?' +'+more:''):fmt(p)+'/'+fmt(q.g)}</b>`;
 }
-$('#qbar').onclick=()=>{const q=questDef(S.qn);if(q.p()>=q.g){claimQuest();qbarSig='';flushPanel()}else go('more')};
+$('#qbar').onclick=()=>{const r=questList().find(x=>x.ok);if(r){claimAny(r.id);qbarSig='';flushPanel()}else go('more')};
 $('#hero').onclick=()=>go('gear');
 
 boot();

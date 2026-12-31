@@ -143,6 +143,14 @@ const BAL={
     proj:{minMs:200,maxMs:300,msPerPx:.35,baseMs:170,stagger:70,max:14,volley:[1,2,3,4,5,6]}, // projéteis do herói: duração (ms) = base+dist*msPerPx limitada a min..max; stagger = atraso entre disparos no mesmo quadro; volley = flechas visuais do Arqueiro por evolução (etapa 1: 0..2; etapa 2: 3..5)
     slashMs:170},                  // golpe curto do Guardião
   chat:{max:80,heightPx:84,heightSmallPx:52}, // linhas máx. do log de batalha; altura da área de rolagem (px)
+  // missões extras: cada uma é independente, tem a própria meta crescente (base + nível*add, até cap) e paga cristais (gem + nível*gemAdd)
+  questExtra:[
+    {k:'skill',  t:'Usar habilidades',            ic:'✨',base:20, add:15,cap:600, gem:8, gemAdd:4},
+    {k:'boss',   t:'Derrotar chefes',             ic:'👑',base:2,  add:1, cap:60,  gem:12,gemAdd:6},
+    {k:'lair',   t:'Limpar ondas do Covil',       ic:'🗼',base:3,  add:2, cap:90,  gem:15,gemAdd:6},
+    {k:'enh',    t:'Aprimorar equipamentos',      ic:'🔨',base:3,  add:3, cap:90,  gem:6, gemAdd:3},
+    {k:'recycle',t:'Reciclar equipamentos',       ic:'♻️',base:10, add:8, cap:300, gem:6, gemAdd:3},
+  ],
   quest:{rewardBase:10,rewardPerLv:8,kills:{base:5,add:4,cap:120},stage:{base:3,add:6},pulls:{mul:3,cap:60}}, // metas lineares com teto: a meta de abates antiga dobrava a cada ciclo e passava de 1h de jogo
   offline:{mult:.5,capHours:8,minSec:60},
   recycleAll:{defaultMaxRar:1},    // 'Reciclar tudo': raridade máxima pré-selecionada (índice RAR; 1 = Incomum). Raridade >= item.confirmSellRar exige 2ª confirmação

@@ -97,6 +97,7 @@ function lairRoll(i){
 }
 /* chamada quando o último monstro da onda morre */
 function lairClear(){
+  mqBump('lair');
   const i=S.lair;if(i<0)return;
   S.lloss=0;S.lc=(S.lc||0)+1;
   const o=lairRoll(i);
@@ -117,7 +118,7 @@ function lairOffline(sec){
   const clearSec=Math.max(L.offClearSec,ttk*n+C.spawnDelay+2);
   const waves=Math.min(Math.floor(sec/clearSec),lairKeys());
   if(waves<1)return head+'<p>Sem chaves para lutar.</p>';
-  lairSpend(waves);
+  lairSpend(waves);mqBump('lair',waves);
   const tot={fr:0,card:false,stone:0};
   for(let w=0;w<waves;w++){const o=lairRoll(i);tot.fr+=o.fr;tot.card=tot.card||o.card;if(o.stone)tot.stone++}
   S.lc=(S.lc||0)+waves;dirty=true;
