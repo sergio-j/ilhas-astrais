@@ -32,7 +32,7 @@ function uiEnemy(){
     e.w=Math.min(e.w,Math.round(sc.clientHeight*.64)||e.w); // chefe não estoura a cena baixa
     f.style.width=e.w+'px';f.style.right=e.right+'px';
     f.style.setProperty('--ex',(sc.clientWidth||400)+'px');
-    e.arrAt=performance.now()+(RM?0:ENTER_MS+e.t*300);f.style.animationDelay=(RM?0:e.t*300)+'ms';f.style.animationDuration=(RM?0:ENTER_MS)+'ms'; // entra andando pela direita
+    e.arrAt=performance.now()+(RM?0:(ENTER_MS+e.t*300)/GSPD);f.style.animationDelay=(RM?0:e.t*300/GSPD)+'ms';f.style.animationDuration=(RM?0:ENTER_MS/GSPD)+'ms'; // entra andando pela direita
     f.innerHTML='<div class="sh"></div><img alt="Inimigo" width="84" height="84" decoding="async"><div class="fxi"></div><div class="bar"><i></i></div>';
     const mon=BAL.ui.pixelFoes?(PX_MON[e.z]||[])[e.boss?2:(k%2)]:null;
     if(mon){e.px=mon;f.classList.add('px');if(PX_FLY.includes(mon))f.classList.add('fly');f.style.setProperty('--pw',(e.boss?190:150)+'px');pxFoePreload(mon);f.querySelector('img').src=pxFoeUrl(mon,'parado')}
@@ -377,9 +377,13 @@ $('#skills').addEventListener('click',e=>{
 });
 /* ============ loop ============ */
 let lastT=0,accUI=0,accSave=0;
+/* velocidade do jogo (1x ou 2x) para testar mais rápido: acelera combate, recargas e cena; não mexe no offline nem no save */
+let GSPD=storage.flag('ilhas-astrais-spd')==='2'?2:1;
+function paintSpd(){const b=$('#spd');if(!b)return;b.textContent=GSPD+'x';b.classList.toggle('on',GSPD===2);b.setAttribute('aria-pressed',GSPD===2)}
+function toggleSpd(){GSPD=GSPD===2?1:2;storage.setFlag('ilhas-astrais-spd',GSPD);paintSpd();toast(GSPD===2?'Velocidade 2x':'Velocidade normal')}
 function frame(t){
   const dt=Math.min(BAL.combat.maxDt,(t-lastT)/1000||0);lastT=t;
-  tick(dt);uiFrame();sceneFx(dt);
+  for(let i=0;i<GSPD;i++)tick(dt);uiFrame();sceneFx(dt*GSPD);
   if(toastT>0){toastT-=dt;if(toastT<=0)$('#toast').classList.remove('on')}
   accUI+=dt;if(accUI>.25){accUI=0;if(dirty&&!isPressing())flushPanel();refreshAfford();paintDots()}
   accSave+=dt;if(accSave>5){accSave=0;save();Cloud.touch()}
@@ -401,7 +405,7 @@ async function boot(){
   const z0=zoneOf(S.stage);
   await Promise.all([loadUi(),loadArt([heroKey(),'enemy'+z0,'boss'+z0,'bg'+z0])]); // só o essencial bloqueia o início
   loadArt(Object.keys(SRC).filter(k=>!HAS[k])).then(()=>{refreshHeroArt();lastSig='';dirty=true}); // o resto carrega em segundo plano
-  refreshHeroArt();loadDigitArt();
+  refreshHeroArt();loadDigitArt();paintSpd();$('#spd').onclick=e=>{e.stopPropagation();toggleSpd()};
   heroHp=stats().hp;if(!S.cls&&S.lvl>=BAL.classLevel)needClass=true;if(canPromote())needPromo=true;
   Cloud.init({getState:()=>S,apply:applyCloudSave,toast,modal,closeModal,onStatus:()=>{if(tab==='more'){lastSig='';dirty=true}paintCloudIcon()}});
   applyOffline();

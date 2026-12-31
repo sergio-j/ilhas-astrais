@@ -20,6 +20,7 @@ const localStore={
   save(state){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state))}catch(e){}},
   clock(){return Date.now()},
   clear(){try{localStorage.removeItem(STORAGE_KEY);for(const k of STORAGE_OLD_KEYS)localStorage.removeItem(k)}catch(e){}},
-  flag(n){try{return localStorage.getItem(n)}catch(e){return null}}
+  flag(n){try{return localStorage.getItem(n)}catch(e){return null}},
+  setFlag(n,v){try{localStorage.setItem(n,String(v))}catch(e){}} // preferência local pequena (ex.: velocidade 2x); não vai para o save nem para a nuvem
 };
 let storage=localStore;
