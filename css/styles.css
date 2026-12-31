@@ -652,10 +652,14 @@ html,body{background:#2b1a0d;font-family:var(--f)}
 .mile b{min-width:44px}
 @media (prefers-reduced-motion:reduce){.card.promo{animation:none}}
 
-/* ===== v2.3: cena maior e skills soltas (só as bolinhas, sem moldura de madeira) ===== */
-#scene{height:var(--sceneH,clamp(250px,36vh,340px))}
-#skills{background:none!important;border:0!important;border-image:none!important;box-shadow:none!important;margin:4px 6px 2px;padding:0 6px}
+/* ===== v2.3: cena maior; skills = só as bolinhas, DENTRO da cena, na base ===== */
+#scene{height:var(--sceneH,clamp(270px,38vh,360px))}
+#scene #skills{position:absolute;left:0;right:0;bottom:3px;z-index:6;display:flex;justify-content:center;gap:7px;margin:0;padding:0 6px;background:none!important;border:0!important;border-image:none!important;box-shadow:none!important;pointer-events:none}
+#scene #skills .sk{pointer-events:auto;filter:drop-shadow(0 2px 3px #000a)}
+#scene .unit{bottom:calc(20% + 36px)}
 @media (max-height:700px){
-  #scene{height:var(--sceneH,clamp(210px,33vh,250px))}
-  #skills{border:0!important;margin:2px 6px 0}
+  #scene{height:var(--sceneH,clamp(225px,36vh,270px))}
+  #scene #skills{gap:5px}
+  #scene #skills .sk{width:40px;height:40px}
+  #scene .unit{bottom:calc(20% + 28px)}
 }
