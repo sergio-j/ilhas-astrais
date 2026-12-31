@@ -433,7 +433,7 @@ function classTabHtml(){
   return h;
 }
 /* ============ boneco do inventário: 11 espaços (4 + 4 nas laterais, 3 embaixo do herói) ============ */
-const DOLL={l:['weapon','helm','armor','gloves'],r:['off','cape','amulet','belt'],b:['boots','pants','ring']};
+const DOLL={l:['weapon','helm','armor','gloves'],r:['off','cape','pants','boots'],b:['belt','amulet','ring']}; // layout do boneco: colunas (esq./dir.) e linha de baixo, na ordem de exibição
 
 /* ============ loja e histórico (sem pagamento real) ============ */
 const brl=v=>'R$ '+v.toFixed(2).replace('.',',');
