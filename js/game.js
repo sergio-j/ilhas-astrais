@@ -225,6 +225,7 @@ function manualCast(id){
 }
 function canCast(i,st){
   const d=BAL.skills[i];
+  if(!firstFoe())return false; // sem inimigo vivo na tela nenhuma habilidade dispara (nem buff, escudo ou cura): evita gastar a recarga à toa
   if(d.castBelow&&heroHp>st.hp*d.castBelow)return false;
   if(!d.heal&&!d.dmg&&d.shield&&hasFx(heroFx,'shield'))return false;
   if(d.buff&&buff>0)return false;

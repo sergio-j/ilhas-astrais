@@ -54,15 +54,15 @@ function pixelHeroTick(now){
   if(!BAL.ui.pixelHero){if(h.classList.contains('px')){h.classList.remove('px');refreshHeroArt()}return}
   if(!h.classList.contains('px'))h.classList.add('px');
   const dir='assets/characters/pixel/'+pxHeroDir()+'/e_';
-  if(dir!==pxDir){pxDir=dir;for(const n of PXF){PXI[n]=new Image();PXI[n].src=dir+n+'.png'}} // troca de classe/gênero: pré-carrega os 5 quadros
+  if(dir!==pxDir){pxDir=dir;for(const n of PXF){PXI[n]=new Image();PXI[n].src=dir+n+'.png'+AV}} // troca de classe/gênero: pré-carrega os 5 quadros
   const da=now-heroAtkAt;let f='parado';
   if(!SCN.mv&&da<110)f='atk_prep';else if(!SCN.mv&&da<280)f='atk_golpe';
   else if(SCN.walk||SCN.mv)f=['andar_a','parado','andar_b','parado'][Math.floor(now/95)%4];
-  const im=h.querySelector('img'),u=pxDir+f+'.png';if(im.getAttribute('src')!==u)im.src=u;
+  const im=h.querySelector('img'),u=pxDir+f+'.png'+AV;if(im.getAttribute('src')!==u)im.src=u;
 }
 /* inimigos em pixel art (viram para a esquerda): andando na entrada, parado, atacando, levando dano */
 const PXM_PRE=new Set(),PXM_F=['parado','andar_a','andar_b','atk','dano'];
-function pxFoeUrl(m,f){return `assets/enemies/pixel/${m}/e_${f}.png`}
+function pxFoeUrl(m,f){return `assets/enemies/pixel/${m}/e_${f}.png${AV}`}
 function pxFoePreload(m){if(PXM_PRE.has(m))return;PXM_PRE.add(m);for(const f of PXM_F)new Image().src=pxFoeUrl(m,f)}
 function pixelFoeTick(now){
   for(const e of foes){

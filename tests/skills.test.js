@@ -261,3 +261,14 @@ test('disparo manual: só com AUTO desligado, só se pronta, com alvo e sem desp
   g.ev('cds.fill(0)');
   assert.equal(g.ev(`manualCast(${buffId})`), false, 'buff ativo: não desperdiça');
 });
+
+test('AUTO: nenhuma habilidade dispara sem inimigo vivo na tela (nem buff, escudo ou cura)', () => {
+  const g = loadGame();
+  g.ev("S=fresh();S.lvl=60;S.cls='arcane';S.tier=1;clearFoes();heroHp=1");
+  for (let id = 0; id < g.ev('BAL.skills.length'); id++) {
+    g.ev(`S.sk[${id}]=1`);
+    assert.equal(g.ev(`canCast(${id},stats())`), false, 'skill ' + id + ' disparou sem inimigo');
+  }
+  g.ev('spawn()'); // com inimigo, as de dano voltam a poder disparar
+  assert.ok(g.ev('BAL.skills.some((d,i)=>d.dmg&&canCast(i,stats()))'));
+});

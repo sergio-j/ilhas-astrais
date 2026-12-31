@@ -47,8 +47,8 @@ function hurtAnim(e){const f=e.el;if(!f)return;e.hAt=performance.now();f.classLi
 /* números de dano em pixel art (dígitos desenhados por nós em assets/ui/dano): sobem rápido, desaceleram, fogem para trás e encolhem */
 const DGL={},DGM={};let DGOK=false;
 async function loadDigitArt(){
-  try{const m=await (await fetch('assets/ui/dano/meta.json')).json();Object.assign(DGM,m);
-    await Promise.all(['crit','normal','cura'].flatMap(r=>[...'0123456789k'].map(c=>new Promise(res=>{const i=new Image();i.onload=()=>{DGL[r+c]=i;res()};i.onerror=res;i.src=`assets/ui/dano/${r}/${c}.png`}))));
+  try{const m=await (await fetch('assets/ui/dano/meta.json'+AV)).json();Object.assign(DGM,m);
+    await Promise.all(['crit','normal','cura'].flatMap(r=>[...'0123456789k'].map(c=>new Promise(res=>{const i=new Image();i.onload=()=>{DGL[r+c]=i;res()};i.onerror=res;i.src=`assets/ui/dano/${r}/${c}.png${AV}`}))));
     DGOK=Object.keys(DGL).length>=33}catch(e){}
 }
 function fltPx(raw,cls,who){
@@ -431,7 +431,7 @@ function refreshHeroArt(){
 const effText=(eff,m)=>Object.keys(eff).map(k=>`${BLBL[k]} +${k==='defA'?fmt(eff[k]*m):Math.round(eff[k]*m*1000)/10+'%'}`).join(' · ');
 let genderAsked=false;
 function openGenderModal(){
-  const c=g=>`<button class="gp" onclick="setGender('${g}')"><img src="assets/characters/pixel/${pxHeroDir().replace(/_[mf]$/,'')}_${g}/e_parado.png" alt=""><span>${g==='f'?'Heroína':'Herói'}</span></button>`;
+  const c=g=>`<button class="gp" onclick="setGender('${g}')"><img src="assets/characters/pixel/${pxHeroDir().replace(/_[mf]$/,'')}_${g}/e_parado.png${AV}" alt=""><span>${g==='f'?'Heroína':'Herói'}</span></button>`;
   modal(`<h3>✨ Escolha seu herói</h3><p style="font-size:13px">É só o visual: não muda atributos. Dá para trocar depois no Perfil.</p><div class="gpick">${c('m')}${c('f')}</div>`);
 }
 function setGender(g){S.gender=g==='f'?'f':'m';heroArtChanged=true;dirty=true;closeModal();storage.save(S)}
