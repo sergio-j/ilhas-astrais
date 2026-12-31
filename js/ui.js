@@ -336,7 +336,12 @@ function skillStrip(){
 }
 
 /* 7ª bolinha: liga/desliga o disparo automático das habilidades (desligado = só ataque básico) */
-$('#skills').addEventListener('click',e=>{const t=e.target.closest('[data-tog="autosk"]');if(!t)return;e.stopPropagation();S.autoSk=!S.autoSk;skStripSig='';skillStrip();dirty=true;toast(S.autoSk?'Habilidades automáticas: ligadas':'Habilidades automáticas: desligadas (só ataque básico)')});
+$('#skills').addEventListener('click',e=>{
+  const t=e.target.closest('[data-tog="autosk"]');
+  if(t){e.stopPropagation();S.autoSk=!S.autoSk;skStripSig='';skillStrip();dirty=true;toast(S.autoSk?'Habilidades automáticas: ligadas':'AUTO desligado: toque numa habilidade pronta para lançar');return}
+  const b=e.target.closest('.sk[data-id]');
+  if(b&&!S.autoSk){e.stopPropagation();manualCast(+b.dataset.id)} // AUTO desligado: a bolinha lança; ligado: abre a tela de Habilidades (data-go)
+});
 /* ============ loop ============ */
 let lastT=0,accUI=0,accSave=0;
 function frame(t){

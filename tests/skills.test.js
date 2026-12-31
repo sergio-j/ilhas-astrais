@@ -243,3 +243,21 @@ test('AUTO desligado: habilidades não disparam sozinhas; ligado dispara; padrã
   g.ev('applyRaw({v:BAL.version})');
   assert.equal(g.ev('S.autoSk'), true, 'save sem o campo (antigo) abre ligado');
 });
+
+test('disparo manual: só com AUTO desligado, só se pronta, com alvo e sem desperdício', () => {
+  const g = loadGame();
+  const id = g.ev('BAL.skills.findIndex(d=>d.k==="rain")');
+  g.ev('spawn();heroHp=stats().hp');
+  assert.equal(g.ev(`manualCast(${id})`), false, 'AUTO ligado não lança manualmente');
+  g.ev('S.autoSk=false;cds.fill(0)');
+  assert.equal(g.ev(`manualCast(${id})`), true, 'AUTO desligado + pronta + alvo: lança');
+  assert.ok(g.ev(`cds[${id}]`) > 0, 'entrou em recarga');
+  assert.equal(g.ev(`manualCast(${id})`), false, 'em recarga não lança de novo');
+  g.ev('cds.fill(0);foes.length=0');
+  assert.equal(g.ev(`manualCast(${id})`), false, 'sem inimigos, skill de dano não lança');
+  const buffId = g.ev('BAL.skills.findIndex(d=>d.k==="fury")');
+  g.ev(`spawn();cds.fill(0);S.sk[${buffId}]=1;S.eq[1]=${buffId};S.lvl=60;S.best=60`);
+  assert.equal(g.ev(`manualCast(${buffId})`), true, 'buff lança');
+  g.ev('cds.fill(0)');
+  assert.equal(g.ev(`manualCast(${buffId})`), false, 'buff ativo: não desperdiça');
+});

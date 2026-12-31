@@ -208,6 +208,18 @@ function castSkill(i,st){
   blog(`${d.i} ${d.n}`,'skill');
 }
 /* decide se o disparo automático faz sentido agora */
+/* disparo MANUAL (só com AUTO desligado): o jogador toca numa bolinha pronta. Ignora castBelow (a cura vale a qualquer hora),
+   mas não gasta à toa: sem alvo, buff/escudo já ativo, atordoado ou em recarga não dispara. Devolve true se lançou. */
+function manualCast(id){
+  if(S.autoSk||!skillUsable(id)||!(S.sk[id]>0)||cds[id]>0)return false;
+  if(!S.eq.slice(0,skillSlotsOpen()).includes(id))return false;
+  if(isStunned(heroFx)||!foes.length)return false;
+  const d=BAL.skills[id];
+  if(d.dmg&&!firstFoe())return false;
+  if(d.buff&&buff>0)return false;
+  if(!d.heal&&!d.dmg&&d.shield&&hasFx(heroFx,'shield'))return false;
+  castSkill(id,stats());return true;
+}
 function canCast(i,st){
   const d=BAL.skills[i];
   if(d.castBelow&&heroHp>st.hp*d.castBelow)return false;
