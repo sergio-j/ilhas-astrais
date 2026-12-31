@@ -736,7 +736,6 @@ html,body{background:#2b1a0d;font-family:var(--f)}
 
 /* v3.7: texto legível em cartas claras (Eterno é amarelo): contorno preto grosso no nível e nas marcas do item, e nas linhas de chances */
 .slot em.lv,.slot small,.slot .cmk2,.slot .upb,.slot .lkb{color:#fff;font-weight:800;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 2px 0 #000,0 0 4px #000}
-.lr,.lr span,.lr b{text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 1px 0 #000}
 
 /* v3.7: ícones das habilidades centralizados (o display:block antigo do .si deixava o desenho colado à esquerda nos cartões) */
 .skc .si,.rvc .si,.ssl .si{display:flex;align-items:center;justify-content:center;margin-left:auto;margin-right:auto}
@@ -744,3 +743,6 @@ html,body{background:#2b1a0d;font-family:var(--f)}
 .summon .row2 button[data-act=sum]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.1;padding-left:2px;padding-right:2px}
 .summon .row2 button[data-act=sum] b{font-size:15px}
 .summon .row2 button[data-act=sum] small{display:flex;align-items:center;gap:3px;font-size:12px;font-weight:700}
+
+/* v3.7.1: título do item (cor da raridade sobre o pergaminho) com contorno escuro por trás das letras; o Eterno amarelo some sem isso */
+#modal .box h3.rtt{-webkit-text-stroke:5px #2b1606;paint-order:stroke fill;text-shadow:0 2px 0 #2b1606;letter-spacing:.3px}
