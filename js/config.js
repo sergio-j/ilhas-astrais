@@ -28,6 +28,10 @@ const BAL={
     baseHp:30,baseAtk:5,baseGold:4,
     hpGrowth:1.17,atkGrowth:1.14,goldGrowth:1.16, // por fase
     baseDef:1.5,defGrowth:1.14,
+    /* A partir da fase 'from' o inimigo cresce menos por fase (antes: 1.17/1.14/1.14 para sempre, enquanto o item só cresce 1.10 por nível: o abate dobrava a cada ~11 fases e virava muro).
+       Herói-modelo (itens no nível da fase, sem talentos/habilidades), 1º abate >10 s: Mítico+0 fase 104 (antes 97) · Mítico+40 186 (134) · Eterno+40 201 (146) · Eterno+80 220 (156).
+       Eterno+80 na fase 185: 3 s por abate (antes 56 s). Fases 1-90 não mudam. Re-simular antes de mexer: ver tests/curve.test.js */
+    from:90,hpGrowth2:1.135,atkGrowth2:1.12,defGrowth2:1.12,
     zone:{dodge:[0,.04,.06,.02,.02,.02],block:[0,.05,0,.08,.02,.03],magic:[0,.5,.2,.4,.3,.2]}, // por zona: esquiva, bloqueio, fração do ataque que é mágica
     boss:{hp:6,atk:1.5,gold:8,def:1.3}
   },

@@ -16,8 +16,9 @@ function itemPower(it){
 function heroPower(){const g=stats(true);return Math.round(powerOf(Object.assign({},g,{crit:g.crit-BAL.hero.baseCrit,spd:g.spd-1})))}
 const zoneOf=s=>Math.floor((s-1)/BAL.stage.stagesPerZone)%BAL.stage.zones;
 function enemyFor(stage,boss){
-  const k=stage-1,E=BAL.enemy,B=E.boss;
-  return{hp:E.baseHp*Math.pow(E.hpGrowth,k)*(boss?B.hp:1),atk:E.baseAtk*Math.pow(E.atkGrowth,k)*(boss?B.atk:1),gold:E.baseGold*Math.pow(E.goldGrowth,k)*(boss?B.gold:1),def:E.baseDef*Math.pow(E.defGrowth,k)*(boss?B.def:1),boss};
+  const k=stage-1,E=BAL.enemy,B=E.boss,k1=Math.min(k,E.from-1),k2=Math.max(0,k-(E.from-1)); // até a fase E.from cresce com g; depois com g2 (curva do herói cresce menos que 1.17/fase: sem isso vira muro)
+  const gr=(base,g,g2)=>base*Math.pow(g,k1)*Math.pow(g2==null?g:g2,k2);
+  return{hp:gr(E.baseHp,E.hpGrowth,E.hpGrowth2)*(boss?B.hp:1),atk:gr(E.baseAtk,E.atkGrowth,E.atkGrowth2)*(boss?B.atk:1),gold:E.baseGold*Math.pow(E.goldGrowth,k)*(boss?B.gold:1),def:gr(E.baseDef,E.defGrowth,E.defGrowth2)*(boss?B.def:1),boss};
 }
 const enhCost=k=>Math.floor(BAL.item.enhCost*Math.pow(BAL.item.enhGrowth,S.enh[k]||0));
 const petLvlCost=i=>S.pets[i]*Math.ceil(PETS[i].cost/BAL.pet.lvCostDiv);
