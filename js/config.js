@@ -171,7 +171,23 @@ const BAL={
     bonus:{gem:60}},
   /* bônus de login: sequência de 7 dias (c = cristais, f = fragmentos). Perdeu um dia: volta ao dia 1. Depois do dia 7 recomeça o ciclo. */
   login:{days:[{c:5,f:0},{c:0,f:5},{c:8,f:0},{c:0,f:10},{c:12,f:0},{c:0,f:15},{c:30,f:20}]},
-  codex:{tiers:[10,100,1000]},                       // abates por monstro que valem 1, 2 e 3 estrelas
+  codex:{tiers:[10,100,1000]},
+  /* tutorial guiado: cada passo destaca um elemento (sel). 'ev' = evento do jogo que conclui o passo (sem 'ev' = botão Entendi).
+     tab = aba onde o passo é mostrado (o jogo leva o jogador até lá); nodim = sem escurecer a tela; skip = pula o passo se não fizer sentido.
+     No texto: {h} horas offline, {c} cristais e {f} fragmentos do presente. */
+  tutorial:{reward:{crystals:20,frags:10},steps:[
+    {id:'hello',tab:'hunt',sel:'#scene',t:'Bem-vindo a Ilhas Astrais!',x:'Seu herói luta sozinho: ataca, usa habilidades e ganha ouro e experiência enquanto você faz outras coisas.'},
+    {id:'res',tab:'hunt',sel:'.hi .rs',t:'Seus recursos',x:'Ouro melhora equipamentos e talentos. Cristais pagam invocações e itens especiais. Fragmentos de Núcleo são gastos para invocar equipamentos.'},
+    {id:'t-summon',sel:'[data-tab=summon]',ev:'tab:summon',t:'Primeiro equipamento',x:'Toque em Invocar para conseguir seu primeiro equipamento. Você já tem fragmentos para isso.'},
+    {id:'pull',tab:'summon',sel:'[data-act=pull]',ev:'pull',t:'Invocar',x:'Toque em Puxar ×1 para invocar um equipamento.'},
+    {id:'t-gear',sel:'[data-tab=gear]',ev:'tab:gear',t:'Veja o que ganhou',x:'Agora toque em Equipar.'},
+    {id:'gear',tab:'gear',sel:'.doll',t:'Seus equipamentos',x:'Itens melhores são equipados sozinhos. Toque em um item para aprimorá-lo com ouro, ou use "Equipar melhores" e "Aprimorar tudo" para ir mais rápido.'},
+    {id:'t-skills',sel:'[data-tab=skills]',ev:'tab:skills',t:'Habilidades',x:'Toque em Habilid. para ver as suas.'},
+    {id:'skills',tab:'skills',nodim:true,t:'Habilidades em combate',x:'Elas disparam sozinhas. Novas habilidades vêm da Invocação, na seção de Habilidades, e você equipa até 6. Na Caçada, o botão AUTO liga e desliga o uso automático.'},
+    {id:'t-quests',sel:'[data-tab=quests]',ev:'tab:quests',t:'Missões',x:'Missões e o login diário dão cristais todo dia. Toque em Missões.'},
+    {id:'quests',tab:'quests',sel:'[data-act=claimlg]',ev:'login',skip:'noLogin',t:'Login diário',x:'Toque para coletar o prêmio de hoje. Volte todo dia para manter a sequência.'},
+    {id:'end',t:'Tudo pronto!',x:'Seu herói continua treinando por até {h} horas com o jogo fechado. No ☰ ficam Covil, Códex, Ranking e Ajustes. Presente de boas-vindas: {c} cristais e {f} fragmentos.',btn:'Receber presente'}
+  ]},                       // abates por monstro que valem 1, 2 e 3 estrelas
   quest:{rewardBase:10,rewardPerLv:8,kills:{base:5,add:4,cap:120},stage:{base:3,add:6},pulls:{mul:3,cap:60}}, // metas lineares com teto: a meta de abates antiga dobrava a cada ciclo e passava de 1h de jogo
   offline:{mult:.5,capHours:8,minSec:60},
   recycleAll:{defaultMaxRar:1},    // 'Reciclar tudo': raridade máxima pré-selecionada (índice RAR; 1 = Incomum). Raridade >= item.confirmSellRar exige 2ª confirmação

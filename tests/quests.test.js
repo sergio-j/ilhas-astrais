@@ -223,3 +223,42 @@ test('login diário: sequência de 7 dias, perde um dia = volta ao dia 1, uma co
   const back = g.ev('sanitize(JSON.parse(JSON.stringify(S))).lg'); assert.equal(back.n, 1);
   assert.deepEqual(JSON.parse(JSON.stringify(g.ev("sanitize({lg:{d:'x',n:-4}}).lg"))), { d: 0, n: 0 });
 });
+
+test('tutorial: avança só pelo evento certo, pula login indisponível, dá o presente uma única vez e respeita saves antigos', () => {
+  const g = fresh();
+  const N = g.ev('tutN()'), steps = JSON.parse(JSON.stringify(g.ev('BAL.tutorial.steps')));
+  assert.equal(g.ev('S.tut'), 0); assert.equal(g.ev('S.tr'), 0);
+  assert.equal(steps.length, N);
+  for (const st of steps) { assert.ok(st.t && st.x, st.id); if (st.ev) assert.ok(st.sel, 'passo com evento precisa de destaque: ' + st.id) }
+  g.ev('S.crystals=0;S.frags=0');
+  g.ev("tutEvent('pull')"); assert.equal(g.ev('S.tut'), 0);                    // passo 0 não tem evento: ignora
+  g.ev('tutAdvance();tutAdvance()');                                           // hello, res
+  assert.equal(g.ev('tutCur().id'), 't-summon');
+  g.ev("tutEvent('tab:gear')"); assert.equal(g.ev('tutCur().id'), 't-summon'); // evento de outro passo não conta
+  g.ev("tutEvent('tab:summon')"); assert.equal(g.ev('tutCur().id'), 'pull');
+  g.ev("tutEvent('pull')");
+  for (const e of ['tab:gear']) g.ev(`tutEvent('${e}')`);
+  g.ev('tutAdvance()');                                                        // gear (botão Entendi)
+  g.ev("tutEvent('tab:skills')"); g.ev('tutAdvance()');                         // skills
+  g.ev("tutEvent('tab:quests')");
+  assert.equal(g.ev('tutCur().id'), 'quests');                                 // login pronto: o passo aparece
+  g.ev("claimLogin()");                                                        // o próprio ato de coletar conclui o passo
+  assert.equal(g.ev('tutCur().id'), 'end');
+  const R = JSON.parse(JSON.stringify(g.ev('BAL.tutorial.reward'))), cr0 = g.ev('S.crystals'), fr0 = g.ev('S.frags');
+  g.ev('tutAdvance()');
+  assert.equal(g.ev('S.tut'), N); assert.equal(g.ev('tutCur()'), null);
+  assert.equal(g.ev('S.crystals'), cr0 + R.crystals); assert.equal(g.ev('S.frags'), fr0 + R.frags); assert.equal(g.ev('S.tr'), 1);
+  // rever o tutorial não paga de novo
+  g.ev('tutRestart()'); assert.equal(g.ev('S.tut'), 0);
+  g.ev('tutFinish(true)'); assert.equal(g.ev('S.crystals'), cr0 + R.crystals);
+  // pular não dá presente
+  const h = fresh(); h.ev('S.crystals=0');
+  h.ev('tutFinish(false)'); assert.equal(h.ev('S.tut'), N); assert.equal(h.ev('S.crystals'), 0); assert.equal(h.ev('S.tr'), 0);
+  // login já coletado hoje: o passo do login é pulado
+  const k = fresh(); k.ev('claimLogin()'); k.ev('S.tut=' + steps.findIndex(s => s.id === 't-quests'));
+  k.ev("tutEvent('tab:quests')"); assert.equal(k.ev('tutCur().id'), 'end');
+  // saves: antigo (sem campo) = sem tutorial e sem presente; novo vazio = tutorial; lixo é limitado
+  assert.equal(g.ev("sanitize({total:50,lvl:9,best:4}).tut"), N); assert.equal(g.ev("sanitize({total:50,lvl:9,best:4}).tr"), 1);
+  assert.equal(g.ev("sanitize({}).tut"), 0); assert.equal(g.ev("sanitize({}).tr"), 0);
+  assert.equal(g.ev("sanitize({tut:9999,tr:'x'}).tut"), N); assert.equal(g.ev("sanitize({tut:-3}).tut"), 0);
+});

@@ -5,11 +5,56 @@ function closeModal(){$('#modal').classList.remove('on')}
 let tab='hunt',dirty=true,bagFilter='all',bagSort='rar',skCur='crystals',sumSec='item'; // sumSec: seção aberta da Invocação ('item' | 'skill')
 /* abas do menu inferior; 'class' é tela secundária que acende a aba pai. Companheiros estão desligados por enquanto (a aba 'pets' segue no código, sem entrada no menu). */
 const TABS=[['hunt','Caçada','menu_hunt','⚔️'],['hero','Herói','menu_hero','🧙'],['gear','Equipar','menu_equip','🎒'],['summon','Invocar','core','🌀'],['skills','Habilid.','menu_skills','✨'],['quests','Missões','menu_quests','📜']];
-const NAVOF={class:'hero',history:'more',ranking:'more',shop:'more',lair:'more',codex:'more'}; // Loja, Histórico, Ranking e Covil ficam dentro do menu ☰ (topo); 'more' não tem aba embaixo
+const NAVOF={class:'hero',history:'more',ranking:'more',shop:'more',lair:'more',codex:'more',settings:'more'}; // Loja, Histórico, Ranking e Covil ficam dentro do menu ☰ (topo); 'more' não tem aba embaixo
+/* controles de volume (a assinatura da tela ignora os volumes: redesenhar no meio do arrasto o interromperia) */
+$('#panel').addEventListener('input',e=>{const r=e.target.closest('[data-snd]');if(r)Snd.set(r.dataset.snd,r.value/100)});
+$('#panel').addEventListener('change',e=>{const r=e.target.closest('[data-snd]');if(r)Snd.play(r.dataset.snd==='sv'?'claim':'click')}); // ao soltar: toca uma amostra no novo volume
+/* ---------- tutorial: destaque + balão ---------- */
+let tutLast=-1;
+function paintTut(){
+  let el=$('#tut');const st=tutCur();
+  if(!st){if(el)el.remove();return}
+  if(!S.gender||$('#modal').classList.contains('on')){if(el)el.style.display='none';return}
+  if(tutLast!==S.tut){tutLast=S.tut;if(st.tab&&tab!==st.tab){go(st.tab);return}}
+  const A=$('#app').getBoundingClientRect();
+  if(!el){
+    el=document.createElement('div');el.id='tut';el.innerHTML='<div class="tr"></div><div class="tb"></div>';$('#app').appendChild(el);
+    el.onclick=e=>{const b=e.target.closest('[data-tut]');if(!b)return;
+      if(b.dataset.tut==='back'){const c=tutCur();if(c&&c.tab)go(c.tab);return}
+      if(b.dataset.tut==='ok')tutAdvance();else{tutFinish(false);toast('Tutorial pulado. Para rever: ☰ › Ajustes.')}
+      paintTut()};
+  }
+  el.style.display='';
+  const tb=el.querySelector('.tb'),tr=el.querySelector('.tr');
+  let pill=el.querySelector('.tp');
+  if(!pill){pill=document.createElement('button');pill.className='tp buy gem';pill.dataset.tut='back';pill.textContent='▶ Continuar tutorial';el.appendChild(pill)}
+  const away=!!st.tab&&tab!==st.tab; // o jogador saiu da tela do passo: some o balão, fica só o atalho para voltar
+  pill.style.display=away?'':'none';tb.style.display=away?'none':'';
+  if(away){tr.style.display='none';el.classList.remove('dim');return}
+  const sig=S.tut+'|'+tab;
+  if(tb.dataset.k!==String(S.tut)){
+    tb.dataset.k=S.tut;
+    const x=st.x.replace('{h}',BAL.offline.capHours).replace('{c}',BAL.tutorial.reward.crystals).replace('{f}',BAL.tutorial.reward.frags);
+    tb.innerHTML=`<div class="tn">${S.tut+1}/${tutN()}</div><b>${st.t}</b><p>${x}</p>`+
+      (st.ev?`<div class="th">👆 Toque no destaque para continuar</div>`:`<button class="buy gem" data-tut="ok">${st.btn||'Entendi'}</button>`)+
+      `<button class="tsk" data-tut="skip">Pular tutorial</button>`;
+  }
+  const T=st.sel?document.querySelector(st.sel):null,R=T?T.getBoundingClientRect():null,vis=!!R&&R.width>2&&R.height>2;
+  if(vis){
+    tr.style.cssText=`display:block;left:${R.left-A.left-5}px;top:${R.top-A.top-5}px;width:${R.width+10}px;height:${R.height+10}px`;
+  }else tr.style.display='none';
+  el.classList.toggle('dim',!vis&&!st.nodim);
+  const bh=tb.offsetHeight;let top;
+  if(!vis)top=st.nodim?A.height-bh-84:(A.height-bh)/2; // sem destaque: ou centralizado, ou embaixo (para não cobrir o que o texto explica)
+  else{const cy=R.top-A.top+R.height/2;top=cy>A.height*.5?R.top-A.top-bh-16:R.bottom-A.top+16}
+  top=Math.max(64,Math.min(A.height-bh-84,top));
+  tb.style.top=top+'px';
+}
+window.addEventListener('resize',()=>paintTut());
 function buildTabs(){$('#tabs').innerHTML=TABS.map(([k,n,ic,fb])=>`<button data-tab="${k}"><span class="ti">${ic?aIcon(ic,fb,'',40):fb}</span>${n}<i class="dot" data-dot="${k}"></i></button>`).join('')}
 function paintTabs(){const on=NAVOF[tab]||tab;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===on));const mb=$('#moreBtn');if(mb)mb.classList.toggle('on',on==='more')}
 function go(t){if(t==='core'){t='summon';sumSec='item'} // atalho antigo do Núcleo -> Invocação, seção de equipamentos
-  tab=t;if(t==='summon')dotSeen();paintTabs();lastSig='';render();if(t==='hunt'){for(const id of['#chBattle','#chPlayers']){const l=$(id);if(l)l.scrollTop=l.scrollHeight}}const p=$('#panel');p.scrollTop=0;p.classList.remove('anim');void p.offsetWidth;p.classList.add('anim')}
+  tab=t;if(t==='summon')dotSeen();paintTabs();lastSig='';render();if(t==='hunt'){for(const id of['#chBattle','#chPlayers']){const l=$(id);if(l)l.scrollTop=l.scrollHeight}}const p=$('#panel');p.scrollTop=0;p.classList.remove('anim');void p.offsetWidth;p.classList.add('anim');tutEvent('tab:'+t);paintTut()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go)});
 $('#tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)go(b.dataset.tab)};
 /* bolinhas de notificação: algo novo para fazer */
@@ -100,6 +145,7 @@ function panelSig(){
     case 'hunt':return 'h';
     case 'quests':return [dailyList().concat(weeklyList()).map(x=>x.p+(x.done?'d':'')).join(','),Math.floor(dqLeft()/60),loginInfo().ready,S.lg.n,questList().filter(x=>!/^[dw]:/.test(x.id)).map(x=>x.p+'/'+x.g).join(',')].join('|');
     case 'codex':return S.cx.join(',')+'|'+S.cf.join(',')+S.cards.join(',');
+    case 'settings':return [Snd.cfg.music,Snd.cfg.sfx,Snd.cfg.combat].join(); // volumes ficam fora da assinatura: redesenhar no meio do arrasto do controle o interromperia
     case 'hero':return [S.lvl,Math.floor(S.xp),fmt(st.mag),pct(st.dodge),pct(st.block),pct(st.pen),pct(st.ls),st.regen,fmt(st.atk),fmt(st.hp),fmt(st.def),st.crit,st.spd,fmt(totalDps(st)),S.cls,S.tier,tpFree()].join('|');
     case 'gear':return JSON.stringify([S.items,S.enh,S.inv,bagFilter,bagSort,fmt(heroPower()),S.cls,S.tier,S.bagX]);
     case 'shop':return [fmt(S.crystals),fmt(S.gold),S.frags,S.tk,S.bagX,S.best].join('|');
@@ -155,6 +201,16 @@ function render(){
     h+=`<h3>Diárias <small class="rst">reinicia em ${Math.floor(left/3600)}h ${String(Math.floor(left%3600/60)).padStart(2,'0')}min</small></h3>`+dailyList().map(qc).join('');
     h+=`<h3>Semanais <small class="rst">reinicia em ${Math.floor(wl/86400)}d ${Math.floor(wl%86400/3600)}h</small></h3>`+weeklyList().map(qc).join('')+`<h3>Desafios</h3>`+questList().filter(x=>!/^[dw]:/.test(x.id)).map(qc).join('');
   }
+  if(tab==='settings'){
+    const C=Snd.cfg;
+    const row=(k,vk,t,d)=>`<div class="card"><div class="tx"><b>${t}</b><span>${d}</span>${vk?`<input type="range" class="vol" min="0" max="100" step="5" value="${Math.round(C[vk]*100)}" data-snd="${vk}" aria-label="Volume: ${t}">`:''}</div><button class="buy gem ${C[k]?'':'off'}" data-act="sndt" data-arg="${k}">${C[k]?'Ligada':'Desligada'}</button></div>`;
+    h+=`<button class="buy gem back" data-go="more">‹ Menu</button><h3>Som</h3>`
+      +row('music','mv','Música','Trilha calma de aventura, sempre diferente.')
+      +row('sfx','sv','Efeitos sonoros','Cliques, recompensas e invocações.')
+      +row('combat',null,'Sons de combate','Golpes, habilidades e dano. Desligue se cansar.')
+      +`<h3>Ajuda</h3><div class="card"><div class="tx"><b>Tutorial</b><span>Rever a introdução do jogo.</span></div><button class="buy gem" data-act="tutredo">Rever</button></div>`
+      +`<p class="mini">O som é gerado pelo próprio jogo e fica mudo quando a aba está em segundo plano. Estas opções valem só para este aparelho.</p>`;
+  }
   if(tab==='codex'){
     const T=BAL.codex.tiers,found=S.cx.filter(n=>n>0).length;
     h+=`<button class="buy gem back" data-go="more">‹ Menu</button><div class="stats"><div><b>${found}/${S.cx.length}</b>Descobertos</div><div><b>${fmt(S.total)}</b>Abates totais</div><div><b>${fmt(S.cx.reduce((a,b)=>a+b,0))}</b>Contados no Códex</div></div><p class="mini">A contagem por monstro começa a partir desta versão. Monstros de mundos que você já concluiu aparecem como descobertos. ★ com ${T.join(' / ')} abates.</p>`;
@@ -170,6 +226,7 @@ function render(){
     h+=`<div class="card"><div class="ic">${aIcon('covil','🗼')}</div><div class="tx"><b>Covil</b><span>Cartas de monstros, pedras de slot e chaves. Roda até com o jogo fechado.</span></div><button class="buy gem" data-go="lair">Abrir</button></div>`;
     h+=`<div class="card"><div class="ic">🛒</div><div class="tx"><b>Loja</b><span>Cristais, pacotes e utilidades. Ainda em breve.</span></div><button class="buy gem" data-go="shop">Abrir</button></div>`;
     h+=`<div class="card"><div class="ic">📖</div><div class="tx"><b>Códex</b><span>Monstros descobertos e quantos você já derrotou.</span></div><button class="buy gem" data-go="codex">Abrir</button></div>`;
+    h+=`<div class="card"><div class="ic">🔊</div><div class="tx"><b>Ajustes</b><span>Música, efeitos sonoros e o tutorial.</span></div><button class="buy gem" data-go="settings">Abrir</button></div>`;
     h+=`<div class="card"><div class="ic">🏆</div><div class="tx"><b>Ranking de poder</b><span>Veja os jogadores mais fortes e toque para ver o perfil.</span></div><button class="buy gem" data-go="ranking">Abrir</button></div>`;
     h+=`<h3>Progresso</h3><div class="stats"><div><b>${S.best}</b>Melhor fase</div><div><b>${fmt(S.total)}</b>Abates</div><div><b>${fmt(mm.g)}</b>${ci('gold')}/hora off</div></div>
     <p class="mini">Seu herói continua treinando por até ${BAL.offline.capHours} horas com o jogo fechado.</p>
@@ -189,7 +246,7 @@ $('#panel').onclick=e=>{
   else if(a==='slot')slotInfo(g);else if(a==='inv')invInfo(+g);else if(a==='fuse')fuseAll();else if(a==='enhall')enhAllModal();else if(a==='best')equipBest();else if(a==='sellc')sellCommon();else if(a==='recall')recycleModal(BAL.recycleAll.defaultMaxRar);
   else if(a==='bf'){bagFilter=g;dirty=true}else if(a==='bs'){bagSort=g;dirty=true}
   else if(a==='cls'){if(chooseClass(g)){refreshHeroArt();render()}}else if(a==='promo'){if(promote()){refreshHeroArt();render()}}else if(a==='tal')buyTalent(g);else if(a==='respec')respec();
-  else if(a==='enh')buyEnh(g);else if(a==='pet')buyPet(+g);else if(a==='claimq')claimAny(g||'main');else if(a==='claimlg')claimLogin();
+  else if(a==='enh')buyEnh(g);else if(a==='pet')buyPet(+g);else if(a==='claimq')claimAny(g||'main');else if(a==='claimlg')claimLogin();else if(a==='sndt'){Snd.set(g,!Snd.cfg[g]);dirty=true;Snd.play('click')}else if(a==='tutredo'){tutRestart();go('hunt')}
   else if(a==='scur'){skCur=g;dirty=true}else if(a==='sum')doSummon(+g);else if(a==='sprob')skillProbModal();
   else if(a==='sslot')skillSlotModal(+g);else if(a==='skill')skillModal(+g);
   else if(a==='buy')shopBuy(g);else if(a==='nopay')toast(BAL.shop.payNote+'.');
@@ -420,7 +477,7 @@ function frame(t){
   const dt=Math.min(BAL.combat.maxDt,(t-lastT)/1000||0);lastT=t;
   for(let i=0;i<GSPD;i++)tick(dt);uiFrame();sceneFx(dt*GSPD);
   if(toastT>0){toastT-=dt;if(toastT<=0)$('#toast').classList.remove('on')}
-  accUI+=dt;if(accUI>.25){accUI=0;if(dirty&&!isPressing())flushPanel();refreshAfford();paintDots()}
+  accUI+=dt;if(accUI>.25){accUI=0;if(dirty&&!isPressing())flushPanel();refreshAfford();paintDots();paintTut()}
   accSave+=dt;if(accSave>5){accSave=0;save();Cloud.touch()}
   requestAnimationFrame(frame);
 }

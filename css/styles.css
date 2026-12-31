@@ -864,3 +864,22 @@ em.rt.r0{background:#a8692d}em.rt.r1{background:#3d7fd0}em.rt.r2{background:#8d4
 .lgd b .ai,.lgd b .ri{width:11px;height:11px}
 .lgd.past{opacity:.5;background:#cfe3a6;border-color:#6f9a35}
 .lgd.today{background:#ffe48a;border-color:#e3a52b;box-shadow:0 0 0 2px #fff3c4,0 0 8px #ffd75a}
+
+/* ============ v3.19: tutorial e ajustes de som ============ */
+#tut{position:absolute;inset:0;z-index:30;pointer-events:none}
+#tut.dim{background:rgba(14,8,24,.6)}
+#tut .tr{display:none;position:absolute;border-radius:14px;border:3px solid #ffd75a;box-shadow:0 0 0 100vmax rgba(14,8,24,.58);animation:tutGlow 1.6s ease-in-out infinite;pointer-events:none}
+#tut.dim .tr{box-shadow:none}
+@keyframes tutGlow{0%,100%{border-color:#ffd75a;filter:drop-shadow(0 0 3px #ffd75a)}50%{border-color:#fff0b0;filter:drop-shadow(0 0 10px #ffe07a)}}
+#tut .tb{position:absolute;left:50%;transform:translateX(-50%);width:min(88%,340px);box-sizing:border-box;padding:12px 14px 10px;border-radius:14px;background:linear-gradient(#fbf0d2,#ecd7a2);border:3px solid #b9822a;color:#3b2312;box-shadow:0 6px 18px #0007;pointer-events:auto;text-align:center}
+#tut .tb b{display:block;font-size:16px;margin-bottom:4px}
+#tut .tb p{margin:0 0 8px;font-size:13px;line-height:1.35}
+#tut .tn{position:absolute;top:6px;right:10px;font-size:11px;opacity:.6}
+#tut .th{font-size:12.5px;font-weight:700;color:#8a5a12;margin:2px 0 4px}
+#tut .tb button.buy{min-width:150px}
+#tut .tsk{display:block;margin:6px auto 0;background:none;border:0;color:#6b4423;font-size:11.5px;text-decoration:underline;opacity:.8;cursor:pointer;padding:4px 8px}
+#app[data-tab=settings] #panel::before{content:"AJUSTES"}
+input.vol{width:100%;margin:8px 0 2px;accent-color:#c8801a;height:22px}
+@media (prefers-reduced-motion:reduce){#tut .tr{animation:none}}
+#tut .tb{transition:top .18s ease}
+#tut .tp{position:absolute;left:50%;bottom:78px;transform:translateX(-50%);pointer-events:auto;min-width:170px;box-shadow:0 4px 12px #0006}

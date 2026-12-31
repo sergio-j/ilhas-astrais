@@ -1,4 +1,6 @@
 'use strict';
+/* som: só toca quando existe o motor de áudio (nos testes não existe) */
+const snd=(k,a)=>{try{if(typeof Snd!=='undefined')Snd.play(k,a)}catch(e){}};
 /* ============ regras ============ */
 let buff=0,buffAmt=0,needClass=false,needPromo=false,heroAtkAt=-1e9,heroAtkInt=400; // heroAtkAt: instante do último golpe (só apresentação)
 /* Linha no log de batalha (js/chat.js, objeto global Chat). Nada de texto sobre o cenário: tudo que nasce do combate vai para cá. */
@@ -36,7 +38,7 @@ function gainXp(n){
   S.xp+=n;
   while(S.lvl<X.maxLv&&S.xp>=xpNeed(S.lvl)){
     S.xp-=xpNeed(S.lvl);const t0=classTier();S.lvl++;
-    blog(`⭐ Nível ${S.lvl}!`+(S.cls&&classTier()>t0?` Evoluiu: ${classEvoName()}!`:''),'lvl');
+    snd('lvl');blog(`⭐ Nível ${S.lvl}!`+(S.cls&&classTier()>t0?` Evoluiu: ${classEvoName()}!`:''),'lvl');
     if(S.cls&&classTier()>t0)heroArtChanged=true;
     if(!S.cls&&S.lvl>=BAL.classLevel)needClass=true;
     if(S.lvl===BAL.promo.lv&&canPromote()){needPromo=true;blog(`🌟 Promoção disponível! ${clsName(S.cls,1)} → ${clsName(S.cls,2)} (aba Herói › Classe)`,'lvl')}
@@ -182,7 +184,7 @@ function hit(st,f){
   $('#hero').classList.add('atk');setTimeout(()=>$('#hero').classList.remove('atk'),110);
   if(typeof petHop==='function')petHop();
   if(r.miss){atImpact(f,()=>{});return r} // o projétil passa direto; sem texto no cenário
-  f.hp-=r.dmg;atImpact(f,()=>{flt(fmt(r.dmg),r.crit?'crit':'dmg',f,r.dmg);hurtAnim(f)});
+  f.hp-=r.dmg;atImpact(f,()=>{flt(fmt(r.dmg),r.crit?'crit':'dmg',f,r.dmg);hurtAnim(f);snd(r.crit?'crit':'hit')});
   if(st.ls>0&&r.dmg>0){const h=Math.min(st.hp-heroHp,r.dmg*st.ls);if(h>0){heroHp+=h;flt('+'+fmt(h),'heal','hero',h)}}
   heroProc(st,f);
   return r;
@@ -198,7 +200,7 @@ function heroProc(st,f){
 /* Habilidade id: efeitos genéricos da tabela BAL.skills (dano em área, status, cura, escudo, buff). */
 function castSkill(i,st){
   const d=BAL.skills[i],lv=Math.max(1,S.sk[i]),v=o=>o.base+o.perLv*lv;
-  cds[i]=d.cd;castFlash[i]=BAL.ui.castFlash;mqBump('skill');
+  cds[i]=d.cd;castFlash[i]=BAL.ui.castFlash;mqBump('skill');snd('skill');
   if(typeof skillFx==='function')skillFx(d,d.dmg?foes.filter(f=>f.hp>0):[]); // só apresentação
   if(d.dmg){
     const pw=d.st?(st.atk+st.mag)*(1+st.dotM)*(BAL.status[d.st.k].dps||0):0;
@@ -330,7 +332,7 @@ function foeAttack(st,f){
   if(r.miss)return;
   if(r.blocked){if(chance(st.stunBlk))applyStatus(f.fx,'stun',0,{boss:f.boss})}
   const dmg=absorb(heroFx,r.dmg);heroHp-=dmg;
-  if(dmg>0)flt('-'+fmt(dmg),'hurt','hero');
+  if(dmg>0){flt('-'+fmt(dmg),'hurt','hero');snd('hurt')}
   const S0=BAL.status,z=S0.zone[f.z];
   if(z&&chance(z.ch*(f.boss?S0.bossChMult:1))){
     const dot=f.atk*S0.foeDotMult*(S0[z.k]&&S0[z.k].dps||0);
@@ -339,7 +341,7 @@ function foeAttack(st,f){
 }
 function kill(e){
   const D=BAL.drop;foes.splice(foes.indexOf(e),1);
-  cxKill(e);dqBump('kill');
+  cxKill(e);dqBump('kill');snd(e.boss?'boss':'kill');
   if(e.lair){const el0=e.el;if(el0){el0.classList.add('dead');setTimeout(()=>el0.remove(),350)}if(!foes.length)lairClear();dirty=true;return} // Covil: sem ouro/XP/fase; só as recompensas da onda
   const B=classBonus(),xp=xpKill(S.stage,e.boss)*(1+(B.xpM||0)),gold=e.gold*(1+(B.goldM||0));
   S.gold+=gold;S.total++;
@@ -352,7 +354,7 @@ function kill(e){
   S.qk++;S.kills++;if(e.boss)mqBump('boss');
   if(S.kills>=BAL.stage.killsPerStage&&S.farm)S.kills=0; // treinando (morreu na fase seguinte): repete esta fase sem avançar até o jogador desafiar
   else if(S.kills>=BAL.stage.killsPerStage){const done=S.stage;S.kills=0;S.stage++;S.best=Math.max(S.best,S.stage);heroHp=stats().hp; // passou de fase: HP restaurado
-   const c=e.boss?D.fragsPerBoss+Math.floor(done/D.fragsBossDiv):D.fragsPerStage;S.frags+=c;blog(`🏁 Fase ${done} concluída! +${c} ${ICON.frag} fragmento${c>1?'s':''} de Núcleo`,'stage')}
+   const c=e.boss?D.fragsPerBoss+Math.floor(done/D.fragsBossDiv):D.fragsPerStage;S.frags+=c;snd('stage');blog(`🏁 Fase ${done} concluída! +${c} ${ICON.frag} fragmento${c>1?'s':''} de Núcleo`,'stage')}
   dirty=true;
   const el=e.el;if(el){el.classList.add('dead');setTimeout(()=>el.remove(),350)}
 }
@@ -452,7 +454,7 @@ function pull(n){
     S.inv.push(it);got.push(it);
   }
   if(!got.length)return;
-  dqBump('pull',got.length);
+  dqBump('pull',got.length);snd('pull',Math.max(...got.map(it=>it.r)));tutEvent('pull');
   for(const it of got)blog(`🎁 Núcleo: ${rarTxt(it)}`,'drop');
   let eqd=false;
   if(S.auto){const keep=JSON.stringify(S.items);equipBest();eqd=JSON.stringify(S.items)!==keep}
@@ -470,10 +472,10 @@ function equipBest(){
     S.inv.forEach((it,i)=>{if(it.s===sl.k){const p=itemPower(it);if(p>bv){bv=p;bi=i}}});
     if(bi>=0){const old=S.items[sl.k];S.items[sl.k]=S.inv.splice(bi,1)[0];if(old)S.inv.push(old);changed=true}
   }
-  if(changed)toast('✨ Melhores itens equipados!');
+  if(changed){toast('✨ Melhores itens equipados!');snd('equip')}
   dirty=true;
 }
-function equipInv(i){const it=S.inv[i];if(!it)return;const old=S.items[it.s];S.items[it.s]=S.inv.splice(i,1)[0];if(old)S.inv.push(old);closeModal();dirty=true}
+function equipInv(i){const it=S.inv[i];if(!it)return;const old=S.items[it.s];S.items[it.s]=S.inv.splice(i,1)[0];if(old)S.inv.push(old);closeModal();dirty=true;snd('equip')}
 function sellVal(it){const I=BAL.item;return Math.max(1,powerOf(it.st)*I.sellMult*Math.pow(I.sellLvGrowth,it.lv)*(1+it.r))}
 const recycleVal=it=>BAL.item.recycleFrags[it.r]||0;
 /* Venda/reciclagem: itens bloqueados nunca saem; Raro+ pedem confirmação (force=true após confirmar). */
@@ -652,7 +654,7 @@ function claimPer(p,k){
   const x=perList(p).find(y=>y.id===p+':'+k);if(!x||!x.ok)return;
   const o=S[PER[p].f];S.crystals+=x.gem;logTx('quest','crystals',x.gem,x.t);
   if(k==='bonus')o.b=1;else o.c[k]=1;
-  toast(`🎁 ${x.t}! +${x.gem} ${ICON.crystal}`);dirty=true;
+  toast(`🎁 ${x.t}! +${x.gem} ${ICON.crystal}`);snd('claim');dirty=true;
 }
 const claimDaily=k=>claimPer('d',k),claimWeekly=k=>claimPer('w',k);
 /* ---------- bônus de login (sequência de 7 dias) ---------- */
@@ -667,9 +669,31 @@ function claimLogin(){
   const r=BAL.login.days[I.pos];
   if(r.c){S.crystals+=r.c;logTx('login','crystals',r.c,'Login diário')}
   if(r.f){S.frags+=r.f;logTx('login','frags',r.f,'Login diário')}
-  S.lg={d:dayKey(),n:I.next};
+  S.lg={d:dayKey(),n:I.next};snd('claim');tutEvent('login');
   toast(`📅 Login do dia ${I.pos+1}! ${r.c?`+${r.c} ${ICON.crystal} `:''}${r.f?`+${r.f} ${ICON.frag}`:''}`);dirty=true;return true;
 }
+/* ---------- tutorial guiado ---------- */
+const tutN=()=>BAL.tutorial.steps.length;
+const tutCur=()=>S.tut<tutN()?BAL.tutorial.steps[S.tut]:null;
+const tutSkipNow=st=>!!st&&st.skip==='noLogin'&&!loginInfo().ready;
+function tutFinish(reward){
+  S.tut=tutN();
+  if(reward&&!S.tr){
+    const R=BAL.tutorial.reward;S.tr=1;S.crystals+=R.crystals;S.frags+=R.frags;
+    logTx('tut','crystals',R.crystals,'Tutorial');logTx('tut','frags',R.frags,'Tutorial');
+    toast(`🎁 Presente! +${R.crystals} ${ICON.crystal} +${R.frags} ${ICON.frag}`);snd('claim');
+  }
+  dirty=true;
+}
+function tutAdvance(){
+  if(S.tut>=tutN())return;
+  S.tut++;
+  while(S.tut<tutN()&&tutSkipNow(BAL.tutorial.steps[S.tut]))S.tut++;
+  if(S.tut>=tutN())tutFinish(true);
+  dirty=true;
+}
+function tutEvent(ev){const st=tutCur();if(st&&st.ev===ev)tutAdvance()}
+function tutRestart(){S.tut=0;dirty=true}
 function claimMq(k){
   const q=BAL.questExtra.find(x=>x.k===k),r=S.mq[k];if(!q)return;const d=mqDef(q);if(r.p<d.g)return;
   S.crystals+=d.gem;logTx('quest','crystals',d.gem,q.t);toast(`🎁 ${q.t}! +${d.gem} ${ICON.crystal}`);

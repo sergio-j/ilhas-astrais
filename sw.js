@@ -1,6 +1,6 @@
 // Service worker: cache-first simples para Ilhas Astrais.
 // Mude CACHE_NAME ao alterar arquivos em ASSETS para forçar atualização.
-const CACHE_NAME = 'ilhas-astrais-v3.18.0';
+const CACHE_NAME = 'ilhas-astrais-v3.20.0';
 
 const ASSETS = [
   './',
@@ -16,6 +16,7 @@ const ASSETS = [
   './js/game.js',
   './js/lair.js',
   './js/lair-ui.js',
+  './js/audio.js',
   './js/fx.js',
   './js/cloud.js',
   './js/online.js',
