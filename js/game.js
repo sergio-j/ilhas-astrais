@@ -23,7 +23,7 @@ const enhCost=k=>Math.floor(BAL.item.enhCost*Math.pow(BAL.item.enhGrowth,S.enh[k
 const petLvlCost=i=>S.pets[i]*Math.ceil(PETS[i].cost/BAL.pet.lvCostDiv);
 /* DPS de um companheiro (nível lv>0) e total; DPS total do herói + companheiros. */
 const petDpsOne=(i,st,lv)=>st.atk*PETS[i].mult*(1+BAL.pet.dpsPerLv*(lv-1));
-function petDps(st){let d=0;for(let i=0;i<PETS.length;i++)if(S.pets[i]>0)d+=petDpsOne(i,st,S.pets[i]);return d}
+function petDps(st){let d=0;if(!BAL.pet.enabled)return 0;for(let i=0;i<PETS.length;i++)if(S.pets[i]>0)d+=petDpsOne(i,st,S.pets[i]);return d}
 const totalDps=st=>(st.atk+st.mag)*st.spd*(1+st.crit*(BAL.combat.critMult-1))+petDps(st);
 
 /* ============ XP e classes ============ */

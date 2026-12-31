@@ -30,7 +30,7 @@ function sceneFx(dt){
 
 /* ---------- companheiros ---------- */
 let petSig='',lastHop=0;
-function activePets(){const a=[];for(let i=0;i<PETS.length;i++)if(S.pets[i]>0)a.push(i);return a.slice(-3)}
+function activePets(){const a=[];if(!BAL.pet.enabled)return a;for(let i=0;i<PETS.length;i++)if(S.pets[i]>0)a.push(i);return a.slice(-3)}
 function syncPets(){
   const a=activePets(),sig=a.join(',');
   if(sig===petSig)return;petSig=sig;

@@ -92,7 +92,7 @@ const BAL={
     recycleFrags:[0,0,0,1,1,1,2,2]
   },
   power:{atk:5,hp:.2,def:3,crit:2000,spd:1500,mag:4,dodge:1500,block:1200,pen:1500,ls:3000,regen:30000}, // pesos do "poder"
-  pet:{dpsPerLv:.2,lvCostDiv:2},
+  pet:{enabled:false,dpsPerLv:.2,lvCostDiv:2}, // enabled:false = companheiros DESLIGADOS (sem sprite na cena, sem dano, sem aba); os dados no save ficam guardados
   skills:[ // habilidades automáticas (id = índice). r = índice em RAR. Valor = base + perLv*nível. cd em s.
     {k:'rain',a:'slot_wand',t:'Dano em área',n:'Chuva Astral',i:'☄️',r:0,cd:8,dmg:{base:4,perLv:.4},st:{k:'burn',ch:.5}},                                // x (ATQ+mágico) em todos; chance de queimar
     {k:'heal',a:'crystal',t:'Cura',n:'Brilho Restaurador',i:'💚',r:1,cd:15,heal:{base:.35,perLv:.03},shield:{base:.2,perLv:0},castBelow:.65}, // fração do HP máx

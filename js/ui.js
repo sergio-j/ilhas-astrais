@@ -10,9 +10,6 @@ function buildTabs(){$('#tabs').innerHTML=TABS.map(([k,n,ic,fb])=>`<button data-
 function paintTabs(){const on=NAVOF[tab]||tab;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===on))}
 function go(t){if(t==='core'){t='summon';sumSec='item'} // atalho antigo do Núcleo -> Invocação, seção de equipamentos
   tab=t;paintTabs();lastSig='';render();const p=$('#panel');p.scrollTop=0;p.classList.remove('anim');void p.offsetWidth;p.classList.add('anim')}
-function buildQuick(){
-  $('#quick').innerHTML=[['gear','Inventário','menu_equip','🎒'],['skills','Habilidades','menu_skills','✨'],['summon','Invocação','core','🌀']].map(([t,n,ic,fb])=>`<button data-go="${t}">${aIcon(ic,fb,'',40)}<span class="ql">${n}</span><i class="dot" data-dot="q${t}"></i></button>`).join('');
-}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go)});
 $('#tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)go(b.dataset.tab)};
 /* bolinhas de notificação: algo novo para fazer */
@@ -23,8 +20,7 @@ function notifs(){
     gear:betterInInv(),
     summon:S.frags>=BAL.core.pull1||skillAnyAffordable(),
     skills:skillAnyAffordable()||(S.eq.some((x,j)=>x==null&&j<skillSlotsOpen())&&S.sk.some((l,i)=>l>0&&skillUsable(i)&&skillEquipped(i)<0)),
-    more:q.p()>=q.g,
-    qgear:betterInInv(),qskills:S.eq.some((x,j)=>x==null&&j<skillSlotsOpen())&&S.sk.some((l,i)=>l>0&&skillUsable(i)&&skillEquipped(i)<0),qsummon:S.frags>=BAL.core.pull1||skillAnyAffordable()
+    more:q.p()>=q.g
   };
 }
 function paintDots(){const n=notifs();document.querySelectorAll('[data-dot]').forEach(d=>d.classList.toggle('on',!!n[d.dataset.dot]))}
@@ -361,7 +357,7 @@ function paintCloudIcon(){
   e.title=c.state==='offline'?'Sem conexão':c.state==='sending'?'Enviando…':'Sincronizado';
 }
 async function boot(){
-  applyRaw(await storage.load());buildTabs();buildQuick();buildHud();paintTabs();
+  applyRaw(await storage.load());buildTabs();buildHud();paintTabs();
   const z0=zoneOf(S.stage);
   await Promise.all([loadUi(),loadArt([heroKey(),'enemy'+z0,'boss'+z0,'bg'+z0])]); // só o essencial bloqueia o início
   loadArt(Object.keys(SRC).filter(k=>!HAS[k])).then(()=>{refreshHeroArt();lastSig='';dirty=true}); // o resto carrega em segundo plano
