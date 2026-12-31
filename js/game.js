@@ -284,7 +284,7 @@ function tick(dt){
   const hdot=fxTick(heroFx,dt);
   heroHp=Math.min(st.hp,heroHp+st.hp*(BAL.hero.regenPct+st.regen)*dt)-hdot;
   if(heroHp<=0){die(st);return}
-  if(!stunned)for(let j=0;j<skillSlotsOpen();j++){const id=S.eq[j];if(id!=null&&S.sk[id]>0&&skillUsable(id)&&cds[id]<=0&&canCast(id,st))castSkill(id,st)}
+  if(!stunned&&S.autoSk)for(let j=0;j<skillSlotsOpen();j++){const id=S.eq[j];if(id!=null&&S.sk[id]>0&&skillUsable(id)&&cds[id]<=0&&canCast(id,st))castSkill(id,st)}
   if(!stunned){atkT+=dt*slowOf(heroFx);const iv=1/st.spd;
     while(atkT>=iv){const t=firstFoe();if(!t)break;atkT-=iv;hit(st,t)}}
   const pd=petDps(st),pt=firstFoe();

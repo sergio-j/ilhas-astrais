@@ -314,7 +314,7 @@ function uiFrame(){
 }
 /* faixa de habilidades: só mostra estado; o disparo é automático (tick) */
 function skillStrip(){
-  const sk=$('#skills'),open=skillSlotsOpen(),sig=S.eq.join(',')+'|'+open;
+  const sk=$('#skills'),open=skillSlotsOpen(),sig=S.eq.join(',')+'|'+open+'|'+S.autoSk;
   if(sig!==skStripSig){
     skStripSig=sig;
     sk.innerHTML=BAL.skillSlots.map((sl,j)=>{
@@ -322,7 +322,7 @@ function skillStrip(){
       const id=S.eq[j];
       if(id==null)return `<div class="sk empty" data-go="skills"><span class="si">＋</span>Vazio</div>`;
       return `<div class="sk" data-go="skills" style="--c:${skC(id)}" data-id="${id}"><span class="au">AUTO</span><span class="si">${skIco(id)}</span>${skShort(id)}<div class="cd"></div><div class="ct"></div></div>`;
-    }).join('');
+    }).join('')+`<button type="button" class="sk atg ${S.autoSk?'on':'off'}" data-tog="autosk" aria-pressed="${S.autoSk}" aria-label="Uso automático das habilidades: ${S.autoSk?'ligado':'desligado'}"><span class="at">AUTO</span><b>${S.autoSk?'ON':'OFF'}</b></button>`;
   }
   for(const el of sk.children){
     const id=el.dataset.id;if(id===undefined)continue;
@@ -335,6 +335,8 @@ function skillStrip(){
   }
 }
 
+/* 7ª bolinha: liga/desliga o disparo automático das habilidades (desligado = só ataque básico) */
+$('#skills').addEventListener('click',e=>{const t=e.target.closest('[data-tog="autosk"]');if(!t)return;e.stopPropagation();S.autoSk=!S.autoSk;skStripSig='';skillStrip();dirty=true;toast(S.autoSk?'Habilidades automáticas: ligadas':'Habilidades automáticas: desligadas (só ataque básico)')});
 /* ============ loop ============ */
 let lastT=0,accUI=0,accSave=0;
 function frame(t){

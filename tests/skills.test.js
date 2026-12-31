@@ -230,3 +230,16 @@ test('efeitos das novas: Impacto de Escudo atordoa, Tiro Venenoso envenena, Mete
     assert.ok(g.ev(`BAL.skills[${id}].dmg.base`) > 0);
   }
 });
+
+test('AUTO desligado: habilidades não disparam sozinhas; ligado dispara; padrão é ligado e persiste', () => {
+  const g = loadGame();
+  assert.equal(g.ev('S.autoSk'), true, 'padrão ligado');
+  g.ev('S.autoSk=false;heroHp=stats().hp;spawn();for(let i=0;i<40;i++){tick(.25);heroHp=stats().hp}');
+  assert.equal(g.ev('cds.every(c=>c===0)'), true, 'desligado: nenhuma recarga iniciou');
+  g.ev('S.autoSk=true;for(let i=0;i<40;i++){tick(.25);heroHp=stats().hp}');
+  assert.equal(g.ev('cds.some(c=>c>0)||castFlash.some(c=>c>0)'), true, 'ligado: a habilidade disparou');
+  g.ev('S.autoSk=false;applyRaw(JSON.parse(JSON.stringify(S)))');
+  assert.equal(g.ev('S.autoSk'), false, 'desligado persiste no salvar/carregar');
+  g.ev('applyRaw({v:BAL.version})');
+  assert.equal(g.ev('S.autoSk'), true, 'save sem o campo (antigo) abre ligado');
+});
