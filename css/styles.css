@@ -454,7 +454,7 @@ html,body{background:#2b1a0d;font-family:var(--f)}
 .unit .bar{position:absolute;left:10%;right:10%;width:auto;top:calc(100% + 4px);margin:0}
 #hero .bar{top:calc(100% + 4px)}
 #hero.atk{transform:translateX(22px)}
-.foe{animation:enter .85s cubic-bezier(.2,.7,.3,1) backwards}
+.foe{animation:enter .85s cubic-bezier(.25,.55,.45,1) backwards}
 @keyframes enter{from{transform:translateX(var(--ex,360px))}}
 /* ciclo de caminhada: pulo, inclinação e squash/stretch alternando passos (sprite único) */
 @keyframes walk{
@@ -678,3 +678,9 @@ html,body{background:#2b1a0d;font-family:var(--f)}
 #scene #hero.px img{image-rendering:pixelated;animation:none!important}
 #scene #hero.px.atk{transform:none!important} /* sem o avanço de 22-34px do golpe: o quadro pixel já mostra o golpe e o avanço fazia os pés deslizarem */
 @media (max-height:700px){#scene #hero.px{width:100px}}
+
+/* melee: o herói anda até o inimigo (js/fx.js meleeTick); sem o empurrão de golpe e com o ciclo de caminhada enquanto avança */
+#scene #hero.melee.atk{transform:none}
+#scene #hero.mv img{animation:walk .5s linear infinite}
+#scene #hero.px.mv img{animation:none}
+#scene.walk #hero img,#scene #hero.mv img{animation-duration:.38s}

@@ -99,3 +99,18 @@ test('regeneração por segundo no tick', () => {
   assert.ok(g.ev('heroHp') >= Math.min(esperado, st.hp) - 1e-6 - 40 * 0); // pode ter havido dano 0
   assert.ok(g.ev('heroHp') > antes);
 });
+
+test('inimigo ainda entrando (arrAt no futuro) não luta; ao chegar, a luta começa', () => {
+  const g = loadGame();
+  g.ev('spawn();heroHp=stats().hp');
+  const has = g.ev("typeof performance!=='undefined'");
+  if (!has) return; // ambiente sem relógio: a espera não se aplica
+  g.ev('for(const f of foes)f.arrAt=performance.now()+1e9');
+  const hp0 = g.ev('foes.map(f=>f.hp)');
+  g.ev('for(let i=0;i<20;i++)tick(.1)');
+  assert.deepEqual(g.ev('foes.map(f=>f.hp)'), hp0, 'chegando: sem dano nos inimigos');
+  assert.equal(g.ev('heroHp>=stats().hp'), true, 'chegando: sem dano no herói');
+  const k0 = g.ev('S.kills');
+  g.ev('for(const f of foes)f.arrAt=0;for(let i=0;i<20;i++)tick(.1)');
+  assert.ok(g.ev('S.kills') > k0 || g.ev('foes.some(f=>f.hp<f.max)'), 'chegou: a luta começa (dano ou abate)');
+});

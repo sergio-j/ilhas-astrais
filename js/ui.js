@@ -32,7 +32,7 @@ function uiEnemy(){
     e.w=Math.min(e.w,Math.round(sc.clientHeight*.64)||e.w); // chefe não estoura a cena baixa
     f.style.width=e.w+'px';f.style.right=e.right+'px';
     f.style.setProperty('--ex',(sc.clientWidth||400)+'px');
-    e.arrAt=performance.now()+(RM?0:ENTER_MS+e.t*300);f.style.animationDelay=(RM?0:e.t*300)+'ms'; // entra andando pela direita
+    e.arrAt=performance.now()+(RM?0:ENTER_MS+e.t*300);f.style.animationDelay=(RM?0:e.t*300)+'ms';f.style.animationDuration=(RM?0:ENTER_MS)+'ms'; // entra andando pela direita
     f.innerHTML='<div class="sh"></div><img alt="Inimigo" width="84" height="84" decoding="async"><div class="fxi"></div><div class="bar"><i></i></div>';
     setImg(f.querySelector('img'),(e.boss?'boss':'enemy')+e.z);
     sc.insertBefore(f,$('#sfx'));e.el=f;e.bar=f.querySelector('.bar i');e.fxEl=f.querySelector('.fxi');

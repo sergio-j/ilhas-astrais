@@ -128,6 +128,8 @@ function fxList(fx){return Object.keys(STATUS_ICON).filter(k=>hasFx(fx,k))}
 /* ============ combate ============ */
 let foes=[],heroHp=BAL.hero.baseHp,atkT=0,petT=0,spawnT=0,toastT=0;
 const firstFoe=()=>{for(const f of foes)if(f.hp>0)return f;return null};
+/* só apresentação: o inimigo ainda está entrando andando (arrAt = quando chega). Enquanto isso ninguém ataca nem recebe dano; sem a cena (testes) arrAt não existe e nada espera. */
+const arriving=f=>!!(f&&f.arrAt&&typeof performance!=='undefined'&&performance.now()<f.arrAt);
 const isBossStage=()=>S.stage%BAL.stage.bossEvery===0;
 function waveSize(){
   const W=BAL.combat.waveMax,N=BAL.stage.bossKillsNeeded;
@@ -214,7 +216,7 @@ function castSkill(i,st){
 function manualCast(id){
   if(S.autoSk||!skillUsable(id)||!(S.sk[id]>0)||cds[id]>0)return false;
   if(!S.eq.slice(0,skillSlotsOpen()).includes(id))return false;
-  if(isStunned(heroFx)||!foes.length)return false;
+  if(isStunned(heroFx)||!foes.length||arriving(firstFoe()))return false;
   const d=BAL.skills[id];
   if(d.dmg&&!firstFoe())return false;
   if(d.buff&&buff>0)return false;
@@ -297,8 +299,9 @@ function tick(dt){
   const hdot=fxTick(heroFx,dt);
   heroHp=Math.min(st.hp,heroHp+st.hp*(BAL.hero.regenPct+st.regen)*dt)-hdot;
   if(heroHp<=0){die(st);return}
-  if(!stunned&&S.autoSk)for(let j=0;j<skillSlotsOpen();j++){const id=S.eq[j];if(id!=null&&S.sk[id]>0&&skillUsable(id)&&cds[id]<=0&&canCast(id,st))castSkill(id,st)}
-  if(!stunned){atkT+=dt*slowOf(heroFx);const iv=1/st.spd;
+  const hold=arriving(firstFoe()); // 1º inimigo ainda chegando: espera
+  if(!stunned&&!hold&&S.autoSk)for(let j=0;j<skillSlotsOpen();j++){const id=S.eq[j];if(id!=null&&S.sk[id]>0&&skillUsable(id)&&cds[id]<=0&&canCast(id,st))castSkill(id,st)}
+  if(!stunned&&!hold){atkT+=dt*slowOf(heroFx);const iv=1/st.spd;
     while(atkT>=iv){const t=firstFoe();if(!t)break;atkT-=iv;hit(st,t)}}
   const pd=petDps(st),pt=firstFoe();
   if(pd>0&&pt){pt.hp-=pd*dt;petT+=dt;if(petT>=1){petT=0;flt(fmt(pd),'pet')}}
@@ -306,7 +309,7 @@ function tick(dt){
   for(const f of foes.slice())if(f.hp<=0)kill(f);
   if(!foes.length){spawnT=C.spawnDelay;return}
   for(const f of foes){
-    if(isStunned(f.fx))continue;
+    if(isStunned(f.fx)||arriving(f))continue;
     f.t+=dt*slowOf(f.fx);
     if(f.t>=C.foeAtkInterval){f.t-=C.foeAtkInterval;foeAttack(st,f)}
   }

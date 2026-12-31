@@ -3,8 +3,8 @@
    - fundo em rolagem infinita (4 faixas alternadas normal/espelhada = sem emenda) + faixa de chão em parallax
    - herói e inimigos andando enquanto a leva chega; pets seguindo o herói; efeitos de habilidade (WAAPI) */
 const RM=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
-const ENTER_MS=850; // tempo que os inimigos levam para entrar andando
-const SCN={x:0,sp:0,W:0,walk:false,fight:false,buffed:false};
+const ENTER_MS=2000; // tempo que os inimigos levam para entrar andando (devagar: dá tempo de ver o herói correr)
+const SCN={x:0,sp:0,W:0,walk:false,fight:false,buffed:false,hx:0,mv:false}; // hx = avanço do herói melee (px); mv = andando até o alvo
 function sceneW(){const w=$('#scene').clientWidth;if(w)SCN.W=w;return SCN.W}
 addEventListener('resize',()=>{SCN.W=0});
 /* chamado a cada quadro (dt em s) */
@@ -17,7 +17,7 @@ function sceneFx(dt){
   SCN.sp+=(target-SCN.sp)*Math.min(1,dt*(target?4:3));
   if(SCN.sp<.015)SCN.sp=0;
   if(SCN.sp>0){
-    SCN.x=(SCN.x+SCN.sp*dt*50)%(2*W);SCN.g=((SCN.g||0)+SCN.sp*dt*130)%80;
+    SCN.x=(SCN.x+SCN.sp*dt*115)%(2*W);SCN.g=((SCN.g||0)+SCN.sp*dt*270)%80; // rolagem rápida = o herói corre
     $('#bgimg').style.transform=`translate3d(${-SCN.x.toFixed(1)}px,0,0)`;
     $('#gnd i').style.transform=`translate3d(${-SCN.g.toFixed(1)}px,0,0)`;
   }
@@ -26,7 +26,25 @@ function sceneFx(dt){
   if(!moving!==SCN.fight){SCN.fight=!moving;sc.classList.toggle('fight',!moving)}
   const bf=buff>0;if(bf!==SCN.buffed){SCN.buffed=bf;$('#hero').classList.toggle('buffed',bf)}
   for(const f of foes){const w=now<f.arrAt;if(f.el&&f.wk!==w){f.wk=w;f.el.classList.toggle('walk',w)}}
+  meleeTick(dt,moving);
   pixelHeroTick(now);
+}
+/* classe corpo a corpo: quando os inimigos chegam o herói ANDA até o primeiro e volta quando a leva acaba (só visual) */
+function meleeTick(dt,moving){
+  const h=$('#hero'),M=BAL.ui.melee,melee=M.classes.includes(S.cls||'');
+  h.classList.toggle('melee',melee);
+  let target=0;
+  if(melee&&!moving){
+    const t=firstFoe();
+    if(t&&t.el){
+      const sw=sceneW(),home=parseFloat(getComputedStyle(h).left)||0,foeLeft=sw-t.right-t.w;
+      target=Math.max(0,foeLeft-M.gap-(home+h.offsetWidth)); // até a borda do inimigo
+    }
+  }
+  const d=target-SCN.hx,sp=(d>0?M.speed:M.back)*dt;
+  SCN.hx=RM||Math.abs(d)<=sp?target:SCN.hx+Math.sign(d)*sp;
+  h.style.marginLeft=SCN.hx.toFixed(1)+'px';
+  const mv=Math.abs(target-SCN.hx)>1;if(mv!==SCN.mv){SCN.mv=mv;h.classList.toggle('mv',mv)}
 }
 /* herói em pixel art (visão de lado, só virado para a direita): parado / andar A-B / preparar-golpear, por estado da cena */
 const PXDIR='assets/characters/pixel/aventureiro/e_',PXF=['parado','andar_a','andar_b','atk_prep','atk_golpe'],PXI={};
@@ -35,8 +53,8 @@ function pixelHeroTick(now){
   if(!BAL.ui.pixelHero){if(h.classList.contains('px')){h.classList.remove('px');refreshHeroArt()}return}
   if(!h.classList.contains('px')){h.classList.add('px');for(const n of PXF){PXI[n]=new Image();PXI[n].src=PXDIR+n+'.png'}}
   const da=now-heroAtkAt;let f='parado';
-  if(da<110)f='atk_prep';else if(da<280)f='atk_golpe';
-  else if(SCN.walk)f=['andar_a','parado','andar_b','parado'][Math.floor(now/130)%4];
+  if(!SCN.mv&&da<110)f='atk_prep';else if(!SCN.mv&&da<280)f='atk_golpe';
+  else if(SCN.walk||SCN.mv)f=['andar_a','parado','andar_b','parado'][Math.floor(now/95)%4];
   const im=h.querySelector('img'),u=PXDIR+f+'.png';if(im.getAttribute('src')!==u)im.src=u;
 }
 
