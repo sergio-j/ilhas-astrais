@@ -11,8 +11,10 @@ label{display:flex;gap:6px;align-items:center}
 <div><button id="atk">Atacar (espaço)</button> <label><input type="checkbox" id="auto" checked>Passeio automático</label> <label>Altura <input type="range" id="sz" min="60" max="200" value="110"><span id="szv">110</span>px</label></div>
 <div style="opacity:.8">Setas/WASD andam. Esquerda = a mesma imagem espelhada. Ciclo de 4 quadros: andar A, parado, andar B, parado. Só a direção DIREITA existe por enquanto.</div>
 <script>
+const PD=new URLSearchParams(location.search).get('c')||'aventureiro';
+(function(){const o=['aventureiro','aventureiro_m','aventureiro_f','espadachim_m','espadachim_f','cavaleiro_m','cavaleiro_f','ladino_m','ladino_f','assassino_m','assassino_f','arqueiro_m','arqueiro_f','cacador_m','cacador_f','mago_m','mago_f','arcanista_m','arcanista_f'];const b=document.createElement('div');b.style.cssText='position:fixed;top:6px;left:6px;z-index:9;font:13px sans-serif;color:#fff';b.innerHTML=o.map(k=>`<a href="?c=${k}" style="color:${k===PD?'#ffd23f':'#9cf'};margin-right:10px">${k}</a>`).join('');document.body.appendChild(b)})();
 const N=['parado','andar_a','andar_b','atk_prep','atk_golpe'],IM={};let ok=0;
-N.forEach(n=>{const i=new Image();i.onload=()=>{if(++ok===N.length)requestAnimationFrame(loop)};i.src=n==='x'?'':'aventureiro/e_'+n+'.png';IM[n]=i});
+N.forEach(n=>{const i=new Image();i.onload=()=>{if(++ok===N.length)requestAnimationFrame(loop)};i.src=n==='x'?'':PD+'/e_'+n+'.png';IM[n]=i});
 const cv=document.getElementById('c'),cx=cv.getContext('2d');cx.imageSmoothingEnabled=false;
 let x=320,y=250,face=1,up=false,moving=false,t=0,atk=0,keys={},tgt=320,dummyHp=1;
 const sz=document.getElementById('sz');sz.oninput=()=>document.getElementById('szv').textContent=sz.value;
