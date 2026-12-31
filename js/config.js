@@ -127,7 +127,8 @@ const BAL={
     maxRefund:{frags:1}                                // cópia extra de skill no nível máx. devolve fragmentos
   },
   skillSlots:[{lv:1,stage:1},{lv:8,stage:5},{lv:20,stage:15},{lv:35,stage:30},{lv:45,stage:35},{lv:60,stage:50}], // 6 slots; slot desbloqueia com nível E fase (melhor)
-  ui:{castFlash:.5,
+  ui:{projectiles:false, // false = sem flecha/orbe/corte voando até o alvo (só o número de dano e um brilho curto no impacto); true religa
+    castFlash:.5,
     proj:{minMs:200,maxMs:300,msPerPx:.35,baseMs:170,stagger:70,max:14,volley:[1,2,3,4,5,6]}, // projéteis do herói: duração (ms) = base+dist*msPerPx limitada a min..max; stagger = atraso entre disparos no mesmo quadro; volley = flechas visuais do Arqueiro por evolução (etapa 1: 0..2; etapa 2: 3..5)
     slashMs:170},                  // golpe curto do Guardião
   chat:{max:80,heightPx:84,heightSmallPx:52}, // linhas máx. do log de batalha; altura da área de rolagem (px)

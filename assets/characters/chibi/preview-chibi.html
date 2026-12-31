@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Preview chibi — Aventureiro</title>
+<style>
+body{margin:0;background:#241c3a;color:#fff3cf;font:600 14px system-ui;display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px}
+canvas{background:linear-gradient(#8fd3ff 0 45%,#6fb85a 45%);border:4px solid #6b4423;border-radius:8px;max-width:100%}
+button{font:700 14px system-ui;padding:8px 14px;border-radius:8px;border:2px solid #d3a04a;background:#4a2d17;color:#ffd96a}
+label{display:flex;gap:6px;align-items:center}
+</style></head><body>
+<canvas id="c" width="640" height="360"></canvas>
+<div><button id="atk">Atacar (espaço)</button> <label><input type="checkbox" id="auto" checked>Passeio automático</label> <label>Altura <input type="range" id="sz" min="60" max="200" value="110"><span id="szv">110</span>px</label></div>
+<div style="opacity:.8">Setas/WASD andam. Esquerda = a mesma imagem espelhada. Para cima usa o quadro de costas.</div>
+<script>
+const N=['andar_a','andar_b','parado','atk_prep','atk_golpe','costas'],IM={};let ok=0;
+N.forEach(n=>{const i=new Image();i.onload=()=>{if(++ok===N.length)requestAnimationFrame(loop)};i.src=n==='x'?'':'aventureiro/'+n+'.png';IM[n]=i});
+const cv=document.getElementById('c'),cx=cv.getContext('2d');cx.imageSmoothingQuality='high';
+let x=320,y=250,face=1,up=false,moving=false,t=0,atk=0,keys={},tgt=320,dummyHp=1;
+const sz=document.getElementById('sz');sz.oninput=()=>document.getElementById('szv').textContent=sz.value;
+document.getElementById('atk').onclick=()=>{if(!atk)atk=.34};
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=1;if(e.key===' '){e.preventDefault();if(!atk)atk=.34}});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
+let last=0,nextAtk=2.5;
+function loop(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;t+=dt;
+  let dx=(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.a?1:0),dy=(keys.arrowdown||keys.s?1:0)-(keys.arrowup||keys.w?1:0);
+  if(document.getElementById('auto').checked&&!dx&&!dy){ // passeio: vai e volta, ataca de vez em quando
+    if(Math.abs(x-tgt)<4){tgt=x<320?560:80;nextAtk-=1;if(nextAtk<=0){nextAtk=2;if(!atk)atk=.34}}dx=Math.sign(tgt-x)*(atk?0:1);dy=0}
+  if(atk>0){atk-=dt;dx=dy=0;if(atk<0)atk=0}
+  moving=!!(dx||dy);if(dx)face=dx>0?1:-1;up=dy<0&&!dx;
+  x=Math.max(40,Math.min(600,x+dx*110*dt));y=Math.max(200,Math.min(330,y+dy*80*dt));
+  draw();requestAnimationFrame(loop)}
+function pick(){ if(atk>0)return atk>.17?'atk_prep':'atk_golpe';
+  if(moving)return up?'costas':(Math.floor(t*6)%2?'andar_b':'andar_a'); return 'parado'}
+function draw(){cx.clearRect(0,0,640,360);const h=+sz.value,n=pick(),im=IM[n],w=im.width*h/im.height;
+  // sombra
+  cx.fillStyle='#0004';cx.beginPath();cx.ellipse(x,y+2,w*.28,8,0,0,7);cx.fill();
+  // balanço ao andar (quique) e avanço no golpe
+  let by=moving?-Math.abs(Math.sin(t*12))*6:Math.sin(t*3)*1.5, bx=atk>0&&atk<=.17?face*10:0;
+  cx.save();cx.translate(x+bx,y+by);cx.scale(face,1);cx.drawImage(im,-w/2,-h,w,h);cx.restore();
+  cx.fillStyle='#fff';cx.font='12px system-ui';cx.fillText('quadro: '+n,8,16)}
+</script></body></html>

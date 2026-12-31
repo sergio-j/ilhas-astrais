@@ -89,6 +89,7 @@ function shoot(f,cb){
     sfx('imp',x1,y1,[{transform:T(0,0,.25),opacity:.9},{transform:T(0,0,.75),opacity:0}],{duration:200});
     cb();
   };
+  if(!BAL.ui.projectiles){land();return} // projéteis desligados: o dano aparece direto no alvo
   if(S.cls==='guard')pjSlash(x1,y1,BAL.ui.slashMs,delay,land);
   else if(S.cls==='hunter'){
     const n=Math.min(P.volley[(tierOf(S)===2?3:0)+classTier()]||1,Math.max(1,P.max-pjN));
