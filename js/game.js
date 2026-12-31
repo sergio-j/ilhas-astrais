@@ -219,8 +219,10 @@ function canCast(i,st){
 /* ---------- slots e coleção de habilidades ---------- */
 const skillSlotsOpen=()=>skillSlotsOpenFor(S);
 const skillEquipped=id=>S.eq.indexOf(id);
+/* habilidade com 'cls' é exclusiva dessa classe (id interno, vale nas 2 etapas); sem 'cls' = genérica. Sem classe só as genéricas. */
+const skillUsable=id=>{const c=BAL.skills[id].cls;return !c||c===S.cls};
 function equipSkill(id,slot){
-  if(!S.sk[id]||slot<0||slot>=skillSlotsOpen())return false;
+  if(!S.sk[id]||!skillUsable(id)||slot<0||slot>=skillSlotsOpen())return false;
   const cur=S.eq[slot],old=S.eq.indexOf(id);
   if(old>=0)S.eq[old]=cur===undefined?null:cur; // troca de lugar
   S.eq[slot]=id;dirty=true;return true;
@@ -243,7 +245,8 @@ function skillGain(id){
   return{id,isNew:false,up,max:false};
 }
 /* pesos de raridade (índice RAR -> peso) e chance de cada habilidade (uniforme dentro da raridade) */
-const skillWeights=()=>BAL.skillGacha.weights.filter(([r])=>BAL.skills.some(d=>d.r===r));
+const skillPool=r=>BAL.skills.map((d,i)=>d.r===r&&skillUsable(i)?i:-1).filter(i=>i>=0); // habilidades de uma raridade que a classe atual pode usar
+const skillWeights=()=>BAL.skillGacha.weights.filter(([r])=>skillPool(r).length>0);
 const skillPityLeft=()=>Math.max(0,BAL.skillGacha.pityAt-S.spity);
 function skillRollRar(){
   const G=BAL.skillGacha,min=S.spity>=G.pityAt-1?G.pityMinRar:0,w=skillWeights().filter(([r])=>r>=min);
@@ -253,7 +256,7 @@ function skillRollRar(){
   return w[w.length-1][0];
 }
 function skillRoll(){
-  const r=skillRollRar(),pool=BAL.skills.map((d,i)=>d.r===r?i:-1).filter(i=>i>=0);
+  const r=skillRollRar(),pool=skillPool(r);
   return pool[Math.floor(rand()*pool.length)];
 }
 const skillCost=(cur,n)=>BAL.skillGacha.cost[cur][n>=BAL.skillGacha.pulls.ten?'ten':'one'];
@@ -281,7 +284,7 @@ function tick(dt){
   const hdot=fxTick(heroFx,dt);
   heroHp=Math.min(st.hp,heroHp+st.hp*(BAL.hero.regenPct+st.regen)*dt)-hdot;
   if(heroHp<=0){die(st);return}
-  if(!stunned)for(let j=0;j<skillSlotsOpen();j++){const id=S.eq[j];if(id!=null&&S.sk[id]>0&&cds[id]<=0&&canCast(id,st))castSkill(id,st)}
+  if(!stunned)for(let j=0;j<skillSlotsOpen();j++){const id=S.eq[j];if(id!=null&&S.sk[id]>0&&skillUsable(id)&&cds[id]<=0&&canCast(id,st))castSkill(id,st)}
   if(!stunned){atkT+=dt*slowOf(heroFx);const iv=1/st.spd;
     while(atkT>=iv){const t=firstFoe();if(!t)break;atkT-=iv;hit(st,t)}}
   const pd=petDps(st),pt=firstFoe();

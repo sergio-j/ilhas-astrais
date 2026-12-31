@@ -164,7 +164,7 @@ h3{margin:4px 0 8px;font-size:15px;color:#ffe08a}
 .empty-st{text-align:center;padding:22px 10px;opacity:.75;font-size:14px;background:#17102e55;border-radius:12px;border:2px dashed #5b4a99}
 .cmbt .buy.off{opacity:.8}
 /* habilidades */
-.sks{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+.sks{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px} /* 6 espaços = 2 linhas de 3 */
 .ssl{aspect-ratio:.9;border-radius:12px;background:#17102e;border:3px solid var(--c,#5b4a99);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:11px;gap:2px;padding:3px;cursor:pointer;position:relative;box-shadow:inset 0 0 9px var(--c,transparent)}
 .ssl .si{font-size:28px;line-height:1}
 .ssl.lock{opacity:.5;border-style:dashed;cursor:default}

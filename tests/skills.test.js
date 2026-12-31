@@ -3,9 +3,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { loadGame } = require('./helpers');
 
-test('tabela de habilidades: 8 habilidades, todas as raridades do gacha cobertas', () => {
+test('tabela de habilidades: 19 habilidades, todas as raridades do gacha cobertas', () => {
   const g = loadGame();
-  assert.equal(g.ev('BAL.skills.length'), 8);
+  assert.equal(g.ev('BAL.skills.length'), 19);
   assert.equal(g.ev('skillWeights().length'), g.ev('BAL.skillGacha.weights.length'));
   for (const t of ['Dano em área', 'Cura', 'Escudo', 'Buff', 'Debuff']) assert.ok(g.ev('BAL.skills.some(d=>d.t==="' + t + '")'), t);
 });
@@ -99,17 +99,17 @@ test('migração v2 -> v3: habilidades antigas mantidas, 1 equipada por slot abe
   assert.deepEqual([...s.sk].slice(0, 3), [3, 2, 1]);
   assert.equal(s.sk.length, g.ev('BAL.skills.length'));
   assert.equal(s.sk.slice(3).every(l => l === 0), true);
-  assert.deepEqual([...s.eq], [0, 1, null, null]); // lvl 12 e fase 8 => 2 slots
+  assert.deepEqual([...s.eq], [0, 1, null, null, null, null]); // lvl 12 e fase 8 => 2 slots
   // save v2 padrão (só Chuva Astral)
   g.ctx.__o = { v: 2, sk: [1, 0, 0] };
-  assert.deepEqual([...g.ev('sanitize(migrate(__o))').eq], [0, null, null, null]);
+  assert.deepEqual([...g.ev('sanitize(migrate(__o))').eq], [0, null, null, null, null, null]);
 });
 
 test('sanitize de eq rejeita lixo e habilidades não possuídas', () => {
   const g = loadGame();
   g.ctx.__o = { v: 3, lvl: 60, best: 99, stage: 99, sk: [1, 0, 2, 0, 0, 0, 0, 0], eq: [7, 2, 2, 'x'] };
   const s = g.ev('sanitize(migrate(__o))');
-  assert.deepEqual([...s.eq], [null, 2, null, null]);
+  assert.deepEqual([...s.eq], [null, 2, null, null, null, null]);
 });
 
 test('combate dispara automaticamente a habilidade equipada', () => {
@@ -176,7 +176,57 @@ test('reciclar dá fragmentos e desequipar respeita capacidade', () => {
 
 test('save/load preserva habilidades e bloqueio de itens', () => {
   const g = loadGame({ seed: 5 });
-  g.ev('S=fresh();S.sk[3]=2;S.cp[3]=1;S.spity=7;S.lvl=30;S.best=20;S.eq=[3,0,null,null];S.inv=[mkItem(SLOTS[0],2,2)];S.inv[0].lk=1;save();load()');
+  g.ev('S=fresh();S.sk[3]=2;S.cp[3]=1;S.spity=7;S.lvl=30;S.best=20;S.eq=[3,0,null,null,null,null];S.inv=[mkItem(SLOTS[0],2,2)];S.inv[0].lk=1;save();load()');
   assert.equal(g.ev('S.sk[3]'), 2); assert.equal(g.ev('S.cp[3]'), 1); assert.equal(g.ev('S.spity'), 7);
-  assert.equal(g.ev('JSON.stringify(S.eq)'), '[3,0,null,null]'); assert.equal(g.ev('S.inv[0].lk'), 1);
+  assert.equal(g.ev('JSON.stringify(S.eq)'), '[3,0,null,null,null,null]'); assert.equal(g.ev('S.inv[0].lk'), 1);
+});
+
+test('habilidades por classe: exclusivas só caem e só equipam para a classe; genéricas valem para todos', () => {
+  const g = loadGame({ seed: 4 });
+  const excl = g.ev('BAL.skills.map((d,i)=>d.cls?i:-1).filter(i=>i>=0)');
+  const gen = g.ev('BAL.skills.map((d,i)=>d.cls?-1:i).filter(i=>i>=0)');
+  assert.equal(excl.length, 9); assert.ok(gen.length >= 10);
+  for (const [cls, n] of [['guard', 3], ['hunter', 3], ['arcane', 3]]) assert.equal(g.ev(`BAL.skills.filter(d=>d.cls==="${cls}").length`), n);
+  // sem classe: só genéricas no gacha
+  g.ev('S=fresh();S.cls=""');
+  for (let i = 0; i < 400; i++) assert.ok(!g.ev('BAL.skills[skillRoll()].cls'), 'sem classe sorteou exclusiva');
+  // cada classe: nunca sorteia a exclusiva de outra, e sorteia todas as suas
+  for (const cls of ['guard', 'hunter', 'arcane']) {
+    g.ev(`S=fresh();S.cls="${cls}"`);
+    const vistos = new Set();
+    for (let i = 0; i < 4000; i++) { const id = g.ev('skillRoll()'); vistos.add(id); const c = g.ev(`BAL.skills[${id}].cls`); assert.ok(!c || c === cls, `${cls} sorteou habilidade de ${c}`); }
+    for (const id of g.ev(`BAL.skills.map((d,i)=>d.cls==="${cls}"?i:-1).filter(i=>i>=0)`)) assert.ok(vistos.has(id), `${cls} nunca sorteou a sua exclusiva ${id}`);
+    // toda raridade do gacha tem ao menos 1 habilidade para a classe (senão o peso some e a garantia quebra)
+    assert.equal(g.ev('skillWeights().length'), g.ev('BAL.skillGacha.weights.length'));
+  }
+});
+
+test('habilidade exclusiva não equipa nem dispara em outra classe', () => {
+  const g = loadGame({ seed: 4 });
+  const bolt = g.ev('BAL.skills.findIndex(d=>d.k==="bolt")'); // exclusiva do Arcanista
+  g.ev(`S=fresh();S.cls="hunter";S.lvl=60;S.best=60;S.sk[${bolt}]=3`);
+  assert.equal(g.ev(`equipSkill(${bolt},1)`), false);
+  g.ev(`S.eq[1]=${bolt};cds=cdsNew();spawn();foes.forEach(f=>f.hp=f.max)`);
+  g.ev('tick(.05)');
+  assert.equal(g.ev(`cds[${bolt}]`), 0, 'disparou habilidade de outra classe');
+  g.ev('S.cls="arcane"');
+  assert.equal(g.ev(`equipSkill(${bolt},2)`), true);
+});
+
+test('6 espaços de habilidade: abrem por nível e fase', () => {
+  const g = loadGame();
+  assert.equal(g.ev('BAL.skillSlots.length'), 6);
+  g.ev('S=fresh();S.lvl=99;S.best=999');
+  assert.equal(g.ev('skillSlotsOpen()'), 6);
+  g.ev('S.lvl=44;S.best=999');
+  assert.equal(g.ev('skillSlotsOpen()'), 4);
+});
+
+test('efeitos das novas: Impacto de Escudo atordoa, Tiro Venenoso envenena, Meteoro queima', () => {
+  const g = loadGame({ seed: 9 });
+  for (const [k, status] of [['bash', 'stun'], ['venom', 'poison'], ['meteor', 'burn'], ['gale', 'freeze']]) {
+    const id = g.ev(`BAL.skills.findIndex(d=>d.k==="${k}")`);
+    assert.equal(g.ev(`BAL.skills[${id}].st.k`), status);
+    assert.ok(g.ev(`BAL.skills[${id}].dmg.base`) > 0);
+  }
 });

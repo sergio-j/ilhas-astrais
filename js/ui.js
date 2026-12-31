@@ -22,9 +22,9 @@ function notifs(){
     hero:(!S.cls&&S.lvl>=BAL.classLevel)||canPromote()||tpFree()>0,
     gear:betterInInv(),
     summon:S.frags>=BAL.core.pull1||skillAnyAffordable(),
-    skills:skillAnyAffordable()||(S.eq.some((x,j)=>x==null&&j<skillSlotsOpen())&&S.sk.some((l,i)=>l>0&&skillEquipped(i)<0)),
+    skills:skillAnyAffordable()||(S.eq.some((x,j)=>x==null&&j<skillSlotsOpen())&&S.sk.some((l,i)=>l>0&&skillUsable(i)&&skillEquipped(i)<0)),
     more:q.p()>=q.g,
-    qgear:betterInInv(),qskills:S.eq.some((x,j)=>x==null&&j<skillSlotsOpen())&&S.sk.some((l,i)=>l>0&&skillEquipped(i)<0),qsummon:S.frags>=BAL.core.pull1||skillAnyAffordable()
+    qgear:betterInInv(),qskills:S.eq.some((x,j)=>x==null&&j<skillSlotsOpen())&&S.sk.some((l,i)=>l>0&&skillUsable(i)&&skillEquipped(i)<0),qsummon:S.frags>=BAL.core.pull1||skillAnyAffordable()
   };
 }
 function paintDots(){const n=notifs();document.querySelectorAll('[data-dot]').forEach(d=>d.classList.toggle('on',!!n[d.dataset.dot]))}
@@ -227,6 +227,8 @@ function summonHtml(){
 }
 /* ---------- habilidades ---------- */
 const skC=id=>RAR[BAL.skills[id].r].c;
+/* nome curto no rótulo dos espaços/ícones: campo 's' da habilidade ou a 1ª palavra do nome (s evita colisão: 'Chuva Astral' x 'Chuva de Flechas') */
+const skShort=x=>{const d=typeof x==='number'?BAL.skills[x]:x;return d.s||d.n.split(' ')[0]};
 function skillsHtml(){
   const G=BAL.skillGacha,open=skillSlotsOpen();
   let h=`<h3>Habilidades equipadas</h3><p class="mini" style="margin-top:-4px">Disparam sozinhas, em ordem, assim que a recarga termina. Toque num espaço para trocar.</p><div class="sks">`;
@@ -234,16 +236,17 @@ function skillsHtml(){
     if(j>=open){h+=`<div class="ssl lock"><span class="si">${uiIcon('lock','🔒')}</span><b>Nv ${sl.lv}</b>Fase ${sl.stage}</div>`;return}
     const id=S.eq[j];
     h+=id==null?`<div class="ssl empty" data-act="sslot" data-arg="${j}"><span class="si">＋</span>Vazio</div>`
-      :`<div class="ssl" style="--c:${skC(id)}" data-act="sslot" data-arg="${j}"><span class="si">${skIco(id)}</span><b>${SKILLS[id].n.split(' ')[0]}</b>Nv ${S.sk[id]}</div>`;
+      :`<div class="ssl" style="--c:${skC(id)}" data-act="sslot" data-arg="${j}"><span class="si">${skIco(id)}</span><b>${skShort(id)}</b>Nv ${S.sk[id]}</div>`;
   });
   h+=`</div><div class="card"><div class="ic">✨</div><div class="tx"><b>Invocar novas habilidades</b><span>A invocação de habilidades fica no menu Invocação, junto dos equipamentos.</span></div><button class="buy gem" data-act="gosk">Ir</button></div>`;
-  const found=S.sk.filter(l=>l>0).length;
-  h+=`<h3>Coleção (${found}/${SKILLS.length})</h3><div class="grid4">`;
-  SKILLS.forEach((d,id)=>{
-    const lv=S.sk[id];
+  const usable=SKILLS.map((_,i)=>i).filter(skillUsable); // coleção: genéricas + as da sua classe (as exclusivas de outras classes não aparecem)
+  const found=usable.filter(i=>S.sk[i]>0).length;
+  h+=`<h3>Coleção (${found}/${usable.length})</h3><div class="grid4">`;
+  usable.forEach(id=>{
+    const d=SKILLS[id],lv=S.sk[id];
     if(!lv){h+=`<div class="skc un" data-act="skill" data-arg="${id}"><span class="si">❔</span>???<br>${RAR[d.r].n}</div>`;return}
     const mx=lv>=G.maxLv,need=skCopiesNeed(lv),e=skillEquipped(id)>=0;
-    h+=`<div class="skc" style="--c:${skC(id)}" data-act="skill" data-arg="${id}"><em class="lvb" style="font-style:normal">Nv ${lv}${mx?' MAX':''}</em>${e?'<span class="eqb">EQ</span>':''}<span class="si" style="margin-top:8px">${skIco(id)}</span>${d.n.split(' ')[0]}<div class="cpb"><i style="width:${mx?100:S.cp[id]/need*100}%"></i></div><small style="opacity:.7">${mx?'—':S.cp[id]+'/'+need}</small></div>`;
+    h+=`<div class="skc" style="--c:${skC(id)}" data-act="skill" data-arg="${id}"><em class="lvb" style="font-style:normal">Nv ${lv}${mx?' MAX':''}</em>${e?'<span class="eqb">EQ</span>':''}<span class="si" style="margin-top:8px">${skIco(id)}</span>${skShort(d)}<div class="cpb"><i style="width:${mx?100:S.cp[id]/need*100}%"></i></div><small style="opacity:.7">${mx?'—':S.cp[id]+'/'+need}</small></div>`;
   });
   return h+`</div>`;
 }
@@ -256,7 +259,9 @@ function skillSummonHtml(){
     <div class="row2"><button class="buy ${can1?'':'off'}" data-act="sum" data-arg="${one}">Invocar ×${one}<br>${sym} ${cc.one}</button><button class="buy ${can10?'':'off'}" data-act="sum" data-arg="${ten}">Invocar ×${ten}<br>${sym} ${cc.ten}</button></div>
     <div class="row2"><button class="buy gem" data-act="sprob">📊 Probabilidades</button><button class="buy gem" data-go="skills">🎒 Minhas habilidades</button></div></div>`;
 }
-function skillCard(id,extra){const d=SKILLS[id];return `<div class="cmb" style="--c:${skC(id)}"><div class="cmt"><div class="slot" style="--c:${skC(id)};width:52px;flex:none"><span class="si">${skIco(id)}</span></div><div><b style="color:${skC(id)}">${d.n}</b><br><span style="font-size:12px">${RAR[d.r].n} · ${SKILL_TYPE(d)} · Recarga ${d.cd}s</span></div></div>${extra||''}</div>`}
+/* etiqueta "Exclusiva: Caçador" (nome da etapa atual da classe) ou "Todas as classes" */
+const skClsTag=d=>d.cls?`Exclusiva: ${clsName(d.cls,S.cls===d.cls?tierOf(S):1)}`:'Todas as classes';
+function skillCard(id,extra){const d=SKILLS[id];return `<div class="cmb" style="--c:${skC(id)}"><div class="cmt"><div class="slot" style="--c:${skC(id)};width:52px;flex:none"><span class="si">${skIco(id)}</span></div><div><b style="color:${skC(id)}">${d.n}</b><br><span style="font-size:12px">${RAR[d.r].n} · ${SKILL_TYPE(d)} · Recarga ${d.cd}s<br>${skClsTag(d)}</span></div></div>${extra||''}</div>`}
 function skillModal(id){
   const d=SKILLS[id],lv=S.sk[id],G=BAL.skillGacha;
   if(!lv){modal(`<h3>Habilidade não descoberta</h3><div class="cmb" style="--c:${skC(id)}"><p style="margin:4px">Tipo: ${SKILL_TYPE(d)} · ${RAR[d.r].n}<br>Invoque habilidades para descobrir esta.</p></div><button class="buy off" ${grayBtn} onclick="closeModal()">Fechar</button>`);return}
@@ -265,20 +270,20 @@ function skillModal(id){
   modal(`<h3>${skIco(id)} ${d.n}</h3>${skillCard(id,`<div class="at"><span>Nível</span><b>${lv}/${G.maxLv}</b></div><div class="at"><span>Cópias</span><b>${mx?'Máximo':S.cp[id]+'/'+skCopiesNeed(lv)}</b></div><p style="font-size:13px;margin:6px 2px">${skillDesc(d,lv)}</p>${mx?'':`<p style="font-size:12px;opacity:.8;margin:2px">Nv ${lv+1}: ${skillDesc(d,lv+1)}</p>`}`)}<div class="cmh">Equipar em:</div><div class="cmbt" style="flex-wrap:wrap">${btns}</div>${eq>=0?`<button class="buy off cmk" ${grayBtn} onclick="unequipSkill(${eq});closeModal();flushPanel()">Desequipar</button><br>`:''}<button class="buy off cmk" ${grayBtn} onclick="closeModal()">Fechar</button>`);
 }
 function skillSlotModal(j){
-  const own=S.sk.map((l,i)=>l>0?i:-1).filter(i=>i>=0);
+  const own=S.sk.map((l,i)=>l>0&&skillUsable(i)?i:-1).filter(i=>i>=0);
   if(!own.length){modal(`<h3>Espaço ${j+1}</h3><p>Você ainda não tem habilidades.</p><button class="buy" onclick="closeModal()">Ok</button>`);return}
   const cur=S.eq[j];
   modal(`<h3>Espaço ${j+1}</h3>${own.map(id=>`<div class="card" style="text-align:left;--c:${skC(id)};cursor:pointer;border-color:${id===cur?'#ffd23f':'#17102e'}" onclick="equipSkill(${id},${j});closeModal();flushPanel()"><div class="ic" style="--c:${skC(id)}">${skIco(id)}</div><div class="tx"><b>${SKILLS[id].n} <small>Nv ${S.sk[id]}</small></b><span>${skillDesc(SKILLS[id],S.sk[id])}</span></div></div>`).join('')}${cur!=null?`<button class="buy off cmk" ${grayBtn} onclick="unequipSkill(${j});closeModal();flushPanel()">Esvaziar espaço</button><br>`:''}<button class="buy off cmk" ${grayBtn} onclick="closeModal()">Fechar</button>`);
 }
 function skillProbModal(){
   const G=BAL.skillGacha,w=skillWeights(),tot=w.reduce((a,[,x])=>a+x,0);
-  const rows=w.map(([r,x])=>`<div class="lr" style="--c:${RAR[r].c}"><span>${RAR[r].n}<br><small style="font-weight:400;opacity:.85">${SKILLS.filter(d=>d.r===r).map(d=>d.n).join(', ')}</small></span><b>${fmtP(x/tot*100)}</b></div>`).join('');
+  const rows=w.map(([r,x])=>`<div class="lr" style="--c:${RAR[r].c}"><span>${RAR[r].n}<br><small style="font-weight:400;opacity:.85">${skillPool(r).map(i=>SKILLS[i].n).join(', ')}</small></span><b>${fmtP(x/tot*100)}</b></div>`).join('');
   modal(`<h3>📊 Probabilidades</h3>${rows}<p style="font-size:12px;opacity:.85">Garantia: a cada ${G.pityAt} invocações sem ${RAR[G.pityMinRar].n}+, a próxima é ${RAR[G.pityMinRar].n}+. Dentro da raridade, cada habilidade tem chance igual. Cópia repetida: ${G.copies.base} cópias levam ao Nv 2, +${G.copies.step} por nível seguinte (máx. Nv ${G.maxLv}).</p><button class="buy off" ${grayBtn} onclick="closeModal()">Fechar</button>`);
 }
 function doSummon(n){
   const res=summonSkill(n,skCur);if(!res)return;
   const cards=res.map((r,i)=>{const d=SKILLS[r.id];
-    return `<div class="rvc" style="--c:${skC(r.id)};--d:${i}"><span class="si">${skIco(r.id)}</span>${d.n.split(' ')[0]}${r.isNew?'<em class="nw">NOVA!</em>':r.max?'<em>+1 💠</em>':r.up?`<em>Nv ${S.sk[r.id]}↑</em>`:'<em>+1 cópia</em>'}</div>`}).join('');
+    return `<div class="rvc" style="--c:${skC(r.id)};--d:${i}"><span class="si">${skIco(r.id)}</span>${skShort(d)}${r.isNew?'<em class="nw">NOVA!</em>':r.max?'<em>+1 💠</em>':r.up?`<em>Nv ${S.sk[r.id]}↑</em>`:'<em>+1 cópia</em>'}</div>`}).join('');
   modal(`<h3>✨ Invocação!</h3><div class="rv ${res.length===1?'one':''}">${cards}</div><button class="buy" onclick="closeModal();flushPanel()">Ótimo!</button>`);
 }
 function refreshAfford(){
@@ -320,7 +325,7 @@ function skillStrip(){
       if(j>=open)return `<div class="sk lock" data-go="skills" title="Desbloqueia no nível ${sl.lv} e fase ${sl.stage}"><span class="si">${uiIcon('lock','🔒')}</span>Nv ${sl.lv}</div>`;
       const id=S.eq[j];
       if(id==null)return `<div class="sk empty" data-go="skills"><span class="si">＋</span>Vazio</div>`;
-      return `<div class="sk" data-go="skills" style="--c:${skC(id)}" data-id="${id}"><span class="au">AUTO</span><span class="si">${skIco(id)}</span>${SKILLS[id].n.split(' ')[0]}<div class="cd"></div><div class="ct"></div></div>`;
+      return `<div class="sk" data-go="skills" style="--c:${skC(id)}" data-id="${id}"><span class="au">AUTO</span><span class="si">${skIco(id)}</span>${skShort(id)}<div class="cd"></div><div class="ct"></div></div>`;
     }).join('');
   }
   for(const el of sk.children){

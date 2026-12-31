@@ -101,7 +101,21 @@ const BAL={
     {k:'frost',t:'Debuff',n:'Geada Estelar',i:'❄️',r:2,cd:14,dmg:{base:2.5,perLv:.25},st:{k:'freeze',ch:.8}},                         // dano + congela
     {k:'ward',a:'slot_shield',t:'Escudo',n:'Barreira Astral',i:'🛡️',r:0,cd:18,shield:{base:.3,perLv:.03}},                                          // escudo de fração do HP máx
     {k:'nova',a:'slot_orb',t:'Dano em área',n:'Supernova',i:'💥',r:4,cd:22,dmg:{base:9,perLv:.9},st:{k:'burn',ch:1}},                                   // dano em área enorme
-    {k:'bless',a:'fragment',t:'Buff',n:'Bênção Estelar',i:'🌟',r:5,cd:28,heal:{base:.25,perLv:.02},shield:{base:.25,perLv:.02},buff:{base:.9,perLv:.08,dur:8}}
+    {k:'bless',a:'fragment',t:'Buff',n:'Bênção Estelar',i:'🌟',r:5,cd:28,heal:{base:.25,perLv:.02},shield:{base:.25,perLv:.02},buff:{base:.9,perLv:.08,dur:8}},
+    // ---- novas (ids 8+: sempre ACRESCENTAR no fim, os saves guardam nível/cópias por índice) ----
+    // GENÉRICAS (sem 'cls'): servem para qualquer classe, inclusive o Aventureiro.
+    {k:'focus',t:'Buff',n:'Foco de Batalha',i:'👁️',r:1,cd:22,buff:{base:.4,perLv:.04,dur:6}},
+    {k:'pulse',t:'Dano em área',n:'Pulso Astral',i:'🌀',r:1,cd:10,dmg:{base:3,perLv:.3}},
+    // EXCLUSIVAS: 'cls' = id interno da classe (guard/hunter/arcane), vale nas duas etapas. Só caem no gacha e só equipam para essa classe.
+    {k:'bash',cls:'guard',t:'Dano + atordoa',n:'Impacto de Escudo',i:'🔰',r:2,cd:13,dmg:{base:3,perLv:.3},st:{k:'stun',ch:.6}},
+    {k:'oath',cls:'guard',t:'Cura + escudo',n:'Juramento de Ferro',i:'⚔️',r:4,cd:20,heal:{base:.2,perLv:.02},shield:{base:.35,perLv:.03},castBelow:.7},
+    {k:'titan',cls:'guard',t:'Escudo + buff',n:'Titã Inabalável',i:'🗿',r:5,cd:30,shield:{base:.5,perLv:.04},buff:{base:.5,perLv:.05,dur:8}},
+    {k:'volley',cls:'hunter',t:'Dano em área',n:'Chuva de Flechas',s:'Flechas',i:'🏹',r:1,cd:8,dmg:{base:3.5,perLv:.35}},
+    {k:'venom',cls:'hunter',t:'Dano + veneno',n:'Tiro Venenoso',i:'🐍',r:2,cd:12,dmg:{base:2,perLv:.2},st:{k:'poison',ch:1}},
+    {k:'mark',cls:'hunter',t:'Buff',n:'Marca do Predador',i:'🎯',r:4,cd:24,buff:{base:1,perLv:.08,dur:6}},
+    {k:'bolt',cls:'arcane',t:'Dano + atordoa',n:'Raio Arcano',i:'⚡',r:2,cd:11,dmg:{base:3.5,perLv:.35},st:{k:'stun',ch:.5}},
+    {k:'gale',cls:'arcane',t:'Dano + congela',n:'Tempestade Gélida',i:'🌨️',r:4,cd:15,dmg:{base:4,perLv:.4},st:{k:'freeze',ch:.7}},
+    {k:'meteor',cls:'arcane',t:'Dano em área',n:'Meteoro Primordial',i:'☄️',r:5,cd:26,dmg:{base:11,perLv:1.1},st:{k:'burn',ch:1}}
   ],
   skillGacha:{
     maxLv:10,
@@ -112,7 +126,7 @@ const BAL={
     copies:{base:2,step:1},                            // cópias p/ subir de Nv n -> n+1: base + (n-1)*step
     maxRefund:{frags:1}                                // cópia extra de skill no nível máx. devolve fragmentos
   },
-  skillSlots:[{lv:1,stage:1},{lv:8,stage:5},{lv:20,stage:15},{lv:35,stage:30}], // slot desbloqueia com nível E fase (melhor)
+  skillSlots:[{lv:1,stage:1},{lv:8,stage:5},{lv:20,stage:15},{lv:35,stage:30},{lv:45,stage:35},{lv:60,stage:50}], // 6 slots; slot desbloqueia com nível E fase (melhor)
   ui:{castFlash:.5,
     proj:{minMs:200,maxMs:300,msPerPx:.35,baseMs:170,stagger:70,max:14,volley:[1,2,3,4,5,6]}, // projéteis do herói: duração (ms) = base+dist*msPerPx limitada a min..max; stagger = atraso entre disparos no mesmo quadro; volley = flechas visuais do Arqueiro por evolução (etapa 1: 0..2; etapa 2: 3..5)
     slashMs:170},                  // golpe curto do Guardião
