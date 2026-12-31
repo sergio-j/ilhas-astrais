@@ -25,7 +25,7 @@ test('todos os quadros do herói e dos inimigos existem em disco', () => {
   }
   for (const z of g.ev('PX_MON')) assert.equal(z.length, 3);
   for (const m of g.ev('PX_MON.flat()')) for (const f of ['parado', 'andar_a', 'andar_b', 'atk', 'dano']) assert.ok(fs.existsSync(`assets/enemies/pixel/${m}/e_${f}.png`), `${m}/${f}`);
-  for (const r of ['crit', 'normal', 'cura']) for (const c of '0123456789k') assert.ok(fs.existsSync(`assets/ui/dano/${r}/${c}.png`), `${r}/${c}`);
+  for (const r of ['crit', 'normal', 'cura']) for (const c of '0123456789kmbt') assert.ok(fs.existsSync(`assets/ui/dano/${r}/${c}.png`), `${r}/${c}`);
 });
 
 test('números pixel: inteiro até 99.999, depois K; acima de 1 bilhão cai no texto', () => {
@@ -35,7 +35,8 @@ test('números pixel: inteiro até 99.999, depois K; acima de 1 bilhão cai no t
   assert.equal(g.ev('pxNum(987654)'), '987K');
   assert.equal(g.ev('pxNum(2.5e6)'), '2M'); assert.equal(g.ev('pxNum(999999999)'), '999M');
   assert.equal(g.ev('pxNum(2.5e9)'), '2B'); assert.equal(g.ev('pxNum(7.3e11)'), '730B');
-  assert.equal(g.ev('pxNum(2.5e12)'), null); // acima de 1T: sem glifo, cai no texto
+  assert.equal(g.ev('pxNum(2.5e12)'), '2T'); assert.equal(g.ev('pxNum(9.99e14)'), '999T');
+  assert.equal(g.ev('pxNum(2.5e15)'), null); // acima de 999T: sem glifo, cai no texto
   assert.equal(g.ev('pxNum(-3)'), null);
 });
 

@@ -48,8 +48,8 @@ function hurtAnim(e){const f=e.el;if(!f)return;e.hAt=performance.now();f.classLi
 const DGL={},DGM={};let DGOK=false;
 async function loadDigitArt(){
   try{const m=await (await fetch('assets/ui/dano/meta.json'+AV)).json();Object.assign(DGM,m);
-    await Promise.all(['crit','normal','cura'].flatMap(r=>[...'0123456789kmb'].map(c=>new Promise(res=>{const i=new Image();i.onload=()=>{DGL[r+c]=i;res()};i.onerror=res;i.src=`assets/ui/dano/${r}/${c}.png${AV}`}))));
-    DGOK=Object.keys(DGL).length>=39}catch(e){}
+    await Promise.all(['crit','normal','cura'].flatMap(r=>[...'0123456789kmbt'].map(c=>new Promise(res=>{const i=new Image();i.onload=()=>{DGL[r+c]=i;res()};i.onerror=res;i.src=`assets/ui/dano/${r}/${c}.png${AV}`}))));
+    DGOK=Object.keys(DGL).length>=42}catch(e){}
 }
 function fltPx(raw,cls,who){
   const t=pxNum(raw);if(!t)return false;

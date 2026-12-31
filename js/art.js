@@ -36,6 +36,7 @@ function petSvg(i){
   return svg(SH+b);
 }
 for(let i=0;i<4;i++){FALL['enemy'+i]=()=>monSvg(i,0);FALL['boss'+i]=()=>monSvg(i,1);FALL['pet'+i]=()=>petSvg(i)}
+for(let i=4;i<6;i++){FALL['enemy'+i]=()=>monSvg(i-4,0);FALL['boss'+i]=()=>monSvg(i-4,1)} // mundos 5-6: o fallback reaproveita as silhuetas dos mundos 1-2
 const HERO_FILE={'':'hero_novato',guard:'hero_guardiao',hunter:'hero_cacador',arcane:'hero_arcanista',rogue:'hero_cacador'}; // evoluções reutilizam o sprite da classe
 const ART={},HAS={};
 const SRC={hero:['art/hero.png']}; // 'hero' = arte legada única (art/hero.png), usada só se faltar o sprite da classe
@@ -46,6 +47,7 @@ for(let i=0;i<4;i++){
   SRC['pet'+i]=[`assets/characters/pet${i}.png`,`art/pet${i}.png`];
   SRC['bg'+i]=[`assets/backgrounds/bg${i}.jpg`,`art/bg${i}.png`];
 }
+for(let i=4;i<6;i++){SRC['enemy'+i]=[`assets/enemies/enemy${i}.png`];SRC['boss'+i]=[`assets/enemies/boss${i}.png`];SRC['bg'+i]=[`assets/backgrounds/bg${i}.jpg`]}
 for(const k in SRC){HAS[k]=false;ART[k]=FALL[k]?FALL[k]():null} // provisório já disponível de forma síncrona
 function probe(u){return new Promise(r=>{const im=new Image();let done=false;const fin=ok=>{if(done)return;done=true;r(ok)};im.onload=()=>fin(true);im.onerror=()=>fin(false);setTimeout(()=>fin(false),4000);im.src=u})}
 async function loadOne(k){
@@ -54,9 +56,9 @@ async function loadOne(k){
 const loadArt=keys=>Promise.all(keys.map(loadOne));
 const heroKey=()=>HERO_FILE[S.cls||'']||HERO_FILE[''];
 /* inimigos em pixel art: [comum A, comum B, chefe] por mundo; os voadores ficam acima do chão */
-const PX_MON=[['brotinho','cogumelo','ent'],['esqueleto','morcego','golem'],['sapo','libelula','rainha'],['lagarto','fogofatuo','colosso']];
-const PX_FLY=['morcego','libelula','fogofatuo'];
-const AV='?v=2'; // versão da arte pixel: aumente quando trocar PNGs com o mesmo nome (as imagens ficam 7 dias em cache)
+const PX_MON=[['brotinho','cogumelo','ent'],['esqueleto','morcego','golem'],['sapo','libelula','rainha'],['lagarto','fogofatuo','colosso'],['lobo','nevasca','urso'],['escorpiao','redemoinho','esfinge']];
+const PX_FLY=['morcego','libelula','fogofatuo','nevasca','redemoinho'];
+const AV='?v=3'; // versão da arte pixel: aumente quando trocar PNGs com o mesmo nome (as imagens ficam 7 dias em cache)
 /* herói em pixel art: pasta por classe (etapa 1/2) e gênero */
 const PX_HERO={'':['aventureiro','aventureiro'],guard:['espadachim','cavaleiro'],hunter:['arqueiro','cacador'],arcane:['mago','arcanista'],rogue:['ladino','assassino']};
 const pxHeroDir=()=>{const p=PX_HERO[S.cls||'']||PX_HERO[''];return p[tierOf(S)===2?1:0]+'_'+(S.gender==='f'?'f':'m')};

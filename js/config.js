@@ -28,7 +28,7 @@ const BAL={
     baseHp:30,baseAtk:5,baseGold:4,
     hpGrowth:1.17,atkGrowth:1.14,goldGrowth:1.16, // por fase
     baseDef:1.5,defGrowth:1.14,
-    zone:{dodge:[0,.04,.06,.02],block:[0,.05,0,.08],magic:[0,.5,.2,.4]}, // por zona: esquiva, bloqueio, fração do ataque que é mágica
+    zone:{dodge:[0,.04,.06,.02,.02,.02],block:[0,.05,0,.08,.02,.03],magic:[0,.5,.2,.4,.3,.2]}, // por zona: esquiva, bloqueio, fração do ataque que é mágica
     boss:{hp:6,atk:1.5,gold:8,def:1.3}
   },
   /* XP até o nível 99. Curva do nível 1 ao 60 inalterada (need = base*growth^(l-1)); do 60 em diante cada nível extra multiplica por growth2.
@@ -51,7 +51,7 @@ const BAL={
     bossChMult:1.5
   },
   talent:{perLevel:1,respec:{base:20,growth:1.5}}, // respec custa cristais: base*growth^(vezes já feitas)
-  stage:{killsPerStage:5,bossEvery:5,bossKillsNeeded:4,zones:4,stagesPerZone:10},
+  stage:{killsPerStage:5,bossEvery:5,bossKillsNeeded:4,zones:6,stagesPerZone:10},
   drop:{
     crystalChance:.06,             // chance de cristal por inimigo comum
     bossCrystalBase:2,bossCrystalStageDiv:5, // chefe: base + floor(fase/div)
@@ -96,31 +96,31 @@ const BAL={
   power:{atk:5,hp:.2,def:3,crit:2000,spd:1500,mag:4,dodge:1500,block:1200,pen:1500,ls:3000,regen:30000}, // pesos do "poder"
   pet:{enabled:false,dpsPerLv:.2,lvCostDiv:2}, // enabled:false = companheiros DESLIGADOS (sem sprite na cena, sem dano, sem aba); os dados no save ficam guardados
   skills:[ // habilidades automáticas (id = índice). r = índice em RAR. Valor = base + perLv*nível. cd em s.
-    {k:'rain',a:'slot_wand',t:'Dano em área',n:'Chuva Astral',i:'☄️',r:0,cd:8,dmg:{base:4,perLv:.4},st:{k:'burn',ch:.5}},                                // x (ATQ+mágico) em todos; chance de queimar
-    {k:'heal',a:'crystal',t:'Cura',n:'Brilho Restaurador',i:'💚',r:1,cd:15,heal:{base:.35,perLv:.03},shield:{base:.2,perLv:0},castBelow:.65}, // fração do HP máx
-    {k:'fury',a:'fragment',t:'Buff',n:'Fúria Elemental',i:'🔥',r:2,cd:20,buff:{base:.6,perLv:.05,dur:6}},                                       // bônus de ATQ
-    {k:'toxic',t:'Debuff',n:'Nuvem Tóxica',i:'☠️',r:1,cd:12,dmg:{base:1,perLv:.1},st:{k:'poison',ch:1}},                             // debuff: envenena todos
-    {k:'frost',t:'Debuff',n:'Geada Estelar',i:'❄️',r:2,cd:14,dmg:{base:2.5,perLv:.25},st:{k:'freeze',ch:.8}},                         // dano + congela
-    {k:'ward',a:'slot_shield',t:'Escudo',n:'Barreira Astral',i:'🛡️',r:0,cd:18,shield:{base:.3,perLv:.03}},                                          // escudo de fração do HP máx
-    {k:'nova',a:'slot_orb',t:'Dano em área',n:'Supernova',i:'💥',r:4,cd:22,dmg:{base:9,perLv:.9},st:{k:'burn',ch:1}},                                   // dano em área enorme
-    {k:'bless',a:'fragment',t:'Buff',n:'Bênção Estelar',i:'🌟',r:5,cd:28,heal:{base:.25,perLv:.02},shield:{base:.25,perLv:.02},buff:{base:.9,perLv:.08,dur:8}},
+    {k:'rain',a:'sk_rain',t:'Dano em área',n:'Chuva Astral',i:'☄️',r:0,cd:8,dmg:{base:4,perLv:.4},st:{k:'burn',ch:.5}},                                // x (ATQ+mágico) em todos; chance de queimar
+    {k:'heal',a:'sk_heal',t:'Cura',n:'Brilho Restaurador',i:'💚',r:1,cd:15,heal:{base:.35,perLv:.03},shield:{base:.2,perLv:0},castBelow:.65}, // fração do HP máx
+    {k:'fury',a:'sk_fury',t:'Buff',n:'Fúria Elemental',i:'🔥',r:2,cd:20,buff:{base:.6,perLv:.05,dur:6}},                                       // bônus de ATQ
+    {k:'toxic',a:'sk_toxic',t:'Debuff',n:'Nuvem Tóxica',i:'☠️',r:1,cd:12,dmg:{base:1,perLv:.1},st:{k:'poison',ch:1}},                             // debuff: envenena todos
+    {k:'frost',a:'sk_frost',t:'Debuff',n:'Geada Estelar',i:'❄️',r:2,cd:14,dmg:{base:2.5,perLv:.25},st:{k:'freeze',ch:.8}},                         // dano + congela
+    {k:'ward',a:'sk_ward',t:'Escudo',n:'Barreira Astral',i:'🛡️',r:0,cd:18,shield:{base:.3,perLv:.03}},                                          // escudo de fração do HP máx
+    {k:'nova',a:'sk_nova',t:'Dano em área',n:'Supernova',i:'💥',r:4,cd:22,dmg:{base:9,perLv:.9},st:{k:'burn',ch:1}},                                   // dano em área enorme
+    {k:'bless',a:'sk_bless',t:'Buff',n:'Bênção Estelar',i:'🌟',r:5,cd:28,heal:{base:.25,perLv:.02},shield:{base:.25,perLv:.02},buff:{base:.9,perLv:.08,dur:8}},
     // ---- novas (ids 8+: sempre ACRESCENTAR no fim, os saves guardam nível/cópias por índice) ----
     // GENÉRICAS (sem 'cls'): servem para qualquer classe, inclusive o Aventureiro.
-    {k:'focus',t:'Buff',n:'Foco de Batalha',i:'👁️',r:1,cd:22,buff:{base:.4,perLv:.04,dur:6}},
-    {k:'pulse',t:'Dano em área',n:'Pulso Astral',i:'🌀',r:1,cd:10,dmg:{base:3,perLv:.3}},
+    {k:'focus',a:'sk_focus',t:'Buff',n:'Foco de Batalha',i:'👁️',r:1,cd:22,buff:{base:.4,perLv:.04,dur:6}},
+    {k:'pulse',a:'sk_pulse',t:'Dano em área',n:'Pulso Astral',i:'🌀',r:1,cd:10,dmg:{base:3,perLv:.3}},
     // EXCLUSIVAS: 'cls' = id interno da classe (guard/hunter/arcane), vale nas duas etapas. Só caem no gacha e só equipam para essa classe.
-    {k:'bash',cls:'guard',t:'Dano + atordoa',n:'Impacto de Escudo',i:'🔰',r:2,cd:13,dmg:{base:3,perLv:.3},st:{k:'stun',ch:.6}},
-    {k:'oath',cls:'guard',t:'Cura + escudo',n:'Juramento de Ferro',i:'⚔️',r:4,cd:20,heal:{base:.2,perLv:.02},shield:{base:.35,perLv:.03},castBelow:.7},
-    {k:'titan',cls:'guard',t:'Escudo + buff',n:'Titã Inabalável',i:'🗿',r:5,cd:30,shield:{base:.5,perLv:.04},buff:{base:.5,perLv:.05,dur:8}},
-    {k:'volley',cls:'hunter',t:'Dano em área',n:'Chuva de Flechas',s:'Flechas',i:'🏹',r:1,cd:8,dmg:{base:3.5,perLv:.35}},
-    {k:'venom',cls:'hunter',t:'Dano + veneno',n:'Tiro Venenoso',i:'🐍',r:2,cd:12,dmg:{base:2,perLv:.2},st:{k:'poison',ch:1}},
-    {k:'mark',cls:'hunter',t:'Buff',n:'Marca do Predador',i:'🎯',r:4,cd:24,buff:{base:1,perLv:.08,dur:6}},
-    {k:'bolt',cls:'arcane',t:'Dano + atordoa',n:'Raio Arcano',i:'⚡',r:2,cd:11,dmg:{base:3.5,perLv:.35},st:{k:'stun',ch:.5}},
-    {k:'gale',cls:'arcane',t:'Dano + congela',n:'Tempestade Gélida',i:'🌨️',r:4,cd:15,dmg:{base:4,perLv:.4},st:{k:'freeze',ch:.7}},
-    {k:'meteor',cls:'arcane',t:'Dano em área',n:'Meteoro Primordial',i:'☄️',r:5,cd:26,dmg:{base:11,perLv:1.1},st:{k:'burn',ch:1}},
-    {k:'shadowstrike',cls:'rogue',t:'Dano + veneno',n:'Golpe Sombrio',s:'Sombrio',i:'🗡️',r:2,cd:8,dmg:{base:4,perLv:.4},st:{k:'poison',ch:.8}},
-    {k:'smoke',cls:'rogue',t:'Buff',n:'Bomba de Fumaça',s:'Fumaça',i:'💨',r:2,cd:18,buff:{base:.7,perLv:.06,dur:6}},
-    {k:'bladedance',cls:'rogue',t:'Dano em área',n:'Dança das Lâminas',s:'Lâminas',i:'⚔️',r:4,cd:16,dmg:{base:7,perLv:.7}}
+    {k:'bash',a:'sk_bash',cls:'guard',t:'Dano + atordoa',n:'Impacto de Escudo',i:'🔰',r:2,cd:13,dmg:{base:3,perLv:.3},st:{k:'stun',ch:.6}},
+    {k:'oath',a:'sk_oath',cls:'guard',t:'Cura + escudo',n:'Juramento de Ferro',i:'⚔️',r:4,cd:20,heal:{base:.2,perLv:.02},shield:{base:.35,perLv:.03},castBelow:.7},
+    {k:'titan',a:'sk_titan',cls:'guard',t:'Escudo + buff',n:'Titã Inabalável',i:'🗿',r:5,cd:30,shield:{base:.5,perLv:.04},buff:{base:.5,perLv:.05,dur:8}},
+    {k:'volley',a:'sk_volley',cls:'hunter',t:'Dano em área',n:'Chuva de Flechas',s:'Flechas',i:'🏹',r:1,cd:8,dmg:{base:3.5,perLv:.35}},
+    {k:'venom',a:'sk_venom',cls:'hunter',t:'Dano + veneno',n:'Tiro Venenoso',i:'🐍',r:2,cd:12,dmg:{base:2,perLv:.2},st:{k:'poison',ch:1}},
+    {k:'mark',a:'sk_mark',cls:'hunter',t:'Buff',n:'Marca do Predador',i:'🎯',r:4,cd:24,buff:{base:1,perLv:.08,dur:6}},
+    {k:'bolt',a:'sk_bolt',cls:'arcane',t:'Dano + atordoa',n:'Raio Arcano',i:'⚡',r:2,cd:11,dmg:{base:3.5,perLv:.35},st:{k:'stun',ch:.5}},
+    {k:'gale',a:'sk_gale',cls:'arcane',t:'Dano + congela',n:'Tempestade Gélida',i:'🌨️',r:4,cd:15,dmg:{base:4,perLv:.4},st:{k:'freeze',ch:.7}},
+    {k:'meteor',a:'sk_meteor',cls:'arcane',t:'Dano em área',n:'Meteoro Primordial',i:'☄️',r:5,cd:26,dmg:{base:11,perLv:1.1},st:{k:'burn',ch:1}},
+    {k:'shadowstrike',a:'sk_shadowstrike',cls:'rogue',t:'Dano + veneno',n:'Golpe Sombrio',s:'Sombrio',i:'🗡️',r:2,cd:8,dmg:{base:4,perLv:.4},st:{k:'poison',ch:.8}},
+    {k:'smoke',a:'sk_smoke',cls:'rogue',t:'Buff',n:'Bomba de Fumaça',s:'Fumaça',i:'💨',r:2,cd:18,buff:{base:.7,perLv:.06,dur:6}},
+    {k:'bladedance',a:'sk_bladedance',cls:'rogue',t:'Dano em área',n:'Dança das Lâminas',s:'Lâminas',i:'⚔️',r:4,cd:16,dmg:{base:7,perLv:.7}}
   ],
   skillGacha:{
     maxLv:10,
@@ -240,9 +240,9 @@ const TXL={shop:'Loja',quest:'Missão',boss:'Chefe',pet:'Companheiro',respec:'Ta
 
 /* ============ dados ============ */
 const ICON={gold:'🪙',crystal:'💎',frag:'💠',core:'🌀',tk:'🎟️'};
-const ZONES=['Ilha das Folhas','Ruínas Sombrias','Pântano Flutuante','Ilha Vulcânica'];
-const MON=['Broto Espinhoso','Morcego de Cinzas','Sapo de Bruma','Golem de Brasa'];
-const BOSS=['Guardião Raiz','Senhor do Eclipse','Rainha da Névoa','Colosso Ígneo'];
+const ZONES=['Ilha das Folhas','Ruínas Sombrias','Pântano Flutuante','Ilha Vulcânica','Picos Gélidos','Dunas Celestes'];
+const MON=['Broto Espinhoso','Morcego de Cinzas','Sapo de Bruma','Golem de Brasa','Lobo de Geada','Escorpião de Cristal'];
+const BOSS=['Guardião Raiz','Senhor do Eclipse','Rainha da Névoa','Colosso Ígneo','Urso Imperador','Esfinge Ancestral'];
 const RAR=[{n:'Comum',c:'#9aa3ad',m:1},{n:'Incomum',c:'#4cc36a',m:1.7},{n:'Raro',c:'#3d8bff',m:2.8},{n:'Mágico',c:'#b05cff',m:4.6},{n:'Épico',c:'#ff9a2e',m:7.5},{n:'Lendário',c:'#ff4d5e',m:12},{n:'Mítico',c:'#ff5fc4',m:20},{n:'Eterno',c:'#ffe14d',m:35}];
 const ADJ={m:['Simples','de Brasa','Rúnico','Radiante','Ancestral','Celestial','Divino','Eterno'],f:['Simples','de Brasa','Rúnica','Radiante','Ancestral','Celestial','Divina','Eterna'],fp:['Simples','de Brasa','Rúnicas','Radiantes','Ancestrais','Celestiais','Divinas','Eternas']}; // adjetivos por gênero/número
 const CORE_MAX=BAL.core.maxLv,PITY_AT=BAL.core.pityAt,PITY_TIER=BAL.core.pityTier,INV_MAX=BAL.item.invMax;
