@@ -321,7 +321,7 @@ html,body{background:#2b1a0d;font-family:var(--f)}
 #app[data-tab=shop] #panel::before{content:"LOJA"}
 #app[data-tab=pets] #panel::before{content:"COMPANHEIROS";font-size:16px}
 #app[data-tab=more] #panel::before{content:"MAIS"}
-#app[data-tab=core] #panel::before{content:"NÚCLEO ASTRAL";font-size:16px}
+#app[data-tab=summon] #panel::before{content:"INVOCAÇÃO";font-size:17px}
 #app[data-tab=class] #panel::before{content:"CLASSE"}
 #app[data-tab=history] #panel::before{content:"HISTÓRICO";font-size:17px}
 #panel h3,#panel .cap h3{display:block;width:fit-content;min-width:150px;max-width:100%;margin:8px auto 8px;padding:6px 24px 8px;text-align:center;background:url(../assets/ui2/tabbar.png) center/100% 100% no-repeat;color:#fbe9b8;font:700 14px var(--fd);text-shadow:0 1px 0 #000}

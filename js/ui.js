@@ -2,15 +2,16 @@
 function modal(h){$('#mbox').innerHTML=`<button class="mx" onclick="closeModal()" aria-label="Fechar">${uiIcon('btn_close','✕')}</button>`+h;$('#mbox').dataset.k='';$('#modal').classList.add('on')}
 function closeModal(){$('#modal').classList.remove('on')}
 /* ============ interface ============ */
-let tab='hero',dirty=true,bagFilter='all',bagSort='rar',skCur='crystals';
-/* abas do menu inferior; 'class' e 'core' são telas secundárias que acendem a aba pai */
-const TABS=[['hero','Herói','menu_hero','🧙'],['gear','Equipar','menu_equip','🎒'],['pets','Compan.','menu_pets','🐾'],['skills','Habilid.','menu_skills','✨'],['shop','Loja','','🛒'],['more','Mais','','⋯']];
-const NAVOF={class:'hero',core:'gear',history:'shop',ranking:'more'};
+let tab='hero',dirty=true,bagFilter='all',bagSort='rar',skCur='crystals',sumSec='item'; // sumSec: seção aberta da Invocação ('item' | 'skill')
+/* abas do menu inferior; 'class' é tela secundária que acende a aba pai. Companheiros estão desligados por enquanto (a aba 'pets' segue no código, sem entrada no menu). */
+const TABS=[['hero','Herói','menu_hero','🧙'],['gear','Equipar','menu_equip','🎒'],['summon','Invocar','core','🌀'],['skills','Habilid.','menu_skills','✨'],['shop','Loja','','🛒'],['more','Mais','','⋯']];
+const NAVOF={class:'hero',history:'shop',ranking:'more'};
 function buildTabs(){$('#tabs').innerHTML=TABS.map(([k,n,ic,fb])=>`<button data-tab="${k}"><span class="ti">${ic?aIcon(ic,fb,'',40):fb}</span>${n}<i class="dot" data-dot="${k}"></i></button>`).join('')}
 function paintTabs(){const on=NAVOF[tab]||tab;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===on))}
-function go(t){tab=t;paintTabs();lastSig='';render();const p=$('#panel');p.scrollTop=0;p.classList.remove('anim');void p.offsetWidth;p.classList.add('anim')}
+function go(t){if(t==='core'){t='summon';sumSec='item'} // atalho antigo do Núcleo -> Invocação, seção de equipamentos
+  tab=t;paintTabs();lastSig='';render();const p=$('#panel');p.scrollTop=0;p.classList.remove('anim');void p.offsetWidth;p.classList.add('anim')}
 function buildQuick(){
-  $('#quick').innerHTML=[['gear','Inventário','menu_equip','🎒'],['skills','Habilidades','menu_skills','✨'],['core','Núcleo Astral','core','🌀']].map(([t,n,ic,fb])=>`<button data-go="${t}">${aIcon(ic,fb,'',40)}<span class="ql">${n}</span><i class="dot" data-dot="q${t}"></i></button>`).join('');
+  $('#quick').innerHTML=[['gear','Inventário','menu_equip','🎒'],['skills','Habilidades','menu_skills','✨'],['summon','Invocação','core','🌀']].map(([t,n,ic,fb])=>`<button data-go="${t}">${aIcon(ic,fb,'',40)}<span class="ql">${n}</span><i class="dot" data-dot="q${t}"></i></button>`).join('');
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go)});
 $('#tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)go(b.dataset.tab)};
@@ -20,10 +21,10 @@ function notifs(){
   return{
     hero:(!S.cls&&S.lvl>=BAL.classLevel)||canPromote()||tpFree()>0,
     gear:betterInInv(),
-    pets:PETS.some((p,i)=>S.crystals>=(S.pets[i]?petLvlCost(i):p.cost)),
+    summon:S.frags>=BAL.core.pull1||skillAnyAffordable(),
     skills:skillAnyAffordable()||(S.eq.some((x,j)=>x==null&&j<skillSlotsOpen())&&S.sk.some((l,i)=>l>0&&skillEquipped(i)<0)),
     more:q.p()>=q.g,
-    qgear:betterInInv(),qskills:skillAnyAffordable(),qcore:S.frags>=BAL.core.pull1
+    qgear:betterInInv(),qskills:S.eq.some((x,j)=>x==null&&j<skillSlotsOpen())&&S.sk.some((l,i)=>l>0&&skillEquipped(i)<0),qsummon:S.frags>=BAL.core.pull1||skillAnyAffordable()
   };
 }
 function paintDots(){const n=notifs();document.querySelectorAll('[data-dot]').forEach(d=>d.classList.toggle('on',!!n[d.dataset.dot]))}
@@ -71,7 +72,7 @@ function panelSig(){
     case 'shop':return [fmt(S.crystals),fmt(S.gold),S.frags,S.tk,S.bagX,S.best].join('|');
     case 'ranking':return [Online.rk.status,Online.rk.at,Online.rk.throttled,Online.ready,Online.logged,S.nick,Online.rk.me&&Online.rk.me.rank].join('|');
     case 'history':return S.log.length+'|'+(S.log.length?S.log[S.log.length-1].t:0);
-    case 'core':return JSON.stringify([S.frags,S.core.lv,S.pity,S.auto,fmt(S.gold),fmt(S.crystals)]);
+    case 'summon':return JSON.stringify([sumSec,S.frags,S.core.lv,S.pity,S.auto,fmt(S.gold),fmt(S.crystals),S.tk,S.spity,skCur]);
     case 'pets':return JSON.stringify([fmt(S.crystals),S.pets,fmt(st.atk)]);
     case 'skills':return JSON.stringify([S.sk,S.cp,S.eq,S.frags,S.crystals,S.tk,S.spity,skCur,skillSlotsOpen()]);
     case 'class':return JSON.stringify([S.lvl,S.cls,S.tier,S.tal,S.rs,fmt(S.crystals),fmt(S.gold),Math.floor(S.xp)]);
@@ -91,13 +92,12 @@ function render(){
     <div class="stats"><div><b>${fmt(st.atk)}</b>ATQ</div><div><b>${fmt(st.hp)}</b>HP</div><div><b>${fmt(st.def)}</b>DEF</div><div><b>${pct(st.crit)}</b>Crítico</div><div><b>${st.spd.toFixed(2)}/s</b>Vel. ataque</div><div><b>${fmt(totalDps(st))}</b>DPS</div></div>
     <div class="stats sec"><div><b>${fmt(st.mag)}</b>Mágico</div><div><b>${pct(st.dodge)}</b>Esquiva</div><div><b>${pct(st.block)}</b>Bloqueio</div><div><b>${pct(st.pen)}</b>Penetração</div><div><b>${pct(st.ls)}</b>Roubo vida</div><div><b>${(st.regen*100).toFixed(2)}%</b>Regen/s extra</div></div>
     <h3>Como ficar mais forte</h3>
-    <div class="card"><div class="ic">${aIcon('core',ICON.core)}</div><div class="tx"><b>Núcleo Astral</b><span>Sorteia equipamentos. Aprimore com ouro para aumentar as chances de itens raros.</span></div><button class="buy" data-go="core">Ir</button></div>
-    <div class="card"><div class="ic">${aIcon('menu_pets','🐾')}</div><div class="tx"><b>Companheiros</b><span>Use ${ICON.crystal} dos chefes para recrutar companheiros que atacam sozinhos.</span></div><button class="buy gem" data-go="pets">Ir</button></div>
-    <div class="card"><div class="ic">${aIcon('menu_skills','✨')}</div><div class="tx"><b>Habilidades</b><span>Invoque novas habilidades automáticas com ${ICON.crystal} ou ${ICON.frag}.</span></div><button class="buy gem" data-go="skills">Ir</button></div>
+    <div class="card"><div class="ic">${aIcon('core',ICON.core)}</div><div class="tx"><b>Invocação</b><span>Equipamentos (Núcleo Astral) e habilidades novas, no mesmo lugar. Aprimore o Núcleo com ouro para achar itens raros.</span></div><button class="buy" data-go="summon">Ir</button></div>
+    <div class="card"><div class="ic">${aIcon('menu_skills','✨')}</div><div class="tx"><b>Habilidades</b><span>Equipe as habilidades que disparam sozinhas e veja a coleção.</span></div><button class="buy gem" data-go="skills">Ir</button></div>
     <div class="card"><div class="ic">🔮</div><div class="tx"><b>Fusão e aprimoramento</b><span>Funda ${BAL.item.fuseCount} itens iguais e aprimore o equipado com ouro.</span></div><button class="buy" data-go="gear">Ir</button></div>`;
   }
   if(tab==='gear')h+=gearHtml(st);
-  if(tab==='core')h+=coreHtml();
+  if(tab==='summon')h+=summonHtml();
   if(tab==='pets'){
     h+=`<h3>Companheiros (${ICON.crystal} ${fmt(S.crystals)})</h3>`;
     PETS.forEach((p,i)=>{
@@ -130,7 +130,8 @@ function render(){
 $('#panel').onclick=e=>{
   const b=e.target.closest('[data-act]');if(!b||b.disabled||(b.classList.contains('off')&&b.tagName==='BUTTON'&&b.dataset.cost))return;
   const a=b.dataset.act,g=b.dataset.arg;
-  if(a==='pull')pull(+g);else if(a==='coreup')upgradeCore();else if(a==='coreinfo')coreInfo();else if(a==='frag')buyFrags();else if(a==='auto'){S.auto=!S.auto;if(S.auto)equipBest();dirty=true}
+  if(a==='ssec'){sumSec=g;dirty=true;flushPanel()}else if(a==='gosk'){sumSec='skill';go('summon')}
+  else if(a==='pull')pull(+g);else if(a==='coreup')upgradeCore();else if(a==='coreinfo')coreInfo();else if(a==='frag')buyFrags();else if(a==='auto'){S.auto=!S.auto;if(S.auto)equipBest();dirty=true}
   else if(a==='slot')slotInfo(g);else if(a==='inv')invInfo(+g);else if(a==='fuse')fuseAll();else if(a==='best')equipBest();else if(a==='sellc')sellCommon();else if(a==='recall')recycleModal(BAL.recycleAll.defaultMaxRar);
   else if(a==='bf'){bagFilter=g;dirty=true}else if(a==='bs'){bagSort=g;dirty=true}
   else if(a==='cls'){if(chooseClass(g)){refreshHeroArt();render()}}else if(a==='promo'){if(promote()){refreshHeroArt();render()}}else if(a==='tal')buyTalent(g);else if(a==='respec')respec();
@@ -211,13 +212,18 @@ function classGearLine(){
 function dollBg(){const k=HAS['bg'+zoneOf(S.stage)]?'bg'+zoneOf(S.stage):HAS.bg0?'bg0':null;return k?` style="background-image:url(${ART[k]})"`:''}
 function coreHtml(){
   const L=S.core,pc=corePct(L.lv),maxed=L.lv>=CORE_MAX,B=BAL.core;
-  return `<button class="buy gem back" data-go="gear">‹ Inventário</button><div class="lamp"><div class="big" data-act="coreinfo">${aIcon('core',ICON.core)}</div>
+  return `<div class="lamp"><div class="big" data-act="coreinfo">${aIcon('core',ICON.core)}</div>
       <b>Núcleo Astral · Nv ${L.lv}</b>
       <div style="font-size:11px;opacity:.7">Só sorteia itens — não dá bônus de atributos.</div>
       <div style="font-size:12px;opacity:.85;margin-top:4px">${ICON.frag} ${S.frags} fragmentos · ${PITY_AT-S.pity>0?`Mágico+ garantido em ${PITY_AT-S.pity}`:'Mágico+ garantido na próxima'} puxadas<br>Raro+: ${fmtP(pc.slice(2).reduce((a,b)=>a+b,0))} · Épico+: ${fmtP(pc.slice(4).reduce((a,b)=>a+b,0))}</div>
       <div class="row2"><button class="buy ${S.frags<B.pull1?'off':''}" data-act="pull" data-arg="${B.pull1}">Puxar ×${B.pull1} · ${ICON.frag}${B.pull1}</button><button class="buy ${S.frags<B.pull10?'off':''}" data-act="pull" data-arg="${B.pull10}">Puxar ×${B.pull10} · ${ICON.frag}${B.pull10}</button></div>
       <div class="row2"><button class="buy ${S.gold<coreCost()||maxed?'off':''}" ${maxed?'':`data-cost="${coreCost()}" data-cur="gold" `}data-act="coreup">${maxed?'Nível máx.':`Aprimorar chances ${ICON.gold}${fmt(coreCost())}`}</button><button class="buy gem" data-act="coreinfo">📊 Chances</button></div>
       <div class="row2"><button class="buy gem ${S.crystals<B.fragCrystalCost?'off':''}" data-act="frag">+1${ICON.frag} por ${ICON.crystal}${B.fragCrystalCost}</button><button class="buy ${S.auto?'':'off'}" data-act="auto">Equipar auto: ${S.auto?'ON':'OFF'}</button></div></div>`;
+}
+/* ---------- Invocação: um só menu, duas seções (equipamentos = Núcleo Astral · habilidades) ---------- */
+function summonHtml(){
+  const seg=`<div class="cur" style="margin:2px 0 8px"><button class="${sumSec==='item'?'on':''}" data-act="ssec" data-arg="item">⚔️ Equipamentos</button><button class="${sumSec==='skill'?'on':''}" data-act="ssec" data-arg="skill">✨ Habilidades</button></div>`;
+  return seg+(sumSec==='skill'?skillSummonHtml():coreHtml());
 }
 /* ---------- habilidades ---------- */
 const skC=id=>RAR[BAL.skills[id].r].c;
@@ -230,14 +236,7 @@ function skillsHtml(){
     h+=id==null?`<div class="ssl empty" data-act="sslot" data-arg="${j}"><span class="si">＋</span>Vazio</div>`
       :`<div class="ssl" style="--c:${skC(id)}" data-act="sslot" data-arg="${j}"><span class="si">${skIco(id)}</span><b>${SKILLS[id].n.split(' ')[0]}</b>Nv ${S.sk[id]}</div>`;
   });
-  h+=`</div>`;
-  const ten=G.pulls.ten,one=G.pulls.one,cc=G.cost[skCur];
-  const can1=S[skCur]>=cc.one,can10=S[skCur]>=cc.ten,sym=ci(skCur==='crystals'?'crystal':skCur==='tk'?'tk':'frag');
-  h+=`<div class="summon"><b style="font-size:17px">✨ Invocação de Habilidades</b>
-    <div style="font-size:12px;opacity:.85;margin-top:2px">Épica+ garantida em ${skillPityLeft()} invocações · cópias repetidas aumentam o nível</div>
-    <div class="cur"><button class="${skCur==='crystals'?'on':''}" data-act="scur" data-arg="crystals">${aIcon('crystal',ICON.crystal)} ${fmt(S.crystals)}</button><button class="${skCur==='frags'?'on':''}" data-act="scur" data-arg="frags">${aIcon('fragment',ICON.frag)} ${fmt(S.frags)}</button><button class="${skCur==='tk'?'on':''}" data-act="scur" data-arg="tk">${ICON.tk} ${fmt(S.tk)}</button></div>
-    <div class="row2"><button class="buy ${can1?'':'off'}" data-act="sum" data-arg="${one}">Invocar ×${one}<br>${sym} ${cc.one}</button><button class="buy ${can10?'':'off'}" data-act="sum" data-arg="${ten}">Invocar ×${ten}<br>${sym} ${cc.ten}</button></div>
-    <div class="row2"><button class="buy gem" data-act="sprob">📊 Probabilidades</button></div></div>`;
+  h+=`</div><div class="card"><div class="ic">✨</div><div class="tx"><b>Invocar novas habilidades</b><span>A invocação de habilidades fica no menu Invocação, junto dos equipamentos.</span></div><button class="buy gem" data-act="gosk">Ir</button></div>`;
   const found=S.sk.filter(l=>l>0).length;
   h+=`<h3>Coleção (${found}/${SKILLS.length})</h3><div class="grid4">`;
   SKILLS.forEach((d,id)=>{
@@ -247,6 +246,15 @@ function skillsHtml(){
     h+=`<div class="skc" style="--c:${skC(id)}" data-act="skill" data-arg="${id}"><em class="lvb" style="font-style:normal">Nv ${lv}${mx?' MAX':''}</em>${e?'<span class="eqb">EQ</span>':''}<span class="si" style="margin-top:8px">${skIco(id)}</span>${d.n.split(' ')[0]}<div class="cpb"><i style="width:${mx?100:S.cp[id]/need*100}%"></i></div><small style="opacity:.7">${mx?'—':S.cp[id]+'/'+need}</small></div>`;
   });
   return h+`</div>`;
+}
+function skillSummonHtml(){
+  const G=BAL.skillGacha,ten=G.pulls.ten,one=G.pulls.one,cc=G.cost[skCur];
+  const can1=S[skCur]>=cc.one,can10=S[skCur]>=cc.ten,sym=ci(skCur==='crystals'?'crystal':skCur==='tk'?'tk':'frag');
+  return `<div class="summon"><b style="font-size:17px">✨ Invocação de Habilidades</b>
+    <div style="font-size:12px;opacity:.85;margin-top:2px">Épica+ garantida em ${skillPityLeft()} invocações · cópias repetidas aumentam o nível</div>
+    <div class="cur"><button class="${skCur==='crystals'?'on':''}" data-act="scur" data-arg="crystals">${aIcon('crystal',ICON.crystal)} ${fmt(S.crystals)}</button><button class="${skCur==='frags'?'on':''}" data-act="scur" data-arg="frags">${aIcon('fragment',ICON.frag)} ${fmt(S.frags)}</button><button class="${skCur==='tk'?'on':''}" data-act="scur" data-arg="tk">${ICON.tk} ${fmt(S.tk)}</button></div>
+    <div class="row2"><button class="buy ${can1?'':'off'}" data-act="sum" data-arg="${one}">Invocar ×${one}<br>${sym} ${cc.one}</button><button class="buy ${can10?'':'off'}" data-act="sum" data-arg="${ten}">Invocar ×${ten}<br>${sym} ${cc.ten}</button></div>
+    <div class="row2"><button class="buy gem" data-act="sprob">📊 Probabilidades</button><button class="buy gem" data-go="skills">🎒 Minhas habilidades</button></div></div>`;
 }
 function skillCard(id,extra){const d=SKILLS[id];return `<div class="cmb" style="--c:${skC(id)}"><div class="cmt"><div class="slot" style="--c:${skC(id)};width:52px;flex:none"><span class="si">${skIco(id)}</span></div><div><b style="color:${skC(id)}">${d.n}</b><br><span style="font-size:12px">${RAR[d.r].n} · ${SKILL_TYPE(d)} · Recarga ${d.cd}s</span></div></div>${extra||''}</div>`}
 function skillModal(id){
