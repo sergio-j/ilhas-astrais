@@ -40,12 +40,12 @@ function loadGame(opts) {
   // stubs do que normalmente vem de ui.js
   vm.runInContext(`
     var dirty=true;
-    function uiEnemy(){} function hurtAnim(){} function flt(){}
+    function uiEnemy(){} function hurtAnim(){} function flt(){} function sockHtml(){return ''} function pxFoeUrl(){return ''}
     function toast(t){__msg.toasts.push(t)} function modal(h){__msg.modals.push(h)} function closeModal(){}
     function render(){}
     var Chat={battle(h,k){__msg.battle.push({h:h,k:k})}};
   `, ctx);
-  for (const f of ['util', 'art', 'config', 'social', 'storage', 'state', 'game']) {
+  for (const f of ['util', 'art', 'config', 'social', 'storage', 'state', 'game', 'lair']) {
     vm.runInContext(fs.readFileSync(path.join(ROOT, 'js', f + '.js'), 'utf8'), ctx, { filename: f + '.js' });
   }
   if (opts.seed !== undefined) vm.runInContext(`setRng(seeded(${opts.seed}))`, ctx);

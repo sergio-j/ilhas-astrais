@@ -140,6 +140,7 @@ function waveSize(){
   return Math.max(1,1+Math.floor(rand()*mx));
 }
 function spawn(){
+  if(S.lair>=0&&lairSpawn())return; // modo Covil (js/lair.js); sem chave cai na campanha
   const boss=isBossStage()&&S.kills>=BAL.stage.bossKillsNeeded;
   const z=zoneOf(S.stage),n=boss?1:waveSize(),Z=BAL.enemy.zone;
   const w=boss?150:n===1?110:n===2?92:78;
@@ -202,7 +203,8 @@ function castSkill(i,st){
   if(d.dmg){
     const pw=d.st?(st.atk+st.mag)*(1+st.dotM)*(BAL.status[d.st.k].dps||0):0;
     for(const f of foes.slice())if(f.hp>0){
-      hitEnemy(f,(st.atk+st.mag)*v(d.dmg),'sk');
+      const dm=(st.atk+st.mag)*v(d.dmg);hitEnemy(f,dm,'sk');
+      if(st.lsSk>0){const h=Math.min(st.hp-heroHp,dm*st.lsSk);if(h>0){heroHp+=h;flt('+'+fmt(h),'heal','hero',h)}}
       if(d.st&&chance(d.st.ch))applyStatus(f.fx,d.st.k,pw,{durM:st.durM,boss:f.boss});
     }
   }
@@ -307,7 +309,7 @@ function tick(dt){
     while(atkT>=iv){const t=firstFoe();if(!t)break;atkT-=iv;hit(st,t)}}
   const pd=petDps(st),pt=firstFoe();
   if(pd>0&&pt){pt.hp-=pd*dt;petT+=dt;if(petT>=1){petT=0;flt(fmt(pd),'pet')}}
-  for(const f of foes)f.hp-=fxTick(f.fx,dt);
+  for(const f of foes){const dd=fxTick(f.fx,dt);f.hp-=dd;if(dd>0&&st.lsSk>0)heroHp=Math.min(st.hp,heroHp+dd*st.lsSk)} // status também devolve vida (talentos do Mago)
   for(const f of foes.slice())if(f.hp<=0)kill(f);
   if(!foes.length){spawnT=C.spawnDelay;return}
   for(const f of foes){
@@ -332,6 +334,7 @@ function foeAttack(st,f){
 }
 function kill(e){
   const D=BAL.drop;foes.splice(foes.indexOf(e),1);
+  if(e.lair){const el0=e.el;if(el0){el0.classList.add('dead');setTimeout(()=>el0.remove(),350)}if(!foes.length)lairClear();dirty=true;return} // Covil: sem ouro/XP/fase; só as recompensas da onda
   const B=classBonus(),xp=xpKill(S.stage,e.boss)*(1+(B.xpM||0)),gold=e.gold*(1+(B.goldM||0));
   S.gold+=gold;S.total++;
   if(e.boss){const c=Math.floor((D.bossCrystalBase+Math.floor(S.stage/D.bossCrystalStageDiv))*(1+(B.crystalM||0)));S.crystals+=c;logTx('boss','crystals',c);blog(`👑 ${e.name} derrotado! +${fmt(xp)} XP · +${fmt(gold)} ${ICON.gold} · +${c} ${ICON.crystal}`,'boss')}
@@ -349,6 +352,7 @@ function kill(e){
 }
 function clearFoes(){for(const f of foes)if(f.el)f.el.remove();foes=[]}
 function die(st){
+  if(S.lair>=0){lairDie(st);return}
   clearFoes();spawnT=BAL.combat.deathDelay;heroHp=st.hp;heroFx={};S.kills=0;
   if(!S.farm){S.chal=S.stage;S.farm=1;if(S.stage>1)S.stage--} // morreu desafiando: volta uma fase e treina nela até o jogador desafiar de novo
   blog(`💀 Derrotado! Treinando na fase ${S.stage}...`,'death');
@@ -469,24 +473,26 @@ const recycleVal=it=>BAL.item.recycleFrags[it.r]||0;
 function sellInv(i,force){
   const it=S.inv[i];if(!it)return;
   if(it.lk){toast('🔒 Item bloqueado. Desbloqueie para vender.');return}
+  if(hasSock(it)&&!force){confirmSock(i,'sell');return}
   if(it.r>=BAL.item.confirmSellRar&&!force){confirmSell(i,'sell');return}
-  const g=sellVal(it);S.gold+=g;S.inv.splice(i,1);toast(`Vendido por ${fmt(g)} ${ICON.gold}`);closeModal();dirty=true;
+  const g=sellVal(it);sockRemember(it);S.gold+=g;S.inv.splice(i,1);toast(`Vendido por ${fmt(g)} ${ICON.gold}`);closeModal();dirty=true;
 }
 function recycleInv(i,force){
   const it=S.inv[i];if(!it)return;
   if(it.lk){toast('🔒 Item bloqueado. Desbloqueie para reciclar.');return}
   const f=recycleVal(it);if(!f)return;
+  if(hasSock(it)&&!force){confirmSock(i,'recycle');return}
   if(it.r>=BAL.item.confirmSellRar&&!force){confirmSell(i,'recycle');return}
-  const g=recycleItems([i]);toast(`Reciclado: +${g.frags} ${ICON.frag}`);closeModal();dirty=true;
+  const g=recycleItems([i],true);toast(`Reciclado: +${g.frags} ${ICON.frag}`);closeModal();dirty=true;
 }
 /* ---- reciclar (um ou vários): UMA função aplica o ganho; os valores vêm de BAL.item (recycleFrags / sellVal) ----
    Rendimento de um item: raridade com recycleFrags>0 rende fragmentos; as de baixa raridade (recycleFrags=0) são vendidas por ouro (sellVal). */
 function recycleYield(it){const f=recycleVal(it);return f?{frags:f,gold:0}:{frags:0,gold:sellVal(it)}}
 /* remove os itens da mochila nos índices dados e credita o ganho. Nunca toca em bloqueados nem no equipado. Retorna {n,frags,gold}. */
-function recycleItems(idx){
+function recycleItems(idx,allowSock){ // allowSock: só a reciclagem de UM item, já confirmada; em massa, item com slot nunca sai
   const set=new Set(idx),out={n:0,frags:0,gold:0},keep=[];
   S.inv.forEach((it,i)=>{
-    if(set.has(i)&&!it.lk&&S.items[it.s]!==it){const y=recycleYield(it);out.n++;out.frags+=y.frags;out.gold+=y.gold}
+    if(set.has(i)&&!it.lk&&(allowSock||!hasSock(it))&&S.items[it.s]!==it){sockRemember(it);const y=recycleYield(it);out.n++;out.frags+=y.frags;out.gold+=y.gold}
     else keep.push(it);
   });
   S.inv=keep;S.frags+=out.frags;S.gold+=out.gold;
@@ -497,7 +503,7 @@ function recycleItems(idx){
 function recyclePlan(maxRar){
   const P={idx:[],byRar:{},n:0,frags:0,gold:0,rare:0};
   S.inv.forEach((it,i)=>{
-    if(it.lk||it.r>maxRar||S.items[it.s]===it)return;
+    if(it.lk||hasSock(it)||it.r>maxRar||S.items[it.s]===it)return;
     const y=recycleYield(it);
     P.idx.push(i);P.byRar[it.r]=(P.byRar[it.r]||0)+1;P.n++;P.frags+=y.frags;P.gold+=y.gold;
     if(it.r>=BAL.item.confirmSellRar)P.rare++;
@@ -524,7 +530,7 @@ function unequip(k){
 }
 function sellCommon(){
   let g=0,n=0;
-  S.inv=S.inv.filter(it=>{if(it.r<=BAL.item.sellCommonMaxRar&&!it.lk){g+=sellVal(it);n++;return false}return true});
+  S.inv=S.inv.filter(it=>{if(it.r<=BAL.item.sellCommonMaxRar&&!it.lk&&!hasSock(it)){g+=sellVal(it);n++;return false}return true});
   S.gold+=g;toast(n?`Vendeu ${n} itens por ${fmt(g)} ${ICON.gold}`:'Nada para vender.');dirty=true;
 }
 function fuseAll(){
@@ -532,7 +538,7 @@ function fuseAll(){
   while(again){
     again=false;
     for(const sl of SLOTS)for(let r=0;r<RAR.length-1;r++){
-      const idx=[];S.inv.forEach((it,i)=>{if(it.s===sl.k&&it.r===r&&!it.lk)idx.push(i)});
+      const idx=[];S.inv.forEach((it,i)=>{if(it.s===sl.k&&it.r===r&&!it.lk&&!hasSock(it))idx.push(i)});
       if(idx.length>=N){
         const use=idx.slice(0,N),lv=Math.max(...use.map(i=>S.inv[i].lv)),t0=S.inv[use[0]].t; // o tipo do 1º item é mantido
         S.inv=S.inv.filter((_,i)=>!use.includes(i));
@@ -559,13 +565,17 @@ function slotInfo(k){
   let best=null,bp=itemPower(it);S.inv.forEach((x,i)=>{if(x.s===k&&itemPower(x)>bp){bp=itemPower(x);best=i}});
   const cmp=best!==null?`<div class="cmh">Melhor na mochila</div><div class="cmb nw" style="--c:${RAR[S.inv[best].r].c}"><div class="cmt">${itemIco(S.inv[best])}<div><b style="color:${RAR[S.inv[best].r].c}">${itemName(S.inv[best])}</b><br><span style="font-size:12px">⚔ ${fmt(bp)} · <b class="up">+${fmt(bp-itemPower(it))}</b></span></div></div></div><button class="buy" onclick="equipInv(${best})">Trocar por este</button>`:'';
   const full=S.inv.length>=invMax();
-  modal(`<h3 class="rtt" style="color:${RAR[it.r].c}">${itemName(it)}</h3><div class="cmb" style="--c:${RAR[it.r].c}"><div class="cmt">${itemIco(it)}<div><b style="color:${RAR[it.r].c}">${RAR[it.r].n}</b><br><span style="font-size:12px">${TYPE[it.t].n} · ⚔ ${fmt(itemPower(it))} · +${S.enh[k]||0}</span></div></div>${clsTagHtml(it)}${statRows(it,itemM(it))}</div>${cmp}<div class="cmbt"><button class="buy" data-cost="${enhCost(k)}" data-cur="gold" onclick="buyEnh('${k}');slotInfo('${k}')">Aprimorar ${ICON.gold} ${fmt(enhCost(k))}</button><button class="buy gem ${full?'off':''}" onclick="if(unequip('${k}'))closeModal()">Desequipar</button></div><button class="buy off cmk" ${grayBtn} onclick="closeModal()">Fechar</button>`);
+  modal(`<h3 class="rtt" style="color:${RAR[it.r].c}">${itemName(it)}</h3><div class="cmb" style="--c:${RAR[it.r].c}"><div class="cmt">${itemIco(it)}<div><b style="color:${RAR[it.r].c}">${RAR[it.r].n}</b><br><span style="font-size:12px">${TYPE[it.t].n} · ⚔ ${fmt(itemPower(it))} · +${S.enh[k]||0}</span></div></div>${clsTagHtml(it)}${statRows(it,itemM(it))}</div>${sockHtml(it,'w:'+k)}${cmp}<div class="cmbt"><button class="buy" data-cost="${enhCost(k)}" data-cur="gold" onclick="buyEnh('${k}');slotInfo('${k}')">Aprimorar ${ICON.gold} ${fmt(enhCost(k))}</button><button class="buy gem ${full?'off':''}" onclick="if(unequip('${k}'))closeModal()">Desequipar</button></div><button class="buy off cmk" ${grayBtn} onclick="closeModal()">Fechar</button>`);
 }
 function invInfo(i){const it=S.inv[i];if(it)compareModal(it,'inv')}
 function itemIco(it){return slotHtml(it.s,it)}
 function confirmSell(i,mode){
   const it=S.inv[i];if(!it)return;const rc=mode==='recycle';
   modal(`<h3>${rc?'Reciclar':'Vender'} item ${RAR[it.r].n}?</h3><div class="cmb" style="--c:${RAR[it.r].c}"><div class="cmt">${itemIco(it)}<div><b style="color:${RAR[it.r].c}">${itemName(it)}</b><br><span style="font-size:12px">⚔ ${fmt(itemPower(it))}</span></div></div></div><p style="font-size:13px">${rc?`Você receberá ${recycleVal(it)} ${ICON.frag}.`:`Você receberá ${fmt(sellVal(it))} ${ICON.gold}.`} Isso não pode ser desfeito.</p><div class="cmbt"><button class="buy off" ${grayBtn} onclick="invInfo(${i})">Cancelar</button><button class="buy" data-c="red" onclick="${rc?'recycleInv':'sellInv'}(${i},true)">Confirmar</button></div>`);
+}
+function confirmSock(i,mode){
+  const it=S.inv[i];if(!it)return;const rc=mode==='recycle';
+  modal(`<h3>${rc?'Reciclar':'Vender'} item com slots?</h3><div class="cmb" style="--c:${RAR[it.r].c}"><div class="cmt">${itemIco(it)}<div><b style="color:${RAR[it.r].c}">${itemName(it)}</b><br><span style="font-size:12px">${it.cs.length} slot${it.cs.length>1?'s':''} aberto${it.cs.length>1?'s':''}</span></div></div></div><p style="font-size:13px">As pedras de slot deste item serão <b>perdidas</b>. As cartas continuam com você e o item novo precisa ser slotado de novo. Isso não pode ser desfeito.</p><div class="cmbt"><button class="buy off" ${grayBtn} onclick="invInfo(${i})">Cancelar</button><button class="buy" data-c="red" onclick="${rc?'recycleInv':'sellInv'}(${i},true)">Confirmar</button></div>`);
 }
 function compareModal(it,from){
   const idx=S.inv.indexOf(it);if(idx<0){closeModal();return}
@@ -581,6 +591,7 @@ function compareModal(it,from){
   const rf=recycleVal(it);
   modal(`<h3>${from==='pull'?ICON.core+' Desejo realizado!':'Comparar equipamento'}</h3>${cur?`<div class="cmh">Equipamento atual</div>${curBlk}`:curBlk}
   <div class="cmb nw" style="--c:${RAR[it.r].c}"><span class="newb">${from==='pull'?'NOVO':'MOCHILA'}</span><div class="cmt">${itemIco(it)}<div><b style="color:${RAR[it.r].c}">${itemName(it)}</b><br><span style="font-size:12px">${TYPE[it.t].n} · ${RAR[it.r].n} · <b class="${d>=0?'up':'dn'}">⚔ ${d>=0?'+':'−'}${fmt(Math.abs(d))}</b></span></div></div>${clsTagHtml(it)}${rows}</div>
+  ${sockHtml(it,'i:'+idx)}
   <div class="cmbt"><button class="buy" onclick="equipInv(${idx})">Equipar</button><button class="buy gem ${it.lk?'off':''}" onclick="sellInv(${idx})">Vender ${ICON.gold}${fmt(sellVal(it))}</button></div>
   <div class="cmbt">${rf?`<button class="buy gem ${it.lk?'off':''}" onclick="recycleInv(${idx})">Reciclar +${rf}${ICON.frag}</button>`:''}<button class="buy ${it.lk?'':'off'}" ${it.lk?'':grayBtn} onclick="toggleLock(${idx});invInfo(${idx});dirty=true">${it.lk?'🔒 Bloqueado':'🔓 Bloquear'}</button></div><button class="buy off cmk" ${grayBtn} onclick="closeModal()">${from==='pull'?'Guardar':'Fechar'}</button>`);
 }
@@ -647,6 +658,11 @@ function applyOffline(){
   if(!Number.isFinite(S.last)||now<S.last)return;
   const sec=Math.min((now-S.last)/1000,O.capHours*3600);
   if(sec<O.minSec)return;
+  if(S.lair>=0){ // saiu com o Covil ligado: as ondas que couberem no tempo e nas chaves
+    const html=lairOffline(sec);S.last=now;
+    if(html)modal(html+`<button class="buy" onclick="closeModal()">Beleza!</button>`);
+    save();return;
+  }
   const{g,crystals}=offlineGain(sec);
   S.gold+=g;S.crystals+=crystals;logTx('offline','crystals',crystals);S.last=now;
   const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60);

@@ -744,3 +744,56 @@ html,body{background:#2b1a0d;font-family:var(--f)}
 
 /* v3.7.1: título do item (cor da raridade sobre o pergaminho) com contorno escuro por trás das letras; o Eterno amarelo some sem isso */
 #modal .box h3.rtt{-webkit-text-stroke:5px #2b1606;paint-order:stroke fill;text-shadow:0 2px 0 #2b1606;letter-spacing:.3px}
+
+/* ===== Covil, cartas e slots (v3.9) ===== */
+#lairBtn{position:absolute;right:8px;top:8px;z-index:8;height:26px;padding:0 9px 0 6px;border-radius:13px;border:2px solid #7a5a2a;background:linear-gradient(#fff3c9,#e8c878);color:#5a3a12;font:800 13px/1 system-ui;cursor:pointer;display:inline-flex;align-items:center;gap:4px;box-shadow:0 2px 0 rgba(0,0,0,.25)}
+#lairBtn.on{background:linear-gradient(#d9b8ff,#8d5fd6);color:#2a0f55;border-color:#4b2b8a}
+#lairBtn img{display:block}
+#stinfo .lk{font:700 11px/1 system-ui;opacity:.95}
+.lhd{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0 8px}
+.lhd>div{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 4px;border-radius:10px;background:rgba(40,24,6,.28);border:1px solid rgba(255,230,160,.25)}
+.lhd b{font-size:16px}.lhd small{font-size:10px;opacity:.85;text-align:center}
+.seg{display:flex;gap:6px;margin:4px 0 8px}
+.seg button{flex:1;padding:8px 6px;border-radius:10px;border:2px solid #7a5a2a;background:rgba(255,243,201,.55);color:#5a3a12;font:800 13px/1 system-ui;cursor:pointer}
+.seg button.on{background:linear-gradient(#fff3c9,#e8c878);box-shadow:inset 0 -3px 0 rgba(0,0,0,.15)}
+h4.lw{margin:12px 0 4px;font-size:13px;opacity:.9}
+.lf{display:flex;align-items:center;gap:8px;padding:6px 8px;margin:4px 0;border-radius:12px;background:rgba(40,24,6,.22);border:2px solid transparent}
+.lf.on{border-color:#c77dff;background:rgba(120,70,190,.28)}
+.lf.off{opacity:.55}
+.lf .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:12px}
+.lf .tx b{font-size:13px}
+.lf .tx>span{font-size:11px;opacity:.85}
+.lf .xpb{height:6px;margin-top:2px}
+.lf .buy{flex:none;min-width:64px}
+em.rt{align-self:flex-start;font-style:normal;font-size:10px;font-weight:800;padding:2px 8px;border-radius:8px;color:#fff}
+em.rt.r0{background:#a8692d}em.rt.r1{background:#3d7fd0}em.rt.r2{background:#8d4bd6}
+.mc{flex:none;width:44px;height:44px;border-radius:10px;border:2px solid #7a5a2a;background:rgba(0,0,0,.3);display:inline-flex;align-items:flex-end;justify-content:center;overflow:hidden}
+.mc img{max-width:100%;max-height:100%;object-fit:contain;image-rendering:pixelated}
+.mc.r0{border-color:#c98a4b}.mc.r1{border-color:#6fb6ff}.mc.r2{border-color:#c77dff;box-shadow:0 0 6px rgba(199,125,255,.6)}
+/* carta */
+.cgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0}
+.tc{position:relative;aspect-ratio:.675;container-type:inline-size;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tc.lock .tcfr{filter:grayscale(.85) brightness(.7)}
+.tcart{position:absolute;left:14.6%;top:10.2%;width:70.9%;height:51.6%;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;background:radial-gradient(circle at 50% 60%,rgba(255,255,255,.28),rgba(0,0,0,.35))}
+.tcart img{max-width:92%;max-height:92%;object-fit:contain;image-rendering:pixelated}
+.tcart img.sil{filter:brightness(0) opacity(.55)}
+.tc.lock .tcart img:not(.sil){filter:grayscale(.9) brightness(.75)}
+.tcfr{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.tcn{position:absolute;left:13%;right:13%;top:63.2%;height:7.4%;display:flex;align-items:center;justify-content:center;text-align:center;font:800 6.4cqw/1 system-ui;color:#3a230c;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.tc.r1 .tcn{color:#16304f}.tc.r2 .tcn{color:#3c1a00}
+.tce{position:absolute;left:15%;right:15%;top:74%;height:16%;display:flex;align-items:center;justify-content:center;text-align:center;font:700 5.6cqw/1.15 system-ui;color:#fff6dc;text-shadow:0 1px 0 rgba(0,0,0,.7)}
+.tcb{position:absolute;left:18%;right:18%;top:90%;height:2.6%;border-radius:4px;background:rgba(0,0,0,.45);overflow:hidden}
+.tcb i{display:block;height:100%;background:linear-gradient(#ffe38a,#e8a41c)}
+.cbig{width:62%;margin:6px auto 4px}
+/* slots no modal do item */
+.sockrow{display:flex;gap:8px;margin:6px 0 4px}
+.sck{position:relative;flex:1;max-width:84px;min-height:52px;border-radius:12px;border:2px dashed #7a5a2a;background:rgba(40,24,6,.25);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;color:#5a3a12;font:700 10px/1 system-ui}
+.sck.f{border-style:solid;border-color:#c77dff;background:rgba(120,70,190,.22)}
+.sck.add{border-color:#b08a3a}
+.sck .mc{width:42px;height:42px}
+.cpick{display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow:auto;margin:6px 0}
+.cpr{display:flex;align-items:center;gap:8px;text-align:left;padding:6px 8px;border-radius:12px;border:2px solid #7a5a2a;background:rgba(255,243,201,.5);color:#3a230c;cursor:pointer}
+.cpr.on{border-color:#8d4bd6;background:rgba(199,125,255,.3)}
+.cpr.dim{opacity:.5}
+.cpr .tx{flex:1;display:flex;flex-direction:column;gap:2px}.cpr small{font-size:11px;font-weight:600}
+.cpr em{font-style:normal;font-weight:800;font-size:12px}

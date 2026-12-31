@@ -24,6 +24,7 @@
     <div id="gnd"><i></i></div>
     <button type="button" id="chal" hidden>⚔ Desafiar fase</button>
     <button type="button" id="spd" aria-label="Velocidade do jogo" aria-pressed="false">1x</button>
+    <button type="button" id="lairBtn" aria-label="Covil" data-go="lair"></button>
     <div id="stinfo"></div>
     <div id="pets"></div>
     <div class="unit" id="hero"><div class="sh"></div><img alt="Herói" width="110" height="110" decoding="async"><div class="fxi" id="hfx"></div><div class="bar"><i></i></div></div>
@@ -49,10 +50,12 @@
 <script src="js/storage.js"></script>
 <script src="js/state.js"></script>
 <script src="js/game.js"></script>
+<script src="js/lair.js"></script>
 <script src="js/fx.js"></script>
 <script src="js/cloud.js"></script>
 <script src="js/online.js"></script>
 <script src="js/social-ui.js"></script>
+<script src="js/lair-ui.js"></script>
 <script src="js/ui.js"></script>
 <script>
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){const had=!!navigator.serviceWorker.controller;let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl){rl=true;location.reload()}});addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}

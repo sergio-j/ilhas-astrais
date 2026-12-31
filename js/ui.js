@@ -5,7 +5,7 @@ function closeModal(){$('#modal').classList.remove('on')}
 let tab='hunt',dirty=true,bagFilter='all',bagSort='rar',skCur='crystals',sumSec='item'; // sumSec: seção aberta da Invocação ('item' | 'skill')
 /* abas do menu inferior; 'class' é tela secundária que acende a aba pai. Companheiros estão desligados por enquanto (a aba 'pets' segue no código, sem entrada no menu). */
 const TABS=[['hunt','Caçada','menu_hunt','⚔️'],['hero','Herói','menu_hero','🧙'],['gear','Equipar','menu_equip','🎒'],['summon','Invocar','core','🌀'],['skills','Habilid.','menu_skills','✨'],['more','Mais','','⋯']];
-const NAVOF={class:'hero',history:'more',ranking:'more',shop:'more'}; // Loja, Histórico e Ranking ficam dentro de Mais
+const NAVOF={class:'hero',history:'more',ranking:'more',shop:'more',lair:'more'}; // Loja, Histórico e Ranking ficam dentro de Mais
 function buildTabs(){$('#tabs').innerHTML=TABS.map(([k,n,ic,fb])=>`<button data-tab="${k}"><span class="ti">${ic?aIcon(ic,fb,'',40):fb}</span>${n}<i class="dot" data-dot="${k}"></i></button>`).join('')}
 function paintTabs(){const on=NAVOF[tab]||tab;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===on))}
 function go(t){if(t==='core'){t='summon';sumSec='item'} // atalho antigo do Núcleo -> Invocação, seção de equipamentos
@@ -20,7 +20,7 @@ function notifs(){
     gear:betterInInv(),
     summon:S.frags>=BAL.core.pull1||skillAnyAffordable(),
     skills:skillAnyAffordable()||(S.eq.some((x,j)=>x==null&&j<skillSlotsOpen())&&S.sk.some((l,i)=>l>0&&skillUsable(i)&&skillEquipped(i)<0)),
-    more:q.p()>=q.g
+    more:q.p()>=q.g||(S.lair<0&&lairKeys()>=BAL.lair.keys.cap)||S.stones>0&&sockFree()
   };
 }
 function paintDots(){const n=notifs();document.querySelectorAll('[data-dot]').forEach(d=>d.classList.toggle('on',!!n[d.dataset.dot]))}
@@ -34,7 +34,7 @@ function uiEnemy(){
     f.style.setProperty('--ex',(sc.clientWidth||400)+'px');
     e.arrAt=performance.now()+(RM?0:(ENTER_MS+e.t*300)/GSPD);f.style.animationDelay=(RM?0:e.t*300/GSPD)+'ms';f.style.animationDuration=(RM?0:ENTER_MS/GSPD)+'ms'; // entra andando pela direita
     f.innerHTML='<div class="sh"></div><img alt="Inimigo" width="84" height="84" decoding="async"><div class="fxi"></div><div class="bar"><i></i></div>';
-    const mon=BAL.ui.pixelFoes?(PX_MON[e.z]||[])[e.boss?2:(k%2)]:null;
+    const mon=BAL.ui.pixelFoes?(PX_MON[e.z]||[])[e.fix!=null?e.fix:(e.boss?2:(k%2))]:null;
     if(mon){e.px=mon;f.classList.add('px');if(PX_FLY.includes(mon))f.classList.add('fly');f.style.setProperty('--pw',(e.boss?Math.min(150,e.w):Math.round(e.w*1.15))+'px');pxFoePreload(mon);const im0=f.querySelector('img');im0.dataset.f='parado';im0.src=pxFoeUrl(mon,'parado');for(const n of PXM_F){if(n==='parado')continue;const i=document.createElement('img');i.className='pxf';i.alt='';i.dataset.f=n;i.src=pxFoeUrl(mon,n);i.style.visibility='hidden';im0.after(i)}} // quadros empilhados: trocar de pose só liga/desliga a imagem (sem recarregar)
     else setImg(f.querySelector('img'),(e.boss?'boss':'enemy')+e.z);
     sc.insertBefore(f,$('#sfx'));e.el=f;e.bar=f.querySelector('.bar i');e.fxEl=f.querySelector('.fxi');
@@ -102,6 +102,7 @@ function panelSig(){
     case 'ranking':return [Online.rk.status,Online.rk.at,Online.rk.throttled,Online.ready,Online.logged,S.nick,Online.rk.me&&Online.rk.me.rank].join('|');
     case 'history':return S.log.length+'|'+(S.log.length?S.log[S.log.length-1].t:0);
     case 'summon':return JSON.stringify([sumSec,fragGoldN(),fragGoldCost(),S.frags,S.core.lv,S.pity,S.auto,fmt(S.gold),fmt(S.crystals),S.tk,S.spity,skCur]);
+    case 'lair':return JSON.stringify([lairSec,S.lair,lairKeys(),Math.floor(lairNextSec()/30),S.stones,S.cards,S.cf,S.best,st.atk>0?Object.keys(S.items).map(k=>S.items[k].cs):0]);
     case 'pets':return JSON.stringify([fmt(S.crystals),S.pets,fmt(st.atk)]);
     case 'skills':return JSON.stringify([S.sk,S.cp,S.eq,S.frags,S.crystals,S.tk,S.spity,skCur,skillSlotsOpen()]);
     case 'class':return JSON.stringify([S.lvl,S.cls,S.tier,S.tal,S.rs,fmt(S.crystals),fmt(S.gold),Math.floor(S.xp)]);
@@ -138,6 +139,7 @@ function render(){
   }
   if(tab==='skills')h+=skillsHtml();
   if(tab==='shop')h+=shopHtml();
+  if(tab==='lair')h+=lairHtml();
   if(tab==='history')h+=historyHtml();
   if(tab==='ranking')h+=rankingShell();
   if(tab==='class')h+=classTabHtml();
@@ -146,6 +148,7 @@ function render(){
     const q=questDef(S.qn),qp=Math.min(q.g,q.p()),ok=qp>=q.g;
     h+=`<h3>Missão</h3><div class="card"><div class="ic">📜</div><div class="tx"><b>${q.t}</b><span>${fmt(qp)}/${fmt(q.g)}</span><div class="xpb"><i style="width:${qp/q.g*100}%"></i></div></div><button class="buy gem ${ok?'':'off'}" data-act="claimq">${ok?'Coletar':''} ${ci('crystal')}${q.gem}</button></div>`;
     h+=cloudCard();
+    h+=`<div class="card"><div class="ic">${aIcon('covil','🗼')}</div><div class="tx"><b>Covil</b><span>Cartas de monstros, pedras de slot e chaves. Roda até com o jogo fechado.</span></div><button class="buy gem" data-go="lair">Abrir</button></div>`;
     h+=`<div class="card"><div class="ic">🛒</div><div class="tx"><b>Loja</b><span>Cristais, pacotes e utilidades. Ainda em breve.</span></div><button class="buy gem" data-go="shop">Abrir</button></div>`;
     h+=`<div class="card"><div class="ic">🏆</div><div class="tx"><b>Ranking de poder</b><span>Veja os jogadores mais fortes e toque para ver o perfil.</span></div><button class="buy gem" data-go="ranking">Abrir</button></div>`;
     h+=`<h3>Progresso</h3><div class="stats"><div><b>${S.best}</b>Melhor fase</div><div><b>${fmt(S.total)}</b>Abates</div><div><b>${fmt(mm.g)}</b>${ci('gold')}/hora off</div></div>
@@ -160,7 +163,8 @@ function render(){
 $('#panel').onclick=e=>{
   const b=e.target.closest('[data-act]');if(!b||b.disabled||(b.classList.contains('off')&&b.tagName==='BUTTON'&&b.dataset.cost))return;
   const a=b.dataset.act,g=b.dataset.arg;
-  if(a==='ssec'){sumSec=g;dirty=true;flushPanel()}else if(a==='gosk'){sumSec='skill';go('summon')}
+  if(a==='lsec'){lairSec=g;dirty=true}else if(a==='lgo'){if(lairEnter(+g))go('hunt')}else if(a==='lout')lairExit('Saiu do Covil.');else if(a==='card')cardModal(+g);
+  else if(a==='ssec'){sumSec=g;dirty=true;flushPanel()}else if(a==='gosk'){sumSec='skill';go('summon')}
   else if(a==='pull')pull(+g);else if(a==='coreup')upgradeCore();else if(a==='coreinfo')coreInfo();else if(a==='frag')buyFrags();else if(a==='fraggold')buyFragsGold();else if(a==='auto'){S.auto=!S.auto;if(S.auto)equipBest();dirty=true}
   else if(a==='slot')slotInfo(g);else if(a==='inv')invInfo(+g);else if(a==='fuse')fuseAll();else if(a==='best')equipBest();else if(a==='sellc')sellCommon();else if(a==='recall')recycleModal(BAL.recycleAll.defaultMaxRar);
   else if(a==='bf'){bagFilter=g;dirty=true}else if(a==='bs'){bagSort=g;dirty=true}
@@ -342,9 +346,10 @@ function uiFrame(){
   $('#hxp').style.width=(S.lvl>=BAL.xp.maxLv?100:S.xp/xpNeed(S.lvl)*100)+'%';
   const bossStage=isBossStage(),KP=BAL.stage.killsPerStage;
   let nodes='';for(let i=0;i<KP;i++){nodes+=(i===KP-1&&bossStage)?`<span class="b">💀</span>`:`<span class="${i<S.kills?'f':''}"></span>`}
-  const sk0=`${S.stage}|${S.kills}|${S.lvl}|${S.farm}|${S.chal}`;
-  if(sk0!==uiFrame.k){uiFrame.k=sk0;const cb=$('#chal');cb.hidden=!S.farm;if(S.farm)cb.textContent=`⚔ Desafiar fase ${S.chal||S.stage+1}`;
-    $('#stinfo').innerHTML=`${ZONES[zoneOf(S.stage)]} · Fase ${S.stage}${S.farm?' · Treinando':bossStage?' · Chefe!':''}<div class="nodes">${nodes}</div>`}
+  lairBtnPaint();
+  const sk0=`${S.stage}|${S.kills}|${S.lvl}|${S.farm}|${S.chal}|${S.lair}|${S.lair>=0?lairKeys():''}`;
+  if(sk0!==uiFrame.k){uiFrame.k=sk0;const cb=$('#chal');cb.hidden=!S.farm||S.lair>=0;if(S.farm)cb.textContent=`⚔ Desafiar fase ${S.chal||S.stage+1}`;
+    $('#stinfo').innerHTML=S.lair>=0?`Covil · ${cardName(S.lair)} (${CARD_RN[cardRar(S.lair)]})<div class="nodes"><span class="lk">🔑 ${lairKeys()}/${BAL.lair.keys.cap}</span></div>`:`${ZONES[zoneOf(S.stage)]} · Fase ${S.stage}${S.farm?' · Treinando':bossStage?' · Chefe!':''}<div class="nodes">${nodes}</div>`}
   if(heroArtChanged){heroArtChanged=false;refreshHeroArt();dirty=true}
   if(!S.gender&&!genderAsked&&!$('#modal').classList.contains('on')){genderAsked=true;openGenderModal()}
   else if(needClass&&!classAsked&&!$('#modal').classList.contains('on')){classAsked=true;openClassModal()}

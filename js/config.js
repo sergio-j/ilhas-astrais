@@ -10,7 +10,7 @@ const BAL={
   promo:{lv:60,cost:{crystals:0}}, // promoção (etapa 1 -> 2): nível mínimo e custo. Decisão: GRATUITA (cost 0) para não travar quem já chegou ao 60; ponha {crystals:N} ou {gold:N} para cobrar
   hero:{baseAtk:5,baseHp:80,baseCrit:.05,critCap:.75,spdCap:1.5,spdCapCls:{rogue:[4,6]}, // teto de vel. de ataque por classe (rogue: [etapa 1, etapa 2] = 5 e 7 golpes/s)
     regenPct:.01,lvStat:.03, // lvStat: +% ATQ/HP por nível acima do 1
-    cap:{dodge:.5,block:.5,pen:.6,ls:.25}}, // regen: fração do HP máx por segundo
+    cap:{dodge:.5,block:.5,pen:.6,ls:.25,lsSk:.1}}, // regen: fração do HP máx por segundo
   combat:{
     critMult:2,                    // dano do crítico
     dmgVar:[.9,.2],                // dano = atk*(min+rand*amp)
@@ -171,8 +171,8 @@ BAL.cls={
     talents2:[{k:'deadeye',n:'Olho de Águia',max:6,eff:{critA:.02}},{k:'rapid',n:'Rajada',max:6,eff:{spdA:.03}},{k:'piercing',n:'Flecha Perfurante',max:6,eff:{penA:.035}},{k:'shadow',n:'Passo Sombrio',max:6,eff:{dodgeA:.02}},{k:'bloodhunt',n:'Caça Sangrenta',max:6,eff:{lsA:.012}}]},
   arcane:{tiers:[{magAtk:.35,magM:.1,burnCh:.08},{magAtk:.6,magM:.25,burnCh:.12,freezeCh:.08,cdR:.1},{magAtk:.9,magM:.45,burnCh:.16,freezeCh:.12,cdR:.2,dotM:.3,durM:.25}],
     tiers2:[{magAtk:1.1,magM:.7,burnCh:.2,freezeCh:.15,cdR:.25,dotM:.45,durM:.3},{magAtk:1.3,magM:1,burnCh:.24,freezeCh:.18,cdR:.3,dotM:.65,durM:.4,stunCh:.04},{magAtk:1.6,magM:1.4,burnCh:.28,freezeCh:.22,cdR:.35,dotM:.9,durM:.5,stunCh:.08}],
-    talents:[{k:'flames',n:'Chamas',max:5,eff:{burnCh:.04}},{k:'frost',t:'Debuff',n:'Geada',max:5,eff:{freezeCh:.04}},{k:'power',n:'Poder Arcano',max:5,eff:{magM:.06}},{k:'mastery',n:'Maestria',max:5,eff:{cdR:.04}},{k:'corrode',n:'Corrosão',max:5,eff:{dotM:.1}},{k:'daze',n:'Atordoar',max:5,eff:{stunCh:.02}}],
-    talents2:[{k:'cosmos',n:'Cosmos',max:6,eff:{magM:.08}},{k:'inferno',n:'Inferno',max:6,eff:{burnCh:.05}},{k:'glacier',n:'Era Glacial',max:6,eff:{freezeCh:.05}},{k:'timewarp',n:'Dobra Temporal',max:6,eff:{cdR:.04}},{k:'ruin',n:'Ruína',max:6,eff:{dotM:.12}}]},
+    talents:[{k:'flames',n:'Chamas',max:5,eff:{burnCh:.04}},{k:'frost',t:'Debuff',n:'Geada',max:5,eff:{freezeCh:.04}},{k:'power',n:'Poder Arcano',max:5,eff:{magM:.06}},{k:'mastery',n:'Maestria',max:5,eff:{cdR:.04}},{k:'corrode',n:'Corrosão',max:5,eff:{dotM:.1}},{k:'daze',n:'Atordoar',max:5,eff:{stunCh:.02}},{k:'siphon',n:'Sifão Arcano',t:'Sustain',max:5,eff:{lsSk:.006}}],
+    talents2:[{k:'cosmos',n:'Cosmos',max:6,eff:{magM:.08}},{k:'inferno',n:'Inferno',max:6,eff:{burnCh:.05}},{k:'glacier',n:'Era Glacial',max:6,eff:{freezeCh:.05}},{k:'timewarp',n:'Dobra Temporal',max:6,eff:{cdR:.04}},{k:'ruin',n:'Ruína',max:6,eff:{dotM:.12}},{k:'drain',n:'Dreno Arcano',t:'Sustain',max:6,eff:{lsSk:.008}}]},
   rogue:{tiers:[{spdA:.25,critA:.08,dodgeA:.04},{spdA:.5,critA:.13,dodgeA:.07,atkM:.04},{spdA:.85,critA:.2,dodgeA:.1,penA:.08,atkM:.1}],
     tiers2:[{spdA:1.1,critA:.26,dodgeA:.13,penA:.12,atkM:.18},{spdA:1.4,critA:.32,dodgeA:.16,penA:.16,lsA:.02,atkM:.28},{spdA:1.8,critA:.4,dodgeA:.2,penA:.2,lsA:.04,atkM:.4}],
     talents:[{k:'swift',n:'Rapidez',max:5,eff:{spdA:.04}},{k:'keen',n:'Gume Afiado',max:5,eff:{critA:.02}},{k:'shadowstep',n:'Passo de Sombra',max:5,eff:{dodgeA:.02}},{k:'sunder',n:'Lacerar',max:5,eff:{penA:.03}},{k:'venomblade',n:'Lâmina Venenosa',max:5,eff:{poisonCh:.08}},{k:'bloodlust',n:'Sede de Sangue',max:5,eff:{lsA:.01}}],
@@ -244,6 +244,30 @@ const TXL={shop:'Loja',quest:'Missão',boss:'Chefe',pet:'Companheiro',respec:'Ta
 
 /* ============ dados ============ */
 const ICON={gold:'🪙',crystal:'💎',frag:'💠',core:'🌀',tk:'🎟️'};
+/* ---- Cartas, Covil e Pedras de slot ----
+   18 cartas = 1 por monstro, na ordem dos andares do Covil: [comum, rara, épica(chefe)] x 6 mundos (mesma ordem de PX_MON em art.js; k = nome do sprite).
+   eff usa as mesmas chaves de classBonus (atkM hpM defM magM critA spdA penA lsA regenA cdR dotM shieldM goldM xpM), somadas ao bônus da classe.
+   Meta de ritmo (todas as chaves num só andar): carta comum ~1/3 de dia, rara ~2 dias, épica ~7 dias; as 18 em ~2 meses. */
+BAL.cards={maxSock:2,maxCopies:3,need:[20,40,120],list:[
+  {k:'brotinho',n:'Brotinho',eff:{hpM:.02}},{k:'cogumelo',n:'Cogumelo',eff:{atkM:.036}},{k:'ent',n:'Ent Guardião',eff:{hpM:.04,defM:.04}},
+  {k:'esqueleto',n:'Esqueleto',eff:{atkM:.02}},{k:'morcego',n:'Morcego de Cinzas',eff:{critA:.012}},{k:'golem',n:'Golem do Eclipse',eff:{defM:.04,penA:.03}},
+  {k:'sapo',n:'Sapo de Bruma',eff:{lsA:.004}},{k:'libelula',n:'Libélula do Lodo',eff:{regenA:.0015}},{k:'rainha',n:'Rainha da Névoa',eff:{lsA:.008,regenA:.002}},
+  {k:'lagarto',n:'Lagarto de Brasa',eff:{magM:.02}},{k:'fogofatuo',n:'Fogo-fátuo',eff:{dotM:.05}},{k:'colosso',n:'Colosso Ígneo',eff:{atkM:.04,magM:.04}},
+  {k:'lobo',n:'Lobo de Geada',eff:{defM:.02}},{k:'nevasca',n:'Espírito da Nevasca',eff:{cdR:.02}},{k:'urso',n:'Urso Imperador',eff:{hpM:.04,shieldM:.08}},
+  {k:'escorpiao',n:'Escorpião de Cristal',eff:{spdA:.02}},{k:'redemoinho',n:'Espírito do Redemoinho',eff:{goldM:.05}},{k:'esfinge',n:'Esfinge Ancestral',eff:{xpM:.05,spdA:.03}}
+]};
+BAL.lair={
+  keys:{cap:36,regenSec:2400},         // chaves: teto e segundos por chave (36/dia); cada onda do Covil gasta 1
+  lvOff:[-10,-5,0],                    // fase de referência do andar = melhor fase + deslocamento (comum, rara, chefe)
+  wave:[3,3,1],                        // monstros por onda (comum, rara, chefe)
+  stopLosses:2,                        // derrotas seguidas que encerram o modo Covil
+  drop:[                               // por onda limpa: p = chance de fragmentos (min..max); full = chance da carta inteira
+    {p:.60,min:1,max:3,full:.02},
+    {p:.30,min:1,max:2,full:.005},
+    {p:.30,min:1,max:1,full:.0015}],
+  stone:{p:.011,pity:180,hold:3},      // pedra de slot: chance por onda, garantia após 'pity' ondas sem pedra, máx. guardadas
+  offClearSec:9                        // segundos de uma onda no cálculo offline
+};
 const ZONES=['Ilha das Folhas','Ruínas Sombrias','Pântano Flutuante','Ilha Vulcânica','Picos Gélidos','Dunas Celestes'];
 const MON=['Broto Espinhoso','Morcego de Cinzas','Sapo de Bruma','Golem de Brasa','Lobo de Geada','Escorpião de Cristal'];
 const BOSS=['Guardião Raiz','Senhor do Eclipse','Rainha da Névoa','Colosso Ígneo','Urso Imperador','Esfinge Ancestral'];
@@ -308,4 +332,4 @@ const CLASSES=[
 const CLS=Object.fromEntries(CLASSES.map(c=>[c.k,c]));
 const STATUS_ICON={burn:'🔥',poison:'☠️',freeze:'❄️',stun:'💫',shield:'🛡️'};
 const STATUS_NAME={burn:'Queimadura',poison:'Veneno',freeze:'Congelamento',stun:'Atordoamento',shield:'Escudo'};
-const BLBL={atkM:'ATQ',hpM:'Vida',defM:'Defesa',magM:'Dano mágico',defA:'Defesa',magAtk:'ATQ como mágico',spdA:'Vel. ataque',critA:'Crítico',dodgeA:'Esquiva',blockA:'Bloqueio',penA:'Penetração',lsA:'Roubo de vida',regenA:'Regen. de HP/s',cdR:'Recarga rápida',dotM:'Dano de status',durM:'Duração de status',shieldM:'Escudos',burnCh:'Chance de queimar',poisonCh:'Chance de envenenar',freezeCh:'Chance de congelar',stunCh:'Chance de atordoar',stunBlk:'Atordoar ao bloquear',goldM:'Ouro',xpM:'XP',crystalM:'Cristais de chefe',crystalCh:'Chance de cristal'};
+const BLBL={atkM:'ATQ',hpM:'Vida',defM:'Defesa',magM:'Dano mágico',defA:'Defesa',magAtk:'ATQ como mágico',spdA:'Vel. ataque',critA:'Crítico',dodgeA:'Esquiva',blockA:'Bloqueio',penA:'Penetração',lsA:'Roubo de vida',lsSk:'Vida roubada de habilidades e status',regenA:'Regen. de HP/s',cdR:'Recarga rápida',dotM:'Dano de status',durM:'Duração de status',shieldM:'Escudos',burnCh:'Chance de queimar',poisonCh:'Chance de envenenar',freezeCh:'Chance de congelar',stunCh:'Chance de atordoar',stunBlk:'Atordoar ao bloquear',goldM:'Ouro',xpM:'XP',crystalM:'Cristais de chefe',crystalCh:'Chance de cristal'};

@@ -7,7 +7,7 @@ const itemM=it=>enhM(it.s)*(clsMatch(it)?1+BAL.item.classBonus:1);
 const invMaxFor=s=>BAL.item.invMax+(s.bagX||0)*BAL.shop.bagStep;
 const invMax=()=>invMaxFor(S);
 /* ============ estado ============ */
-const fresh=()=>({v:BAL.version,fxN:0,fxAt:0,bagX:0,gender:'',farm:0,chal:0,tk:0,log:[],gold:0,crystals:0,frags:BAL.start.frags,stage:1,kills:0,best:1,up:{atk:0,hp:0,def:0,crit:0,spd:0},items:{},enh:{},inv:[],core:{lv:1,xp:0},pity:0,auto:true,autoSk:true,qn:0,qk:0,ql:0,pets:[0,0,0,0],sk:BAL.skills.map((_,i)=>i?0:1),cp:BAL.skills.map(()=>0),eq:BAL.skillSlots.map((_,i)=>i?null:0),spity:0,last:storage.clock(),total:0,lvl:1,xp:0,cls:'',tier:1,tal:{},rs:0,cg:0,nick:'',nickAt:0});
+const fresh=()=>({v:BAL.version,cards:BAL.cards.list.map(()=>0),cf:BAL.cards.list.map(()=>0),stones:0,sp:0,lair:-1,lloss:0,lc:0,lk:{n:BAL.lair.keys.cap,t:0},cr:{},fxN:0,fxAt:0,bagX:0,gender:'',farm:0,chal:0,tk:0,log:[],gold:0,crystals:0,frags:BAL.start.frags,stage:1,kills:0,best:1,up:{atk:0,hp:0,def:0,crit:0,spd:0},items:{},enh:{},inv:[],core:{lv:1,xp:0},pity:0,auto:true,autoSk:true,qn:0,qk:0,ql:0,pets:[0,0,0,0],sk:BAL.skills.map((_,i)=>i?0:1),cp:BAL.skills.map(()=>0),eq:BAL.skillSlots.map((_,i)=>i?null:0),spity:0,last:storage.clock(),total:0,lvl:1,xp:0,cls:'',tier:1,tal:{},rs:0,cg:0,nick:'',nickAt:0});
 /* nº de slots de habilidade abertos (nível E fase atingidos) para o estado s */
 const skillSlotsOpenFor=s=>BAL.skillSlots.filter(x=>s.lvl>=x.lv&&s.best>=x.stage).length;
 let S=fresh();
@@ -72,7 +72,9 @@ function cleanItem(it){
   if(it.st&&typeof it.st==='object')for(const k of STATO)if(k in it.st){st[k]=num(it.st[k],0,0,1e15);any=true}
   if(!any)return null;
   const t=TYPE[it.t]&&TYPE[it.t].slot===it.s?it.t:defType(it.s);
-  const o={s:it.s,t,r:int(it.r,0,0,RAR.length-1),lv:int(it.lv,1,1,9999),st};if(it.lk)o.lk=1;return o;
+  const o={s:it.s,t,r:int(it.r,0,0,RAR.length-1),lv:int(it.lv,1,1,9999),st};if(it.lk)o.lk=1;
+  if(Array.isArray(it.cs)){const cs=it.cs.slice(0,BAL.cards.maxSock).map(x=>Number.isInteger(x)&&x>=-1&&x<BAL.cards.list.length?x:-1);if(cs.length)o.cs=cs} // slots de carta (-1 = vazio)
+  return o;
 }
 /* pontos de talento ganhos até o nível lvl */
 const tpTotalAt=lvl=>Math.max(0,lvl-BAL.classLevel+1)*BAL.talent.perLevel;
@@ -119,6 +121,17 @@ function sanitize(o){
     s.cls=o.cls;s.tier=int(o.tier,1,1,2)===2&&s.lvl>=BAL.promo.lv?2:1;
     let left=tpTotalAt(s.lvl);
     for(const t of talentsOf(s.cls,s.tier)){const r=Math.min(int(o.tal&&o.tal[t.k],0,0,t.max),left);if(r>0){s.tal[t.k]=r;left-=r}}
+  }
+  { // cartas, Covil e pedras de slot
+    const NC=BAL.cards.list.length,K=BAL.lair.keys;
+    s.cards=s.cards.map((_,i)=>o.cards&&o.cards[i]?1:0);
+    s.cf=s.cf.map((_,i)=>s.cards[i]?0:int(o.cf&&o.cf[i],0,0,BAL.cards.need[i%3]-1));
+    s.stones=int(o.stones,0,0,BAL.lair.stone.hold);s.sp=int(o.sp,0,0,1e6);s.lc=int(o.lc,0,0,1e9);
+    s.lair=Number.isInteger(o.lair)&&o.lair>=0&&o.lair<NC?o.lair:-1;s.lloss=int(o.lloss,0,0,99);
+    s.lk={n:int(o.lk&&o.lk.n,K.cap,0,K.cap),t:num(o.lk&&o.lk.t,0,0,8.64e15)};
+    if(o.cr&&typeof o.cr==='object')for(const sl of SLOTS){const r=o.cr[sl.k];if(r&&Array.isArray(r.c)){const n=int(r.n,0,1,BAL.cards.maxSock);s.cr[sl.k]={n,c:r.c.slice(0,n).map(x=>Number.isInteger(x)&&x>=-1&&x<NC?x:-1)}}}
+    const own=it=>{if(it&&it.cs)it.cs=it.cs.map(c=>c>=0&&s.cards[c]?c:-1)}; // só cartas que o jogador tem
+    for(const k in s.items)own(s.items[k]);s.inv.forEach(own);
   }
   s.fxN=int(o.fxN,0,0,99999);s.fxAt=s.fxN?num(o.fxAt,0,0,8.64e15):0; // trocas ouro→fragmento na janela atual
   s.farm=o.farm?1:0;s.chal=s.farm?int(o.chal,0,0,99999):0; // treinando após morrer; chal = fase a desafiar
@@ -168,7 +181,14 @@ const pubCls=s=>s.cls?s.cls+(tierOf(s)===2?'2':''):'';
 const parsePubCls=v=>{const m=typeof v==='string'&&/^([a-z]+)(2?)$/.exec(v);return m&&CLS[m[1]]?{cls:m[1],tier:m[2]?2:1}:null};
 /* promoção disponível: classe de etapa 1 no nível BAL.promo.lv ou acima */
 const canPromote=()=>!!S.cls&&tierOf(S)===1&&S.lvl>=BAL.promo.lv;
-/* Soma dos bônus da classe (evolução atual da etapa atual) + talentos. */
+/* item com slots de carta abertos (protegido como se estivesse bloqueado nas vendas/reciclagens em massa) */
+const hasSock=it=>!!(it&&it.cs&&it.cs.length);
+/* bônus das cartas nos itens equipados (até BAL.cards.maxCopies cópias de cada; o excedente não conta) */
+function cardBonusAdd(add){
+  const cnt={};
+  for(const sl of SLOTS){const it=S.items[sl.k];if(it&&it.cs)for(const c of it.cs)if(c>=0&&S.cards&&S.cards[c]&&(cnt[c]=(cnt[c]||0)+1)<=BAL.cards.maxCopies)add(BAL.cards.list[c].eff,1)}
+}
+/* Soma dos bônus da classe (evolução atual da etapa atual) + talentos + cartas. */
 function classBonus(){
   const b={};
   const add=(o,m)=>{for(const k in o)b[k]=(b[k]||0)+o[k]*m};
@@ -176,6 +196,7 @@ function classBonus(){
     const c=BAL.cls[S.cls],t=tierOf(S);add((t===2?c.tiers2:c.tiers)[classTier()],1);
     for(const x of talentsOf(S.cls,t)){const r=S.tal[x.k]||0;if(r)add(x.eff,r)}
   }
+  cardBonusAdd(add);
   return b;
 }
 /* teto de velocidade de ataque da classe atual (BAL.hero.spdCapCls pode ser número ou [etapa1, etapa2]) */
@@ -196,7 +217,7 @@ function stats(noBuff){
     dodge:Math.min(cap.dodge,g.dodge+(b.dodgeA||0)),
     block:Math.min(cap.block,g.block+(b.blockA||0)),
     pen:Math.min(cap.pen,g.pen+(b.penA||0)),
-    ls:Math.min(cap.ls,g.ls+(b.lsA||0)),
+    ls:Math.min(cap.ls,g.ls+(b.lsA||0)),lsSk:Math.min(cap.lsSk,b.lsSk||0), // roubo de vida das habilidades e do dano de status (o 'ls' acima só vale nos golpes básicos)
     regen:g.regen+(b.regenA||0),
     cdR:b.cdR||0,dotM:b.dotM||0,durM:b.durM||0,shieldM:b.shieldM||0,stunBlk:b.stunBlk||0,
     burnCh:b.burnCh||0,poisonCh:b.poisonCh||0,freezeCh:b.freezeCh||0,stunCh:b.stunCh||0
