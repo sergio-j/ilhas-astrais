@@ -151,6 +151,15 @@ const BAL={
     {k:'enh',    t:'Aprimorar equipamentos',      ic:'🔨',base:3,  add:3, cap:90,  gem:6, gemAdd:3},
     {k:'recycle',t:'Reciclar equipamentos',       ic:'♻️',base:10, add:8, cap:300, gem:6, gemAdd:3},
   ],
+  /* missões diárias: reiniciam à meia-noite do relógio do aparelho. g = meta, gem = cristais. bonus = cristais ao coletar todas. */
+  daily:{list:[
+    {k:'kill',t:'Abater monstros',ic:'⚔️',g:50,gem:5},
+    {k:'skill',t:'Usar habilidades',ic:'✨',g:30,gem:5},
+    {k:'boss',t:'Derrotar um chefe',ic:'👑',g:1,gem:8},
+    {k:'pull',t:'Fazer invocações',ic:'🌀',g:5,gem:6},
+    {k:'enh',t:'Aprimorar equipamentos',ic:'🔨',g:5,gem:4}],
+    bonus:{gem:25}},
+  codex:{tiers:[10,100,1000]},                       // abates por monstro que valem 1, 2 e 3 estrelas
   quest:{rewardBase:10,rewardPerLv:8,kills:{base:5,add:4,cap:120},stage:{base:3,add:6},pulls:{mul:3,cap:60}}, // metas lineares com teto: a meta de abates antiga dobrava a cada ciclo e passava de 1h de jogo
   offline:{mult:.5,capHours:8,minSec:60},
   recycleAll:{defaultMaxRar:1},    // 'Reciclar tudo': raridade máxima pré-selecionada (índice RAR; 1 = Incomum). Raridade >= item.confirmSellRar exige 2ª confirmação

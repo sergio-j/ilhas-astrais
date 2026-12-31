@@ -37,7 +37,7 @@ test('missões extras contam: habilidade, chefe, Covil, aprimorar e reciclar', (
 
 test('questList junta a missão principal e as extras; salvar mantém o progresso e lixo é saneado', () => {
   const g = fresh();
-  assert.equal(g.ev('questList().length'), 1 + g.ev('BAL.questExtra.length'));
+  assert.equal(g.ev("questList().filter(x=>!x.id.startsWith('d:')).length"), 1 + g.ev('BAL.questExtra.length'));   // as diárias entram na mesma lista, com id d:...
   g.ev("S.mq.boss={n:3,p:2}");
   const o = JSON.stringify(g.ev('JSON.parse(JSON.stringify(S))'));
   g.ev('S=sanitize(migrate(JSON.parse(' + JSON.stringify(o) + ')))');
@@ -105,4 +105,58 @@ test('bolinha de invocação: só acende com recurso novo para uma rodada ×10 e
   g.ev('dotSeen()');
   g.ev('S.frags=100');             assert.equal(g.ev('!!summonDot()'), false);   // gastar não acende
   g.ev(`S.frags=100+${p10}`);      assert.equal(g.ev('!!summonDot()'), true);    // e o saldo menor vira a nova referência
+});
+
+test('Códex: cada abate conta no monstro certo (campanha e Covil) e o save antigo ganha só o que o progresso garante', () => {
+  const g = fresh();
+  g.ev('S.cx=Array(18).fill(0)');
+  g.ev('cxKill({z:2,mi:1})'); g.ev('cxKill({z:2,mi:1})'); g.ev('cxKill({z:5,mi:2,boss:true})');
+  g.ev('cxKill({z:3,fix:0,lair:1})'); g.ev('cxKill({})'); g.ev('cxKill({z:9,mi:0})');   // sem identidade ou fora do mapa: ignora
+  assert.equal(g.ev('S.cx[2*3+1]'), 2); assert.equal(g.ev('S.cx[5*3+2]'), 1); assert.equal(g.ev('S.cx[3*3+0]'), 1);
+  assert.equal(g.ev('S.cx.reduce((a,b)=>a+b,0)'), 4);
+  // o spawn marca o índice do monstro igual ao que a tela desenha: 1.º da onda = 1, 2.º = 0, chefe = 2
+  g.ev('S.stage=3;S.kills=0;spawn()');
+  const mi = g.ev('foes.map(f=>f.mi)'); assert.deepEqual(JSON.parse(JSON.stringify(mi)), [1, 0, 1].slice(0, mi.length));
+  // save sem códex (antigo): fase 25 = mundos 1 e 2 concluídos, mundo 3 (fases 21-30) ainda sem chefe passado
+  const old = g.ev("sanitize({best:25,stage:25,lvl:30})");
+  const cx = JSON.parse(JSON.stringify(old.cx));
+  assert.deepEqual(cx.slice(0, 6), [1, 1, 1, 1, 1, 1]); assert.deepEqual(cx.slice(6, 9), [0, 0, 0]);
+  const old2 = JSON.parse(JSON.stringify(g.ev("sanitize({best:28,stage:28,lvl:30})").cx));  // chefe da fase 25 já passou
+  assert.deepEqual(old2.slice(6, 9), [0, 0, 1]);
+  assert.ok(JSON.parse(JSON.stringify(g.ev("sanitize({best:200,stage:200,lvl:90})").cx)).every(n => n === 1));   // além do 60: tudo visto
+  // save com códex: não mexe no que veio
+  const kept = JSON.parse(JSON.stringify(g.ev("sanitize({best:200,cx:[5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,7]})").cx));
+  assert.equal(kept[0], 5); assert.equal(kept[1], 0); assert.equal(kept[17], 7);
+});
+
+test('missões diárias: contam, pagam uma vez, bônus só com todas e reiniciam no dia seguinte', () => {
+  const g = fresh();
+  g.ev('storage.clock=()=>1.8e12');                                              // relógio fixo
+  g.ev('S.crystals=0');
+  const L0 = g.ev('dailyList()'); assert.equal(L0.length, g.ev('BAL.daily.list.length') + 1);
+  g.ev("dqBump('kill',49)"); assert.equal(g.ev("dailyList()[0].ok"), false);
+  g.ev("dqBump('kill',5)"); assert.equal(g.ev("dailyList()[0].p"), 50);          // trava na meta
+  assert.equal(g.ev("dailyList()[0].ok"), true);
+  g.ev("claimDaily('kill')"); assert.equal(g.ev('S.crystals'), 5);
+  g.ev("claimDaily('kill')"); assert.equal(g.ev('S.crystals'), 5);                // não paga duas vezes
+  assert.equal(g.ev("claimAny('d:skill')"), undefined); assert.equal(g.ev('S.crystals'), 5);  // sem progresso: nada
+  g.ev("claimDaily('bonus')"); assert.equal(g.ev('S.crystals'), 5);               // bônus exige todas coletadas
+  // as outras contam pelos ganchos do jogo
+  g.ev("mqBump('skill',30);mqBump('boss');mqBump('enh',5);dqBump('pull',5)");
+  for (const k of ['skill', 'boss', 'pull', 'enh']) g.ev(`claimAny('d:${k}')`);
+  assert.equal(g.ev('S.crystals'), 5 + 5 + 8 + 6 + 4);
+  assert.equal(g.ev("dailyList().find(x=>x.id==='d:bonus').ok"), true);
+  assert.ok(g.ev("questList().some(x=>x.id==='d:bonus')"));                      // pronto: aparece na barra e nos avisos
+  g.ev("claimAny('d:bonus')"); assert.equal(g.ev('S.crystals'), 5 + 5 + 8 + 6 + 4 + 25);
+  g.ev("claimAny('d:bonus')"); assert.equal(g.ev('S.crystals'), 53);               // uma vez só
+  assert.ok(!g.ev("questList().some(x=>x.id.startsWith('d:'))"));                // tudo coletado: some da lista do topo
+  // dia seguinte: zera
+  g.ev('storage.clock=()=>1.8e12+864e5+1000');
+  assert.equal(g.ev("dailyList()[0].p"), 0); assert.equal(g.ev("dailyList()[0].done"), false);
+  // relógio voltando atrás não reinicia nem apaga o dia de hoje
+  g.ev("dqBump('kill',10)"); g.ev('storage.clock=()=>1.8e12'); assert.equal(g.ev("dailyList()[0].p"), 10);
+  // save: progresso e coletadas sobrevivem, lixo é saneado
+  const back = g.ev("sanitize(JSON.parse(JSON.stringify(S)))"); assert.equal(back.dq.p.kill, 10);
+  const bad = g.ev("sanitize({dq:{d:'x',p:{kill:99999,skill:-3},c:{kill:1},b:1}})").dq;
+  assert.equal(bad.p.kill, 50); assert.equal(bad.p.skill, 0); assert.equal(bad.c.kill, 1);
 });

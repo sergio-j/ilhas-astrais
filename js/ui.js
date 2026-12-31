@@ -5,7 +5,7 @@ function closeModal(){$('#modal').classList.remove('on')}
 let tab='hunt',dirty=true,bagFilter='all',bagSort='rar',skCur='crystals',sumSec='item'; // sumSec: seção aberta da Invocação ('item' | 'skill')
 /* abas do menu inferior; 'class' é tela secundária que acende a aba pai. Companheiros estão desligados por enquanto (a aba 'pets' segue no código, sem entrada no menu). */
 const TABS=[['hunt','Caçada','menu_hunt','⚔️'],['hero','Herói','menu_hero','🧙'],['gear','Equipar','menu_equip','🎒'],['summon','Invocar','core','🌀'],['skills','Habilid.','menu_skills','✨'],['quests','Missões','menu_quests','📜']];
-const NAVOF={class:'hero',history:'more',ranking:'more',shop:'more',lair:'more'}; // Loja, Histórico, Ranking e Covil ficam dentro do menu ☰ (topo); 'more' não tem aba embaixo
+const NAVOF={class:'hero',history:'more',ranking:'more',shop:'more',lair:'more',codex:'more'}; // Loja, Histórico, Ranking e Covil ficam dentro do menu ☰ (topo); 'more' não tem aba embaixo
 function buildTabs(){$('#tabs').innerHTML=TABS.map(([k,n,ic,fb])=>`<button data-tab="${k}"><span class="ti">${ic?aIcon(ic,fb,'',40):fb}</span>${n}<i class="dot" data-dot="${k}"></i></button>`).join('')}
 function paintTabs(){const on=NAVOF[tab]||tab;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===on));const mb=$('#moreBtn');if(mb)mb.classList.toggle('on',on==='more')}
 function go(t){if(t==='core'){t='summon';sumSec='item'} // atalho antigo do Núcleo -> Invocação, seção de equipamentos
@@ -36,7 +36,7 @@ function uiEnemy(){
     f.style.setProperty('--ex',(sc.clientWidth||400)+'px');
     e.arrAt=performance.now()+(RM?0:(ENTER_MS+e.t*300)/GSPD);f.style.animationDelay=(RM?0:e.t*300/GSPD)+'ms';f.style.animationDuration=(RM?0:ENTER_MS/GSPD)+'ms'; // entra andando pela direita
     f.innerHTML='<div class="sh"></div><img alt="Inimigo" width="84" height="84" decoding="async"><div class="fxi"></div><div class="bar"><i></i></div>';
-    const mon=BAL.ui.pixelFoes?(PX_MON[e.z]||[])[e.fix!=null?e.fix:(e.boss?2:(k%2))]:null;
+    const mon=BAL.ui.pixelFoes?(PX_MON[e.z]||[])[e.fix!=null?e.fix:(e.mi!=null?e.mi:(e.boss?2:(k%2)))]:null;
     if(mon){e.px=mon;f.classList.add('px');if(PX_FLY.includes(mon))f.classList.add('fly');f.style.setProperty('--pw',(e.boss?Math.min(150,e.w):Math.round(e.w*1.15))+'px');pxFoePreload(mon);const im0=f.querySelector('img');im0.dataset.f='parado';im0.src=pxFoeUrl(mon,'parado');for(const n of PXM_F){if(n==='parado')continue;const i=document.createElement('img');i.className='pxf';i.alt='';i.dataset.f=n;i.src=pxFoeUrl(mon,n);i.style.visibility='hidden';im0.after(i)}} // quadros empilhados: trocar de pose só liga/desliga a imagem (sem recarregar)
     else setImg(f.querySelector('img'),(e.boss?'boss':'enemy')+e.z);
     sc.insertBefore(f,$('#sfx'));e.el=f;e.bar=f.querySelector('.bar i');e.fxEl=f.querySelector('.fxi');
@@ -98,6 +98,8 @@ function panelSig(){
   const st=stats(true);
   switch(tab){
     case 'hunt':return 'h';
+    case 'quests':return [dailyList().map(x=>x.p+(x.done?'d':'')).join(','),Math.floor(dqLeft()/60),questList().filter(x=>!x.id.startsWith('d:')).map(x=>x.p+'/'+x.g).join(',')].join('|');
+    case 'codex':return S.cx.join(',')+'|'+S.cf.join(',')+S.cards.join(',');
     case 'hero':return [S.lvl,Math.floor(S.xp),fmt(st.mag),pct(st.dodge),pct(st.block),pct(st.pen),pct(st.ls),st.regen,fmt(st.atk),fmt(st.hp),fmt(st.def),st.crit,st.spd,fmt(totalDps(st)),S.cls,S.tier,tpFree()].join('|');
     case 'gear':return JSON.stringify([S.items,S.enh,S.inv,bagFilter,bagSort,fmt(heroPower()),S.cls,S.tier,S.bagX]);
     case 'shop':return [fmt(S.crystals),fmt(S.gold),S.frags,S.tk,S.bagX,S.best].join('|');
@@ -146,13 +148,25 @@ function render(){
   if(tab==='ranking')h+=rankingShell();
   if(tab==='class')h+=classTabHtml();
   if(tab==='quests'){
-    h+=questList().map(x=>`<div class="card"><div class="ic">${x.ic}</div><div class="tx"><b>${x.t}</b><span>${fmt(x.p)}/${fmt(x.g)}</span><div class="xpb"><i style="width:${x.p/x.g*100}%"></i></div></div><button class="buy gem ${x.ok?'':'off'}" data-act="claimq" data-arg="${x.id}">${x.ok?'Coletar':''} ${ci('crystal')}${x.gem}</button></div>`).join('');
+    const qc=x=>`<div class="card${x.done?' qdone':''}"><div class="ic">${x.ic}</div><div class="tx"><b>${x.t}</b><span>${fmt(x.p)}/${fmt(x.g)}</span><div class="xpb"><i style="width:${x.p/x.g*100}%"></i></div></div><button class="buy gem ${x.ok?'':'off'}" data-act="claimq" data-arg="${x.id}">${x.done?'✓ Coletada':`${x.ok?'Coletar':''} ${ci('crystal')}${x.gem}`}</button></div>`;
+    const left=dqLeft();
+    h+=`<h3>Diárias <small class="rst">reinicia em ${Math.floor(left/3600)}h ${String(Math.floor(left%3600/60)).padStart(2,'0')}min</small></h3>`+dailyList().map(qc).join('')+`<h3>Desafios</h3>`+questList().filter(x=>!x.id.startsWith('d:')).map(qc).join('');
+  }
+  if(tab==='codex'){
+    const T=BAL.codex.tiers,found=S.cx.filter(n=>n>0).length;
+    h+=`<button class="buy gem back" data-go="more">‹ Menu</button><div class="stats"><div><b>${found}/${S.cx.length}</b>Descobertos</div><div><b>${fmt(S.total)}</b>Abates totais</div><div><b>${fmt(S.cx.reduce((a,b)=>a+b,0))}</b>Contados no Códex</div></div><p class="mini">A contagem por monstro começa a partir desta versão. Monstros de mundos que você já concluiu aparecem como descobertos. ★ com ${T.join(' / ')} abates.</p>`;
+    for(let z=0;z<BAL.stage.zones;z++){
+      h+=`<h3>${ZONES[z]}</h3><div class="cdx">`+[0,1,2].map(m=>{
+        const i=z*3+m,n=S.cx[i],seen=n>0,st=T.filter(t=>n>=t).length,own=S.cards[i],fr=S.cf[i];
+        return `<div class="cx r${m}${seen?'':' unk'}"><div class="cxi"><img src="${pxFoeUrl(PX_MON[z][m],'parado')}" alt="" draggable="false"></div><b>${seen?cardName(i):'???'}</b><span class="cxn">${seen?`${fmt(n)} abate${n===1?'':'s'}`:'Não descoberto'}</span><span class="cxs">${'★'.repeat(st)}${'☆'.repeat(T.length-st)}</span><small>${seen?(own?'🃏 Carta obtida':fr>0?`🃏 ${fr}/${cardNeed(i)} frag.`:''):''}</small></div>`}).join('')+`</div>`;
+    }
   }
   if(tab==='more'){
     const mm=offlineGain(3600);
     h+=cloudCard();
     h+=`<div class="card"><div class="ic">${aIcon('covil','🗼')}</div><div class="tx"><b>Covil</b><span>Cartas de monstros, pedras de slot e chaves. Roda até com o jogo fechado.</span></div><button class="buy gem" data-go="lair">Abrir</button></div>`;
     h+=`<div class="card"><div class="ic">🛒</div><div class="tx"><b>Loja</b><span>Cristais, pacotes e utilidades. Ainda em breve.</span></div><button class="buy gem" data-go="shop">Abrir</button></div>`;
+    h+=`<div class="card"><div class="ic">📖</div><div class="tx"><b>Códex</b><span>Monstros descobertos e quantos você já derrotou.</span></div><button class="buy gem" data-go="codex">Abrir</button></div>`;
     h+=`<div class="card"><div class="ic">🏆</div><div class="tx"><b>Ranking de poder</b><span>Veja os jogadores mais fortes e toque para ver o perfil.</span></div><button class="buy gem" data-go="ranking">Abrir</button></div>`;
     h+=`<h3>Progresso</h3><div class="stats"><div><b>${S.best}</b>Melhor fase</div><div><b>${fmt(S.total)}</b>Abates</div><div><b>${fmt(mm.g)}</b>${ci('gold')}/hora off</div></div>
     <p class="mini">Seu herói continua treinando por até ${BAL.offline.capHours} horas com o jogo fechado.</p>

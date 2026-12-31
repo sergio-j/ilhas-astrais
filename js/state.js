@@ -7,7 +7,7 @@ const itemM=it=>enhM(it.s)*(clsMatch(it)?1+BAL.item.classBonus:1);
 const invMaxFor=s=>BAL.item.invMax+(s.bagX||0)*BAL.shop.bagStep;
 const invMax=()=>invMaxFor(S);
 /* ============ estado ============ */
-const fresh=()=>({v:BAL.version,mq:Object.fromEntries(BAL.questExtra.map(q=>[q.k,{n:0,p:0}])),cards:BAL.cards.list.map(()=>0),cf:BAL.cards.list.map(()=>0),stones:0,sp:0,lair:-1,lloss:0,lc:0,lk:{n:BAL.lair.keys.cap,t:0},cr:{},fxN:0,fxAt:0,bagX:0,gender:'',farm:0,chal:0,tk:0,log:[],gold:0,crystals:0,frags:BAL.start.frags,stage:1,kills:0,best:1,up:{atk:0,hp:0,def:0,crit:0,spd:0},items:{},enh:{},inv:[],core:{lv:1,xp:0},pity:0,auto:true,autoSk:true,qn:0,qk:0,ql:0,pets:[0,0,0,0],sk:BAL.skills.map((_,i)=>i?0:1),cp:BAL.skills.map(()=>0),eq:BAL.skillSlots.map((_,i)=>i?null:0),spity:0,last:storage.clock(),total:0,lvl:1,xp:0,cls:'',tier:1,tal:{},rs:0,cg:0,nick:'',nickAt:0});
+const fresh=()=>({v:BAL.version,cx:Array(BAL.stage.zones*3).fill(0),dq:null,mq:Object.fromEntries(BAL.questExtra.map(q=>[q.k,{n:0,p:0}])),cards:BAL.cards.list.map(()=>0),cf:BAL.cards.list.map(()=>0),stones:0,sp:0,lair:-1,lloss:0,lc:0,lk:{n:BAL.lair.keys.cap,t:0},cr:{},fxN:0,fxAt:0,bagX:0,gender:'',farm:0,chal:0,tk:0,log:[],gold:0,crystals:0,frags:BAL.start.frags,stage:1,kills:0,best:1,up:{atk:0,hp:0,def:0,crit:0,spd:0},items:{},enh:{},inv:[],core:{lv:1,xp:0},pity:0,auto:true,autoSk:true,qn:0,qk:0,ql:0,pets:[0,0,0,0],sk:BAL.skills.map((_,i)=>i?0:1),cp:BAL.skills.map(()=>0),eq:BAL.skillSlots.map((_,i)=>i?null:0),spity:0,last:storage.clock(),total:0,lvl:1,xp:0,cls:'',tier:1,tal:{},rs:0,cg:0,nick:'',nickAt:0});
 /* nº de slots de habilidade abertos (nível E fase atingidos) para o estado s */
 const skillSlotsOpenFor=s=>BAL.skillSlots.filter(x=>s.lvl>=x.lv&&s.best>=x.stage).length;
 let S=fresh();
@@ -102,6 +102,12 @@ function sanitize(o){
   s.pity=int(o.pity,0,0,1e6);s.auto=o.auto!==false;s.autoSk=o.autoSk!==false;
   for(const q of BAL.questExtra){const r=o.mq&&o.mq[q.k];s.mq[q.k]={n:int(r&&r.n,0,0,9999),p:num(r&&r.p,0,0,BIG)}}
   s.qn=int(o.qn,0,0,1e6);s.qk=num(o.qk,0,0,BIG);s.ql=num(o.ql,0,0,BIG);
+  // Códex: abates por monstro (mundo x [comum, rara, chefe]). Save antigo não guardava o histórico: marca só o que o progresso garante.
+  s.cx=Array.from({length:BAL.stage.zones*3},(_,i)=>int(o.cx&&o.cx[i],0,0,1e12));
+  if(!Array.isArray(o.cx))cxInfer(s,int(o.best,1,1,1e6));
+  // missões diárias: dia (relógio local), progresso, coletadas e bônus
+  const dq=o.dq;
+  s.dq=dq&&typeof dq==='object'?{d:int(dq.d,0,0,1e7),p:Object.fromEntries(BAL.daily.list.map(q=>[q.k,int(dq.p&&dq.p[q.k],0,0,q.g)])),c:Object.fromEntries(BAL.daily.list.map(q=>[q.k,dq.c&&dq.c[q.k]?1:0])),b:dq.b?1:0}:null;
   s.pets=s.pets.map((_,i)=>int(o.pets&&o.pets[i],0,0,9999));
   s.sk=s.sk.map((d,i)=>int(o.sk&&o.sk[i],d,0,BAL.skillGacha.maxLv));
   s.cp=s.cp.map((_,i)=>int(o.cp&&o.cp[i],0,0,1e6));
@@ -223,4 +229,13 @@ function stats(noBuff){
     cdR:b.cdR||0,dotM:b.dotM||0,durM:b.durM||0,shieldM:b.shieldM||0,stunBlk:b.stunBlk||0,
     burnCh:b.burnCh||0,poisonCh:b.poisonCh||0,freezeCh:b.freezeCh||0,stunCh:b.stunCh||0
   };
+}
+/* Códex retroativo: zona concluída = os 3 monstros já foram vistos; zona em andamento = só o chefe, se já passou por uma fase de chefe. Nunca passa de 1. */
+function cxInfer(s,best){
+  const Z=BAL.stage.zones,P=BAL.stage.stagesPerZone,B=BAL.stage.bossEvery;
+  for(let z=0;z<Z;z++){
+    const first=z*P+1,last=first+P-1;
+    if(best>last){for(let m=0;m<3;m++)s.cx[z*3+m]=Math.max(s.cx[z*3+m],1)}
+    else if(best>first){for(let st=first;st<best;st++)if(st%B===0){s.cx[z*3+2]=Math.max(s.cx[z*3+2],1);break}}
+  }
 }

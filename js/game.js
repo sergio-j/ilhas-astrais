@@ -146,7 +146,7 @@ function spawn(){
   const w=boss?150:n===1?110:n===2?92:78;
   foes=[];
   for(let i=0;i<n;i++){
-    const f=Object.assign(enemyFor(S.stage,boss),{z,name:boss?BOSS[z]:MON[z],t:i*.4,dodge:Z.dodge[z]||0,block:Z.block[z]||0,magShare:Z.magic[z]||0,fx:{}});
+    const f=Object.assign(enemyFor(S.stage,boss),{z,mi:boss?2:(i+1)%2,name:boss?BOSS[z]:MON[z],t:i*.4,dodge:Z.dodge[z]||0,block:Z.block[z]||0,magShare:Z.magic[z]||0,fx:{}});
     if(n>1){f.hp*=BAL.combat.multiFoe.hp;f.atk*=BAL.combat.multiFoe.atk}
     f.max=f.hp;f.w=w;f.right=6+(n-1-i)*(w+4);
     foes.push(f);
@@ -292,7 +292,7 @@ function summonSkill(n,cur){
     if(BAL.skills[id].r>=G.pityMinRar)S.spity=0;
     res.push(skillGain(id));
   }
-  dirty=true;return res;
+  dqBump('pull',n);dirty=true;return res;
 }
 /* bolinha de "dá pra comprar": só acende quando entrou recurso suficiente para mais uma rodada desde a última vez que você olhou (ou gastou).
    dotRef guarda o saldo visto; abrir a Invocação chama dotSeen(). Vive só na sessão, sem salvar. */
@@ -339,6 +339,7 @@ function foeAttack(st,f){
 }
 function kill(e){
   const D=BAL.drop;foes.splice(foes.indexOf(e),1);
+  cxKill(e);dqBump('kill');
   if(e.lair){const el0=e.el;if(el0){el0.classList.add('dead');setTimeout(()=>el0.remove(),350)}if(!foes.length)lairClear();dirty=true;return} // Covil: sem ouro/XP/fase; só as recompensas da onda
   const B=classBonus(),xp=xpKill(S.stage,e.boss)*(1+(B.xpM||0)),gold=e.gold*(1+(B.goldM||0));
   S.gold+=gold;S.total++;
@@ -451,6 +452,7 @@ function pull(n){
     S.inv.push(it);got.push(it);
   }
   if(!got.length)return;
+  dqBump('pull',got.length);
   for(const it of got)blog(`🎁 Núcleo: ${rarTxt(it)}`,'drop');
   let eqd=false;
   if(S.auto){const keep=JSON.stringify(S.items);equipBest();eqd=JSON.stringify(S.items)!==keep}
@@ -616,7 +618,36 @@ function questDef(n){
 }
 /* missões extras: contar progresso, meta/recompensa por nível e coletar */
 const mqDef=q=>{const n=S.mq[q.k].n;return{k:q.k,t:q.t,ic:q.ic,g:Math.min(q.cap,q.base+n*q.add),gem:q.gem+n*q.gemAdd,n}};
-function mqBump(k,by){const r=S.mq&&S.mq[k];if(r){r.p+=by||1;dirty=true}}
+function mqBump(k,by){const r=S.mq&&S.mq[k];if(r){r.p+=by||1;dirty=true}dqBump(k,by||1)}
+/* ---------- Códex: abates por monstro ---------- */
+function cxKill(e){
+  const mi=e.fix!=null?e.fix:e.mi;if(e.z==null||mi==null)return;
+  const i=e.z*3+mi;if(i>=0&&i<S.cx.length)S.cx[i]++;
+}
+/* ---------- missões diárias ---------- */
+const dayKey=()=>{const t=storage.clock();return Math.floor((t-new Date(t).getTimezoneOffset()*6e4)/864e5)};
+const dqLeft=()=>{const t=storage.clock(),o=new Date(t).getTimezoneOffset()*6e4;return Math.max(0,Math.ceil((864e5-((t-o)%864e5))/1000))};
+function dqRoll(){ // novo dia = tudo zerado; relógio voltando atrás não reinicia
+  const d=dayKey();
+  if(!S.dq||d>S.dq.d){S.dq={d,p:{},c:{},b:0};for(const q of BAL.daily.list){S.dq.p[q.k]=0;S.dq.c[q.k]=0}dirty=true}
+}
+function dqBump(k,by){
+  const q=BAL.daily.list.find(x=>x.k===k);if(!q)return;
+  dqRoll();S.dq.p[k]=Math.min(q.g,(S.dq.p[k]||0)+(by||1));
+}
+function dailyList(){
+  dqRoll();
+  const L=BAL.daily.list.map(q=>{const p=Math.min(q.g,S.dq.p[q.k]||0),done=!!S.dq.c[q.k];return{id:'d:'+q.k,t:q.t,ic:q.ic,g:q.g,p,gem:q.gem,done,ok:!done&&p>=q.g}});
+  const n=L.filter(x=>x.done).length;
+  L.push({id:'d:bonus',t:'Bônus do dia (todas)',ic:'🎁',g:L.length,p:n,gem:BAL.daily.bonus.gem,done:!!S.dq.b,ok:!S.dq.b&&n>=L.length});
+  return L;
+}
+function claimDaily(k){
+  const x=dailyList().find(y=>y.id==='d:'+k);if(!x||!x.ok)return;
+  S.crystals+=x.gem;logTx('quest','crystals',x.gem,x.t);
+  if(k==='bonus')S.dq.b=1;else S.dq.c[k]=1;
+  toast(`🎁 ${x.t}! +${x.gem} ${ICON.crystal}`);dirty=true;
+}
 function claimMq(k){
   const q=BAL.questExtra.find(x=>x.k===k),r=S.mq[k];if(!q)return;const d=mqDef(q);if(r.p<d.g)return;
   S.crystals+=d.gem;logTx('quest','crystals',d.gem,q.t);toast(`🎁 ${q.t}! +${d.gem} ${ICON.crystal}`);
@@ -627,9 +658,10 @@ function questList(){
   const m=questDef(S.qn),L=[{id:'main',t:m.t,ic:'📜',g:m.g,p:Math.min(m.g,m.p()),gem:m.gem}];
   for(const q of BAL.questExtra){const d=mqDef(q);L.push({id:q.k,t:d.t,ic:d.ic,g:d.g,p:Math.min(d.g,S.mq[q.k].p),gem:d.gem})}
   for(const x of L)x.ok=x.p>=x.g;
+  for(const x of dailyList())if(!x.done&&(x.id!=='d:bonus'||x.ok))L.push(x); // diárias pendentes (e o bônus só quando pronto): entram na barra do topo e nos avisos
   return L;
 }
-const claimAny=id=>id==='main'?claimQuest():claimMq(id);
+const claimAny=id=>id==='main'?claimQuest():id.startsWith('d:')?claimDaily(id.slice(2)):claimMq(id);
 function claimQuest(){
   const q=questDef(S.qn);if(q.p()<q.g)return;
   S.crystals+=q.gem;logTx('quest','crystals',q.gem);toast(`🎁 Missão completa! +${q.gem} ${ICON.crystal}`);
