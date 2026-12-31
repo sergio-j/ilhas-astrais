@@ -816,3 +816,7 @@ em.rt.r0{background:#a8692d}em.rt.r1{background:#3d7fd0}em.rt.r2{background:#8d4
 .hi .res span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hi .res .ri{flex:none;width:16px;height:16px}
 .hi .res .ai{width:16px;height:16px}
+
+/* ============ v3.12.1: "Coletar" da barra de missão usa o botão dourado do jogo e não cresce além da barra ============ */
+@keyframes qglow{50%{filter:brightness(1.18) drop-shadow(0 0 5px #ffd75a);transform:scale(1.03)}}
+#qbar.ok b{box-sizing:border-box;background:none;box-shadow:none;border:solid transparent;border-width:9px 16px;border-image:url(../assets/ui2/btn_gold.png) 34 52 fill/9px 16px stretch;border-radius:0;min-height:0;min-width:0;padding:0;color:#fff;font:700 14px/1.1 var(--f);text-shadow:0 2px 0 #5a3405,0 0 3px #0008;white-space:nowrap;animation:qglow 1.4s ease-in-out infinite}
