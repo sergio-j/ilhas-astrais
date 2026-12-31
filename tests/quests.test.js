@@ -47,3 +47,26 @@ test('questList junta a missão principal e as extras; salvar mantém o progress
   assert.equal(g.ev('S.mq.boss.n'), 9999); assert.equal(g.ev('S.mq.boss.p'), 0);
   assert.equal(g.ev('S.mq.lair.n'), 0);                            // save antigo: tudo zerado
 });
+
+test('aprimorar em lote: ×5, ×10 e Máx somam os custos, respeitam o ouro e contam na missão', () => {
+  const g = fresh();
+  g.ev('for(const sl of SLOTS)S.items[sl.k]=mkItem(sl,3,50)');
+  const c = g.ev('[0,1,2,3,4].map(i=>Math.floor(BAL.item.enhCost*Math.pow(BAL.item.enhGrowth,i))).reduce((a,b)=>a+b,0)');
+  assert.equal(g.ev("enhCostN('weapon',5)"), c);
+  g.ev('S.gold=0');                                                    // sem ouro: nada acontece
+  assert.equal(g.ev("buyEnhN('weapon',5)"), 0); assert.equal(g.ev('S.enh.weapon||0'), 0);
+  g.ev(`S.gold=${c + 10};S.mq.enh.p=0`);
+  assert.equal(g.ev("buyEnhN('weapon',5)"), 5);
+  assert.equal(g.ev('S.enh.weapon'), 5); assert.equal(g.ev('S.gold'), 10); assert.equal(g.ev('S.mq.enh.p'), 5);
+  // ouro para 3 níveis: ×10 compra só 3
+  g.ev("S.enh.weapon=0;S.gold=enhCostN('weapon',3)+1");
+  assert.equal(g.ev("buyEnhN('weapon',10)"), 3); assert.equal(g.ev('S.enh.weapon'), 3);
+  // Máx gasta o que der e nunca deixa o ouro negativo
+  g.ev("S.enh.weapon=0;S.gold=100000");
+  const n = g.ev("enhAfford('weapon')");
+  assert.ok(n > 5);
+  assert.equal(g.ev("buyEnhN('weapon','max')"), n); assert.ok(g.ev('S.gold') >= 0);
+  assert.ok(g.ev('S.gold') < g.ev("enhCost('weapon')"));               // sobrou menos que o próximo nível
+  g.ev('S.gold=1e9;S.items.helm=null');                                // slot vazio: não há o que aprimorar
+  assert.equal(g.ev("buyEnhN('helm',5)"), 0); assert.equal(g.ev('S.gold'), 1e9);
+});

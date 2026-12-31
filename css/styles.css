@@ -829,3 +829,7 @@ em.rt.r0{background:#a8692d}em.rt.r1{background:#3d7fd0}em.rt.r2{background:#8d4
 #scene #skills .sk.lock .si .ui{width:15px;height:15px}
 .hi .pw{font-size:15px;font-weight:800;gap:3px}
 .hi .pw .ai{width:19px;height:19px}
+
+/* ============ v3.14: aprimorar em lote (×5, ×10, Máx) ============ */
+.cmbt.enx{margin-top:6px}
+:is(#app,#modal) .cmbt.enx button.buy{min-width:0;flex:1;font-size:12px;line-height:1.15;white-space:nowrap;border-width:10px 8px;border-image-width:10px 8px}

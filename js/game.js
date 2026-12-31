@@ -565,7 +565,12 @@ function slotInfo(k){
   let best=null,bp=itemPower(it);S.inv.forEach((x,i)=>{if(x.s===k&&itemPower(x)>bp){bp=itemPower(x);best=i}});
   const cmp=best!==null?`<div class="cmh">Melhor na mochila</div><div class="cmb nw" style="--c:${RAR[S.inv[best].r].c}"><div class="cmt">${itemIco(S.inv[best])}<div><b style="color:${RAR[S.inv[best].r].c}">${itemName(S.inv[best])}</b><br><span style="font-size:12px">⚔ ${fmt(bp)} · <b class="up">+${fmt(bp-itemPower(it))}</b></span></div></div></div><button class="buy" onclick="equipInv(${best})">Trocar por este</button>`:'';
   const full=S.inv.length>=invMax();
-  modal(`<h3 class="rtt" style="color:${RAR[it.r].c}">${itemName(it)}</h3><div class="cmb" style="--c:${RAR[it.r].c}"><div class="cmt">${itemIco(it)}<div><b style="color:${RAR[it.r].c}">${RAR[it.r].n}</b><br><span style="font-size:12px">${TYPE[it.t].n} · ⚔ ${fmt(itemPower(it))} · +${S.enh[k]||0}</span></div></div>${clsTagHtml(it)}${statRows(it,itemM(it))}</div>${sockHtml(it,'w:'+k)}${cmp}<div class="cmbt"><button class="buy" data-cost="${enhCost(k)}" data-cur="gold" onclick="buyEnh('${k}');slotInfo('${k}')">Aprimorar ${ICON.gold} ${fmt(enhCost(k))}</button><button class="buy gem ${full?'off':''}" onclick="if(unequip('${k}'))closeModal()">Desequipar</button></div><button class="buy off cmk" ${grayBtn} onclick="closeModal()">Fechar</button>`);
+  modal(`<h3 class="rtt" style="color:${RAR[it.r].c}">${itemName(it)}</h3><div class="cmb" style="--c:${RAR[it.r].c}"><div class="cmt">${itemIco(it)}<div><b style="color:${RAR[it.r].c}">${RAR[it.r].n}</b><br><span style="font-size:12px">${TYPE[it.t].n} · ⚔ ${fmt(itemPower(it))} · +${S.enh[k]||0}</span></div></div>${clsTagHtml(it)}${statRows(it,itemM(it))}</div>${sockHtml(it,'w:'+k)}${cmp}<div class="cmbt"><button class="buy" data-cost="${enhCost(k)}" data-cur="gold" onclick="buyEnh('${k}');slotInfo('${k}')">Aprimorar ${ICON.gold} ${fmt(enhCost(k))}</button><button class="buy gem ${full?'off':''}" onclick="if(unequip('${k}'))closeModal()">Desequipar</button></div>${enhBatchHtml(k)}<button class="buy off cmk" ${grayBtn} onclick="closeModal()">Fechar</button>`);
+}
+/* linha de botões ×5, ×10 e Máx do aprimoramento; cada um mostra o custo total e some o brilho se faltar ouro */
+function enhBatchHtml(k){
+  const mx=enhAfford(k),btn=(n,label)=>`<button class="buy" data-cost="${enhCostN(k,n)}" data-cur="gold" onclick="buyEnhN('${k}',${n});slotInfo('${k}')">${label}<br>${ICON.gold} ${fmt(enhCostN(k,n))}</button>`;
+  return `<div class="cmbt enx">${btn(5,'×5')}${btn(10,'×10')}<button class="buy ${mx<1?'off':''}" ${mx<1?'':`data-cost="${enhCostN(k,1)}" data-cur="gold"`} onclick="buyEnhN('${k}','max');slotInfo('${k}')">Máx${mx>0?` (+${mx})`:''}<br>${ICON.gold} ${fmt(enhCostN(k,Math.max(mx,1)))}</button></div>`;
 }
 function invInfo(i){const it=S.inv[i];if(it)compareModal(it,'inv')}
 function itemIco(it){return slotHtml(it.s,it)}
@@ -628,6 +633,11 @@ function claimQuest(){
 
 /* ============ compras ============ */
 function buyEnh(k){if(!S.items[k])return;const c=enhCost(k);if(S.gold<c)return;mqBump('enh');S.gold-=c;S.enh[k]=(S.enh[k]||0)+1;dirty=true}
+/* aprimorar em lote: soma os custos de n níveis seguidos e compra tudo de uma vez (n pode ser 'max' = quanto o ouro pagar) */
+const enhCostAt=l=>Math.floor(BAL.item.enhCost*Math.pow(BAL.item.enhGrowth,l));
+function enhCostN(k,n){let t=0,l=S.enh[k]||0;for(let i=0;i<n;i++)t+=enhCostAt(l+i);return t}
+function enhAfford(k){let g=S.gold,l=S.enh[k]||0,n=0;while(n<BAL.item.enhBatchMax){const c=enhCostAt(l+n);if(!(g>=c))break;g-=c;n++}return n}
+function buyEnhN(k,n){if(!S.items[k])return 0;const m=n==='max'?enhAfford(k):Math.min(n,enhAfford(k));if(m<1)return 0;S.gold-=enhCostN(k,m);S.enh[k]=(S.enh[k]||0)+m;mqBump('enh',m);dirty=true;return m}
 function buyPet(i){const c=S.pets[i]?petLvlCost(i):PETS[i].cost;if(S.crystals<c)return;S.crystals-=c;logTx('pet','crystals',-c,PETS[i].n);S.pets[i]++;dirty=true}
 
 /* ============ histórico de transações e loja ============ */

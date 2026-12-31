@@ -88,7 +88,7 @@ const BAL={
     extraRarity:2,extraW:{crit:.5,spd:.5,other:.35},
     secondary:{minRarity:3,every:2,max:3,rarStep:.35,jitter:[.9,.2], // 1 secundário no Mágico, +1 a cada 'every' raridades
       base:{dodge:.012,block:.015,pen:.012,ls:.006,regen:.0006},magW:.5},
-    enhCost:50,enhGrowth:1.4,enhBonus:.1,
+    enhCost:50,enhGrowth:1.4,enhBonus:.1,enhBatchMax:500,
     sellMult:1.5,sellLvGrowth:1.05,sellCommonMaxRar:1,
     fuseCount:3,
     confirmSellRar:2,                // Raro+ pede confirmação ao vender/reciclar
