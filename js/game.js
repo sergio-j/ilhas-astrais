@@ -294,7 +294,12 @@ function summonSkill(n,cur){
   }
   dirty=true;return res;
 }
-const skillAnyAffordable=()=>{const G=BAL.skillGacha;return S.crystals>=G.cost.crystals.one||S.frags>=G.cost.frags.one||S.tk>=G.cost.tk.one};
+/* bolinha de "dá pra comprar": só acende quando entrou recurso suficiente para mais uma rodada desde a última vez que você olhou (ou gastou).
+   dotRef guarda o saldo visto; abrir a Invocação chama dotSeen(). Vive só na sessão, sem salvar. */
+const dotRef={};
+function dotGain(k,v,t){if(dotRef[k]===undefined||dotRef[k]>v)dotRef[k]=v;return v-dotRef[k]>=t}
+function dotSeen(){dotRef.f=S.frags;dotRef.c=S.crystals;dotRef.t=S.tk}
+const summonDot=()=>{const G=BAL.skillGacha;return dotGain('f',S.frags,BAL.core.pull10)|dotGain('c',S.crystals,G.cost.crystals.ten)|dotGain('t',S.tk,G.cost.tk.ten)};
 function tick(dt){
   if(!foes.length){spawnT-=dt;if(spawnT<=0)spawn();else return}
   buff=Math.max(0,buff-dt);

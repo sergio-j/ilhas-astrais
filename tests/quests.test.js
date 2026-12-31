@@ -92,3 +92,17 @@ test('aprimorar tudo: gasta no equipado mais barato, nunca passa do ouro e conta
   g.ev('S.gold=1e9;S.items.helm=null'); const p2 = JSON.parse(JSON.stringify(g.ev('enhAllPlan()')));
   assert.equal(p2.per.helm, undefined);                                // slot vazio não recebe nível
 });
+
+test('bolinha de invocação: só acende com recurso novo para uma rodada ×10 e some ao olhar ou gastar', () => {
+  const g = fresh();
+  const p10 = g.ev('BAL.core.pull10'), c10 = g.ev('BAL.skillGacha.cost.crystals.ten');
+  g.ev('S.frags=5000;S.crystals=9999;S.tk=50');                       // saldo alto no início não acende nada
+  assert.equal(g.ev('!!summonDot()'), false);
+  g.ev(`S.frags=5000+${p10 - 1}`); assert.equal(g.ev('!!summonDot()'), false);
+  g.ev(`S.frags=5000+${p10}`);     assert.equal(g.ev('!!summonDot()'), true);
+  g.ev('dotSeen()');               assert.equal(g.ev('!!summonDot()'), false);   // abrir a aba apaga
+  g.ev(`S.crystals+=${c10}`);      assert.equal(g.ev('!!summonDot()'), true);    // cristais novos também acendem
+  g.ev('dotSeen()');
+  g.ev('S.frags=100');             assert.equal(g.ev('!!summonDot()'), false);   // gastar não acende
+  g.ev(`S.frags=100+${p10}`);      assert.equal(g.ev('!!summonDot()'), true);    // e o saldo menor vira a nova referência
+});

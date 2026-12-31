@@ -9,7 +9,7 @@ const NAVOF={class:'hero',history:'more',ranking:'more',shop:'more',lair:'more'}
 function buildTabs(){$('#tabs').innerHTML=TABS.map(([k,n,ic,fb])=>`<button data-tab="${k}"><span class="ti">${ic?aIcon(ic,fb,'',40):fb}</span>${n}<i class="dot" data-dot="${k}"></i></button>`).join('')}
 function paintTabs(){const on=NAVOF[tab]||tab;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===on));const mb=$('#moreBtn');if(mb)mb.classList.toggle('on',on==='more')}
 function go(t){if(t==='core'){t='summon';sumSec='item'} // atalho antigo do Núcleo -> Invocação, seção de equipamentos
-  tab=t;paintTabs();lastSig='';render();if(t==='hunt'){for(const id of['#chBattle','#chPlayers']){const l=$(id);if(l)l.scrollTop=l.scrollHeight}}const p=$('#panel');p.scrollTop=0;p.classList.remove('anim');void p.offsetWidth;p.classList.add('anim')}
+  tab=t;if(t==='summon')dotSeen();paintTabs();lastSig='';render();if(t==='hunt'){for(const id of['#chBattle','#chPlayers']){const l=$(id);if(l)l.scrollTop=l.scrollHeight}}const p=$('#panel');p.scrollTop=0;p.classList.remove('anim');void p.offsetWidth;p.classList.add('anim')}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go)});
 $('#tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)go(b.dataset.tab)};
 /* bolinhas de notificação: algo novo para fazer */
@@ -17,13 +17,15 @@ function notifs(){
   return{
     hero:(!S.cls&&S.lvl>=BAL.classLevel)||canPromote()||tpFree()>0,
     gear:betterInInv(),
-    summon:S.frags>=BAL.core.pull1||skillAnyAffordable(),
-    skills:skillAnyAffordable()||(S.eq.some((x,j)=>x==null&&j<skillSlotsOpen())&&S.sk.some((l,i)=>l>0&&skillUsable(i)&&skillEquipped(i)<0)),
+    summon:!!summonDot(),
+    skills:(S.eq.some((x,j)=>x==null&&j<skillSlotsOpen())&&S.sk.some((l,i)=>l>0&&skillUsable(i)&&skillEquipped(i)<0)),
     quests:questList().some(x=>x.ok),
     more:(S.lair<0&&lairKeys()>=BAL.lair.keys.cap)||S.stones>0&&sockFree()
   };
 }
-function paintDots(){const n=notifs();document.querySelectorAll('[data-dot]').forEach(d=>d.classList.toggle('on',!!n[d.dataset.dot]))}
+/* só o que exige decisão agora pulsa: missão pronta, escolha de classe e promoção */
+function hotDots(){return{quests:questList().some(x=>x.ok),hero:(!S.cls&&S.lvl>=BAL.classLevel)||canPromote()}}
+function paintDots(){const n=notifs(),hot=hotDots();document.querySelectorAll('[data-dot]').forEach(d=>{const k=d.dataset.dot;d.classList.toggle('on',!!n[k]);d.classList.toggle('hot',!!n[k]&&!!hot[k])})}
 function setImg(img,k){const u=ART[k];if(u&&img.getAttribute('src')!==u)img.src=u}
 function uiEnemy(){
   const sc=$('#scene');let k=0;
