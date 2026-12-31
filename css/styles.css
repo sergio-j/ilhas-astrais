@@ -734,8 +734,6 @@ html,body{background:#2b1a0d;font-family:var(--f)}
 .cur button .ai{vertical-align:-6px;margin-right:2px}
 .rv.many{max-height:52vh;overflow:auto;grid-template-columns:repeat(4,1fr)}
 
-/* v3.7: texto legível em cartas claras (Eterno é amarelo): contorno preto grosso no nível e nas marcas do item, e nas linhas de chances */
-.slot em.lv,.slot small,.slot .cmk2,.slot .upb,.slot .lkb{color:#fff;font-weight:800;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 2px 0 #000,0 0 4px #000}
 
 /* v3.7: ícones das habilidades centralizados (o display:block antigo do .si deixava o desenho colado à esquerda nos cartões) */
 .skc .si,.rvc .si,.ssl .si{display:flex;align-items:center;justify-content:center;margin-left:auto;margin-right:auto}
