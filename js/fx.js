@@ -48,17 +48,19 @@ function meleeTick(dt,moving){
   const mv=Math.abs(target-SCN.hx)>1;if(mv!==SCN.mv){SCN.mv=mv;h.classList.toggle('mv',mv)}
 }
 /* herói em pixel art (visão de lado, só virado para a direita): parado / andar A-B / preparar-golpear, por estado da cena */
-const PXF=['parado','andar_a','andar_b','atk_prep','atk_golpe'],PXI={};let pxDir='';
+const PXF=['parado','andar_a','andar_b','atk_prep','atk_golpe'];let pxDir='',pxHeroF='';
 function pixelHeroTick(now){
   const h=$('#hero');if(!h)return;
   if(!BAL.ui.pixelHero){if(h.classList.contains('px')){h.classList.remove('px');refreshHeroArt()}return}
   if(!h.classList.contains('px'))h.classList.add('px');
   const dir='assets/characters/pixel/'+pxHeroDir()+'/e_';
-  if(dir!==pxDir){pxDir=dir;for(const n of PXF){PXI[n]=new Image();PXI[n].src=dir+n+'.png'+AV}} // troca de classe/gênero: pré-carrega os 5 quadros
-  const da=now-heroAtkAt;let f='parado';
-  if(!SCN.mv&&da<110)f='atk_prep';else if(!SCN.mv&&da<280)f='atk_golpe';
+  if(dir!==pxDir){pxDir=dir;const m=h.querySelector('img:not(.pxf)');m.dataset.f='parado';m.src=dir+'parado.png'+AV;for(const o of h.querySelectorAll('img.pxf'))o.remove();
+    for(const n of PXF){if(n==='parado')continue;const i=document.createElement('img');i.className='pxf';i.alt='';i.dataset.f=n;i.src=dir+n+'.png'+AV;i.style.visibility='hidden';h.appendChild(i)}pxHeroF=''} // troca de classe/gênero: 5 quadros empilhados e já carregados
+  /* golpe: a pose acompanha a velocidade de ataque (preparar → golpear dentro do intervalo entre golpes); com ataque rápido não fica presa em "preparar" */
+  const da=now-heroAtkAt,dur=Math.min(280,heroAtkInt*.95);let f='parado';
+  if(!SCN.mv&&da<dur)f=da<dur*.4?'atk_prep':'atk_golpe';
   else if(SCN.walk||SCN.mv)f=['andar_a','parado','andar_b','parado'][Math.floor(now/95)%4];
-  const im=h.querySelector('img'),u=pxDir+f+'.png'+AV;if(im.getAttribute('src')!==u)im.src=u;
+  if(f!==pxHeroF){pxHeroF=f;for(const i of h.querySelectorAll('img'))i.style.visibility=i.dataset.f===f?'visible':'hidden'}
 }
 /* inimigos em pixel art (viram para a esquerda): andando na entrada, parado, atacando, levando dano */
 const PXM_PRE=new Set(),PXM_F=['parado','andar_a','andar_b','atk','dano'];
@@ -71,7 +73,7 @@ function pixelFoeTick(now){
     if(now<e.arrAt)fr=['andar_a','andar_b'][Math.floor(now/170)%2];
     else if(now-(e.hAt||-1e9)<150)fr='dano';
     else if(now-(e.aAt||-1e9)<280)fr='atk';
-    if(e.pf!==fr){e.pf=fr;e.el.querySelector('img').src=pxFoeUrl(e.px,fr)}
+    if(e.pf!==fr){e.pf=fr;for(const i of e.el.querySelectorAll('img'))i.style.visibility=i.dataset.f===fr?'visible':'hidden'}
   }
 }
 

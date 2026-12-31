@@ -1,6 +1,6 @@
 'use strict';
 /* ============ regras ============ */
-let buff=0,buffAmt=0,needClass=false,needPromo=false,heroAtkAt=-1e9; // heroAtkAt: instante do último golpe (só apresentação)
+let buff=0,buffAmt=0,needClass=false,needPromo=false,heroAtkAt=-1e9,heroAtkInt=400; // heroAtkAt: instante do último golpe (só apresentação)
 /* Linha no log de batalha (js/chat.js, objeto global Chat). Nada de texto sobre o cenário: tudo que nasce do combate vai para cá. */
 const blog=(h,k)=>{if(typeof Chat!=='undefined')Chat.battle(h,k)};
 const rarTxt=it=>`<b style="color:${RAR[it.r].c}">${itemName(it)}</b>`;
@@ -176,7 +176,7 @@ function hitEnemy(f,d,cls){f.hp-=d;flt(fmt(d),cls,f,d);hurtAnim(f)}
 const atImpact=(f,fn)=>{if(typeof shoot==='function')shoot(f,fn);else fn()};
 function hit(st,f){
   const r=heroStrike(st,f);
-  heroAtkAt=typeof performance!=='undefined'?performance.now():0;
+  {const n=typeof performance!=='undefined'?performance.now():0;heroAtkInt=Math.max(30,Math.min(600,n-heroAtkAt));heroAtkAt=n} // intervalo entre golpes: a pose do ataque se ajusta a ele
   $('#hero').classList.add('atk');setTimeout(()=>$('#hero').classList.remove('atk'),110);
   if(typeof petHop==='function')petHop();
   if(r.miss){atImpact(f,()=>{});return r} // o projétil passa direto; sem texto no cenário
@@ -275,7 +275,7 @@ function skillRoll(){
   const r=skillRollRar(),pool=skillPool(r);
   return pool[Math.floor(rand()*pool.length)];
 }
-const skillCost=(cur,n)=>BAL.skillGacha.cost[cur][n>=BAL.skillGacha.pulls.ten?'ten':'one'];
+const skillCost=(cur,n)=>{const P=BAL.skillGacha.pulls;return BAL.skillGacha.cost[cur][n>=P.fifty?'fifty':n>=P.ten?'ten':'one']};
 /* Invoca n vezes (n = pulls.one/ten) pagando em 'crystals' ou 'frags'. Retorna lista de resultados ou null. */
 function summonSkill(n,cur){
   const G=BAL.skillGacha;
@@ -588,9 +588,9 @@ function slotIcon(k,it){return slotIconHtml(k,it)}
 /* ---------- missões ---------- */
 function questDef(n){
   const Q=BAL.quest,t=n%3,l=Math.floor(n/3),gem=Q.rewardBase+l*Q.rewardPerLv;
-  if(t===0){const g=Q.kills.base*Math.pow(Q.kills.growth,l)+l*Q.kills.add;return{t:`Derrotar inimigos ${g} vezes`,g,p:()=>S.qk,gem}}
+  if(t===0){const g=Math.min(Q.kills.cap,Q.kills.base+l*Q.kills.add);return{t:`Derrotar inimigos ${g} vezes`,g,p:()=>S.qk,gem}}
   if(t===1){const g=Q.stage.base+l*Q.stage.add;return{t:`Chegar à fase ${g}`,g,p:()=>S.best,gem}}
-  const g=Q.pulls.mul*(l+1);return{t:`Usar o Núcleo Astral ${g} vezes`,g,p:()=>S.ql,gem};
+  const g=Math.min(Q.pulls.cap,Q.pulls.mul*(l+1));return{t:`Usar o Núcleo Astral ${g} vezes`,g,p:()=>S.ql,gem};
 }
 function claimQuest(){
   const q=questDef(S.qn);if(q.p()<q.g)return;

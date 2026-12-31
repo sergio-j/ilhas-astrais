@@ -82,9 +82,9 @@ test('nova habilidade vai para slot livre; equipar troca de lugar', () => {
 
 test('invocar cobra o custo certo e falha sem saldo', () => {
   const g = loadGame({ seed: 4 });
-  g.ev('S=fresh();S.crystals=0;S.frags=2');
+  g.ev('S=fresh();S.crystals=0;S.frags=BAL.skillGacha.cost.frags.one-1');
   assert.equal(g.ev('summonSkill(1,"frags")'), null);
-  assert.equal(g.ev('S.frags'), 2);
+  assert.equal(g.ev('S.frags'), g.ev('BAL.skillGacha.cost.frags.one-1'));
   g.ev('S.frags=100');
   const res = g.ev('summonSkill(10,"frags")');
   assert.equal(res.length, 10);
@@ -271,4 +271,18 @@ test('AUTO: nenhuma habilidade dispara sem inimigo vivo na tela (nem buff, escud
   }
   g.ev('spawn()'); // com inimigo, as de dano voltam a poder disparar
   assert.ok(g.ev('BAL.skills.some((d,i)=>d.dmg&&canCast(i,stats()))'));
+});
+
+test('invocação de habilidades: ×50 existe, tem desconto e fragmento custa o mesmo que cristal (1 frag = 3 cristais)', () => {
+  const g = loadGame({ seed: 4 });
+  const C = g.ev('BAL.skillGacha.cost'), P = g.ev('BAL.skillGacha.pulls'), R = g.ev('BAL.core.fragCrystalCost');
+  for (const cur of ['crystals', 'frags', 'tk']) {
+    assert.ok(C[cur].fifty < C[cur].one * P.fifty && C[cur].ten <= C[cur].one * P.ten, cur); // pacote maior sai mais barato por puxada
+  }
+  assert.ok(Math.abs(C.crystals.one - C.frags.one * R) <= 1);  // preço em cristais ≈ preço em fragmentos × taxa de câmbio
+  assert.ok(C.frags.one > g.ev('BAL.skillGacha.maxRefund.frags')); // cópia extra devolve menos do que a puxada custa: sem puxada grátis
+  g.ev('S=fresh();S.frags=1000');
+  const res = g.ev('summonSkill(50,"frags")');
+  assert.equal(res.length, 50);
+  assert.equal(g.ev('S.frags'), 1000 - C.frags.fifty);
 });

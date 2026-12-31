@@ -15,7 +15,7 @@ test('poder: powerOf é pura e usa só BAL.power; heroPower é o único número 
   assert.equal(g.ev('powerOf({atk:10})'), 10 * g.ev('BAL.power.atk'));
   assert.equal(g.ev('powerOf({atk:1,hp:100,foo:9999})'), g.ev('BAL.power.atk + 100*BAL.power.hp')); // chave desconhecida não conta
   const ui = fs.readFileSync(path.join(ROOT, 'js', 'ui.js'), 'utf8');
-  assert.ok(/\$\('#power'\)\.textContent=fmt\(heroPower\(\)\)/.test(ui)); // barra superior
+  assert.ok(/setTxt\('#power',fmt\(heroPower\(\)\)\)/.test(ui)); // barra superior
   assert.ok(/fmt\(heroPower\(\)\)/.test(ui.slice(ui.indexOf('function gearHtml'))));
   const so = fs.readFileSync(path.join(ROOT, 'js', 'social-ui.js'), 'utf8'), on = fs.readFileSync(path.join(ROOT, 'js', 'online.js'), 'utf8');
   assert.ok(/profileFromState\(heroPower\(\)\)/.test(so) && /profileFromState\(heroPower\(\)\)/.test(on)); // perfil e nuvem usam o mesmo cp

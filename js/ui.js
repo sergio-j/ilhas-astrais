@@ -35,7 +35,7 @@ function uiEnemy(){
     e.arrAt=performance.now()+(RM?0:(ENTER_MS+e.t*300)/GSPD);f.style.animationDelay=(RM?0:e.t*300/GSPD)+'ms';f.style.animationDuration=(RM?0:ENTER_MS/GSPD)+'ms'; // entra andando pela direita
     f.innerHTML='<div class="sh"></div><img alt="Inimigo" width="84" height="84" decoding="async"><div class="fxi"></div><div class="bar"><i></i></div>';
     const mon=BAL.ui.pixelFoes?(PX_MON[e.z]||[])[e.boss?2:(k%2)]:null;
-    if(mon){e.px=mon;f.classList.add('px');if(PX_FLY.includes(mon))f.classList.add('fly');f.style.setProperty('--pw',(e.boss?Math.min(150,e.w):Math.round(e.w*1.15))+'px');pxFoePreload(mon);f.querySelector('img').src=pxFoeUrl(mon,'parado')}
+    if(mon){e.px=mon;f.classList.add('px');if(PX_FLY.includes(mon))f.classList.add('fly');f.style.setProperty('--pw',(e.boss?Math.min(150,e.w):Math.round(e.w*1.15))+'px');pxFoePreload(mon);const im0=f.querySelector('img');im0.dataset.f='parado';im0.src=pxFoeUrl(mon,'parado');for(const n of PXM_F){if(n==='parado')continue;const i=document.createElement('img');i.className='pxf';i.alt='';i.dataset.f=n;i.src=pxFoeUrl(mon,n);i.style.visibility='hidden';im0.after(i)}} // quadros empilhados: trocar de pose só liga/desliga a imagem (sem recarregar)
     else setImg(f.querySelector('img'),(e.boss?'boss':'enemy')+e.z);
     sc.insertBefore(f,$('#sfx'));e.el=f;e.bar=f.querySelector('.bar i');e.fxEl=f.querySelector('.fxi');
   }
@@ -241,19 +241,19 @@ function classGearLine(){
 function dollBg(){const k=HAS['bg'+zoneOf(S.stage)]?'bg'+zoneOf(S.stage):HAS.bg0?'bg0':null;return k?` style="background-image:url(${ART[k]})"`:''}
 function coreHtml(){
   const L=S.core,pc=corePct(L.lv),maxed=L.lv>=CORE_MAX,B=BAL.core;
-  return `<div class="lamp"><div class="big" data-act="coreinfo">${aIcon('core',ICON.core)}</div>
+  return `<div class="lamp"><button class="qm" data-act="coreinfo" aria-label="Ver chances" title="Chances">?</button><div class="big" data-act="coreinfo">${aIcon('core',ICON.core)}</div>
       <b>Núcleo Astral · Nv ${L.lv}</b>
       <div style="font-size:11px;opacity:.7">Só sorteia itens — não dá bônus de atributos.</div>
       <div style="font-size:12px;opacity:.85;margin-top:4px">${ci('frag')} ${S.frags} fragmentos · ${PITY_AT-S.pity>0?`Mágico+ garantido em ${PITY_AT-S.pity}`:'Mágico+ garantido na próxima'} puxadas<br>Raro+: ${fmtP(pc.slice(2).reduce((a,b)=>a+b,0))} · Épico+: ${fmtP(pc.slice(4).reduce((a,b)=>a+b,0))}</div>
       <div class="row2"><button class="buy ${S.frags<B.pull1?'off':''}" data-act="pull" data-arg="${B.pull1}">Puxar ×${B.pull1} · ${ci('frag')}${B.pull1}</button><button class="buy ${S.frags<B.pull10?'off':''}" data-act="pull" data-arg="${B.pull10}">Puxar ×${B.pull10} · ${ci('frag')}${B.pull10}</button></div>
-      <div class="row2"><button class="buy ${S.gold<coreCost()||maxed?'off':''}" ${maxed?'':`data-cost="${coreCost()}" data-cur="gold" `}data-act="coreup">${maxed?'Nível máx.':`Aprimorar chances ${ci('gold')}${fmt(coreCost())}`}</button><button class="buy gem" data-act="coreinfo">📊 Chances</button></div>
+      <div class="row2"><button class="buy ${S.gold<coreCost()||maxed?'off':''}" ${maxed?'':`data-cost="${coreCost()}" data-cur="gold" `}data-act="coreup">${maxed?'Nível máx.':`Aprimorar chances ${ci('gold')}${fmt(coreCost())}`}</button></div>
       <div class="row2"><button class="buy gem ${S.crystals<B.fragCrystalCost?'off':''}" data-act="frag">+1${ci('frag')} por ${ci('crystal')}${B.fragCrystalCost}</button><button class="buy ${S.auto?'':'off'}" data-act="auto">Equipar auto: ${S.auto?'ON':'OFF'}</button></div>
       <div class="row2"><button class="buy ${S.gold<fragGoldCost()?'off':''}" data-cost="${fragGoldCost()}" data-cur="gold" data-act="fraggold">+1${ci('frag')} por ${ci('gold')}${fmt(fragGoldCost())}</button></div>
       <p class="mini fxn">Troca de ouro: o preço sobe ${Math.round((B.fragGold.growth-1)*100)}% a cada troca${fragGoldN()?` (${fragGoldN()} feita${fragGoldN()>1?'s':''}; volta ao normal em ${fmtWait(fragGoldResetMs())})`:' e volta ao normal em '+B.fragGold.windowH+' h sem trocar'}.</p></div>`;
 }
 /* ---------- Invocação: um só menu, duas seções (equipamentos = Núcleo Astral · habilidades) ---------- */
 function summonHtml(){
-  const seg=`<div class="cur" style="margin:2px 0 8px"><button class="${sumSec==='item'?'on':''}" data-act="ssec" data-arg="item">⚔️ Equipamentos</button><button class="${sumSec==='skill'?'on':''}" data-act="ssec" data-arg="skill">✨ Habilidades</button></div>`;
+  const seg=`<div class="cur" style="margin:2px 0 8px"><button class="${sumSec==='item'?'on':''}" data-act="ssec" data-arg="item">${aIcon('core','🌀','',22)} Equipamentos</button><button class="${sumSec==='skill'?'on':''}" data-act="ssec" data-arg="skill">${aIcon('core_skill','📖','',22)} Habilidades</button></div>`;
   return seg+(sumSec==='skill'?skillSummonHtml():coreHtml());
 }
 /* ---------- habilidades ---------- */
@@ -270,7 +270,7 @@ function skillsHtml(){
       :`<div class="ssl" style="--c:${skC(id)}" data-act="sslot" data-arg="${j}"><span class="si">${skIco(id)}</span><b>${skShort(id)}</b>Nv ${S.sk[id]}</div>`;
   });
   h+=`</div><div class="card"><div class="ic">✨</div><div class="tx"><b>Invocar novas habilidades</b><span>A invocação de habilidades fica no menu Invocação, junto dos equipamentos.</span></div><button class="buy gem" data-act="gosk">Ir</button></div>`;
-  const usable=SKILLS.map((_,i)=>i).filter(skillUsable); // coleção: genéricas + as da sua classe (as exclusivas de outras classes não aparecem)
+  const usable=SKILLS.map((_,i)=>i).filter(skillUsable).sort((a,b)=>SKILLS[b].r-SKILLS[a].r||(S.sk[b]>0)-(S.sk[a]>0)||a-b); // coleção por raridade (mais rara primeiro): genéricas + as da sua classe (as exclusivas de outras classes não aparecem)
   const found=usable.filter(i=>S.sk[i]>0).length;
   h+=`<h3>Coleção (${found}/${usable.length})</h3><div class="grid4">`;
   usable.forEach(id=>{
@@ -282,13 +282,13 @@ function skillsHtml(){
   return h+`</div>`;
 }
 function skillSummonHtml(){
-  const G=BAL.skillGacha,ten=G.pulls.ten,one=G.pulls.one,cc=G.cost[skCur];
-  const can1=S[skCur]>=cc.one,can10=S[skCur]>=cc.ten,sym=ci(skCur==='crystals'?'crystal':skCur==='tk'?'tk':'frag');
-  return `<div class="summon"><b style="font-size:17px">✨ Invocação de Habilidades</b>
+  const G=BAL.skillGacha,ten=G.pulls.ten,one=G.pulls.one,fif=G.pulls.fifty,cc=G.cost[skCur];
+  const can1=S[skCur]>=cc.one,can10=S[skCur]>=cc.ten,can50=S[skCur]>=cc.fifty,sym=ci(skCur==='crystals'?'crystal':skCur==='tk'?'tk':'frag');
+  return `<div class="summon"><button class="qm" data-act="sprob" aria-label="Ver probabilidades" title="Probabilidades">?</button><div class="big">${aIcon('core_skill','📖','',70)}</div><b style="font-size:17px">Invocação de Habilidades</b>
     <div style="font-size:12px;opacity:.85;margin-top:2px">Épica+ garantida em ${skillPityLeft()} invocações · cópias repetidas aumentam o nível</div>
     <div class="cur"><button class="${skCur==='crystals'?'on':''}" data-act="scur" data-arg="crystals">${aIcon('crystal',ICON.crystal)} ${fmt(S.crystals)}</button><button class="${skCur==='frags'?'on':''}" data-act="scur" data-arg="frags">${aIcon('fragment',ICON.frag)} ${fmt(S.frags)}</button><button class="${skCur==='tk'?'on':''}" data-act="scur" data-arg="tk">${ICON.tk} ${fmt(S.tk)}</button></div>
-    <div class="row2"><button class="buy ${can1?'':'off'}" data-act="sum" data-arg="${one}">Invocar ×${one}<br>${sym} ${cc.one}</button><button class="buy ${can10?'':'off'}" data-act="sum" data-arg="${ten}">Invocar ×${ten}<br>${sym} ${cc.ten}</button></div>
-    <div class="row2"><button class="buy gem" data-act="sprob">📊 Probabilidades</button><button class="buy gem" data-go="skills">🎒 Minhas habilidades</button></div></div>`;
+    <div class="row2"><button class="buy ${can1?'':'off'}" data-act="sum" data-arg="${one}"><b>×${one}</b><small>${sym} ${cc.one}</small></button><button class="buy ${can10?'':'off'}" data-act="sum" data-arg="${ten}"><b>×${ten}</b><small>${sym} ${cc.ten}</small></button><button class="buy ${can50?'':'off'}" data-act="sum" data-arg="${fif}"><b>×${fif}</b><small>${sym} ${cc.fifty}</small></button></div>
+    <div class="row2"><button class="buy gem" data-go="skills">🎒 Minhas habilidades</button></div></div>`;
 }
 /* etiqueta "Exclusiva: Caçador" (nome da etapa atual da classe) ou "Todas as classes" */
 const skClsTag=d=>d.cls?`Exclusiva: ${clsName(d.cls,S.cls===d.cls?tierOf(S):1)}`:'Todas as classes';
@@ -301,7 +301,7 @@ function skillModal(id){
   modal(`<h3>${skIco(id)} ${d.n}</h3>${skillCard(id,`<div class="at"><span>Nível</span><b>${lv}/${G.maxLv}</b></div><div class="at"><span>Cópias</span><b>${mx?'Máximo':S.cp[id]+'/'+skCopiesNeed(lv)}</b></div><p style="font-size:13px;margin:6px 2px">${skillDesc(d,lv)}</p>${mx?'':`<p style="font-size:12px;opacity:.8;margin:2px">Nv ${lv+1}: ${skillDesc(d,lv+1)}</p>`}`)}<div class="cmh">Equipar em:</div><div class="cmbt" style="flex-wrap:wrap">${btns}</div>${eq>=0?`<button class="buy off cmk" ${grayBtn} onclick="unequipSkill(${eq});closeModal();flushPanel()">Desequipar</button><br>`:''}<button class="buy off cmk" ${grayBtn} onclick="closeModal()">Fechar</button>`);
 }
 function skillSlotModal(j){
-  const own=S.sk.map((l,i)=>l>0&&skillUsable(i)?i:-1).filter(i=>i>=0);
+  const own=S.sk.map((l,i)=>l>0&&skillUsable(i)?i:-1).filter(i=>i>=0).sort((x,y)=>SKILLS[y].r-SKILLS[x].r||x-y); // mais rara primeiro
   if(!own.length){modal(`<h3>Espaço ${j+1}</h3><p>Você ainda não tem habilidades.</p><button class="buy" onclick="closeModal()">Ok</button>`);return}
   const cur=S.eq[j];
   modal(`<h3>Espaço ${j+1}</h3>${own.map(id=>`<div class="card" style="text-align:left;--c:${skC(id)};cursor:pointer;border-color:${id===cur?'#ffd23f':'#17102e'}" onclick="equipSkill(${id},${j});closeModal();flushPanel()"><div class="ic" style="--c:${skC(id)}">${skIco(id)}</div><div class="tx"><b>${SKILLS[id].n} <small>Nv ${S.sk[id]}</small></b><span>${skillDesc(SKILLS[id],S.sk[id])}</span></div></div>`).join('')}${cur!=null?`<button class="buy off cmk" ${grayBtn} onclick="unequipSkill(${j});closeModal();flushPanel()">Esvaziar espaço</button><br>`:''}<button class="buy off cmk" ${grayBtn} onclick="closeModal()">Fechar</button>`);
@@ -313,9 +313,13 @@ function skillProbModal(){
 }
 function doSummon(n){
   const res=summonSkill(n,skCur);if(!res)return;
-  const cards=res.map((r,i)=>{const d=SKILLS[r.id];
+  let cards;
+  if(res.length>BAL.skillGacha.pulls.ten){ // ×50: agrupa por habilidade (mais rara primeiro) em vez de 50 cartas
+    const m=new Map();for(const r of res){const o=m.get(r.id)||{id:r.id,n:0,isNew:false,max:0};o.n++;if(r.isNew)o.isNew=true;if(r.max)o.max++;m.set(r.id,o)}
+    cards=[...m.values()].sort((a,b)=>SKILLS[b.id].r-SKILLS[a.id].r||b.n-a.n).map((o,i)=>`<div class="rvc" style="--c:${skC(o.id)};--d:${Math.min(i,10)}"><span class="si">${skIco(o.id)}</span>${skShort(SKILLS[o.id])}<em class="${o.isNew?'nw':''}">${o.isNew?'NOVA! ':''}×${o.n}</em></div>`).join('');
+  }else cards=res.map((r,i)=>{const d=SKILLS[r.id];
     return `<div class="rvc" style="--c:${skC(r.id)};--d:${i}"><span class="si">${skIco(r.id)}</span>${skShort(d)}${r.isNew?'<em class="nw">NOVA!</em>':r.max?'<em>+1 💠</em>':r.up?`<em>Nv ${S.sk[r.id]}↑</em>`:'<em>+1 cópia</em>'}</div>`}).join('');
-  modal(`<h3>✨ Invocação!</h3><div class="rv ${res.length===1?'one':''}">${cards}</div><button class="buy" onclick="closeModal();flushPanel()">Ótimo!</button>`);
+  modal(`<h3>✨ Invocação!</h3><div class="rv ${res.length===1?'one':''} ${res.length>BAL.skillGacha.pulls.ten?'many':''}">${cards}</div><button class="buy" onclick="closeModal();flushPanel()">Ótimo!</button>`);
 }
 function refreshAfford(){
   document.querySelectorAll('#panel [data-cost],#mbox [data-cost]').forEach(b=>{
@@ -328,10 +332,11 @@ function buildHud(){
   document.querySelectorAll('.ri').forEach(r=>{r.innerHTML=aIcon(r.dataset.ic,HUD_FB[r.dataset.ic])});
   $('#pwi').innerHTML=aIcon('slot_weapon','⚔');
 }
+const _tx={};function setTxt(sel,v){if(_tx[sel]===v)return;_tx[sel]=v;$(sel).textContent=v} // só escreve no HUD quando o valor muda (evita refazer o layout a cada quadro)
 function uiFrame(){
   const st=stats();
-  $('#gold').textContent=fmt(S.gold);$('#crystals').textContent=fmt(S.crystals);$('#frags').textContent=fmt(S.frags);
-  $('#power').textContent=fmt(heroPower());
+  setTxt('#gold',fmt(S.gold));setTxt('#crystals',fmt(S.crystals));setTxt('#frags',fmt(S.frags));
+  setTxt('#power',fmt(heroPower()));
   const hk=`${S.lvl}|${S.nick}`;
   if(hk!==uiFrame.h){uiFrame.h=hk;$('#hname').textContent=S.nick||heroTitleOf(S);$('#hlv').textContent=`Nv ${S.lvl}`}
   $('#hxp').style.width=(S.lvl>=BAL.xp.maxLv?100:S.xp/xpNeed(S.lvl)*100)+'%';

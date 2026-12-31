@@ -719,3 +719,28 @@ html,body{background:#2b1a0d;font-family:var(--f)}
 #app[data-tab=hunt] #chPlayers{display:flex;flex-direction:column}
 #app[data-tab=hunt] #chat .cpl{flex:1;min-height:0;height:auto}
 .fxn{color:#f1e2bd!important;opacity:.9!important;text-align:center;font-size:11.5px;margin:2px 4px 0}
+
+/* v3.7: quadros empilhados (herói e inimigos pixel): só um fica visível; trocar de pose não recarrega a imagem */
+#scene #hero.px img.pxf{position:absolute;left:0;top:0;width:100%}
+#scene .foe.px img.pxf{position:absolute;left:0;top:0}
+#scene .foe.px.fly img.pxf{position:absolute;top:-14px}
+
+/* v3.7: botão "?" no canto da invocação (probabilidades), ícone grande das invocações e resumo do ×50 */
+.lamp,.summon{position:relative}
+.qm{position:absolute;top:8px;right:8px;z-index:2;width:28px;height:28px;padding:0;border-radius:50%;border:2px solid #ffd23f;background:#0007;color:#ffd23f;font:900 16px/1 system-ui;cursor:pointer;box-shadow:0 2px 0 #0006}
+.qm:active{transform:translateY(1px)}
+.summon .big{display:flex;justify-content:center;margin-bottom:2px;animation:glow 2s ease-in-out infinite}
+.summon .big img{height:70px;width:auto}
+.cur button .ai{vertical-align:-6px;margin-right:2px}
+.rv.many{max-height:52vh;overflow:auto;grid-template-columns:repeat(4,1fr)}
+
+/* v3.7: texto legível em cartas claras (Eterno é amarelo): contorno preto grosso no nível e nas marcas do item, e nas linhas de chances */
+.slot em.lv,.slot small,.slot .cmk2,.slot .upb,.slot .lkb{color:#fff;font-weight:800;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 2px 0 #000,0 0 4px #000}
+.lr,.lr span,.lr b{text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 1px 0 #000}
+
+/* v3.7: ícones das habilidades centralizados (o display:block antigo do .si deixava o desenho colado à esquerda nos cartões) */
+.skc .si,.rvc .si,.ssl .si{display:flex;align-items:center;justify-content:center;margin-left:auto;margin-right:auto}
+.skc .si{width:100%}
+.summon .row2 button[data-act=sum]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.1;padding-left:2px;padding-right:2px}
+.summon .row2 button[data-act=sum] b{font-size:15px}
+.summon .row2 button[data-act=sum] small{display:flex;align-items:center;gap:3px;font-size:12px;font-weight:700}

@@ -126,8 +126,8 @@ const BAL={
     maxLv:10,
     weights:[[0,50],[1,28],[2,15],[4,6],[5,1]],       // [índice de raridade (RAR), peso]
     pityAt:30,pityMinRar:4,                            // a cada pityAt invocações sem Épico+ (índice RAR 4+), a próxima é garantida
-    pulls:{one:1,ten:10},
-    cost:{crystals:{one:10,ten:90},frags:{one:3,ten:27},tk:{one:1,ten:10}},
+    pulls:{one:1,ten:10,fifty:50},
+    cost:{crystals:{one:6,ten:54,fifty:255},frags:{one:2,ten:18,fifty:85},tk:{one:1,ten:10,fifty:48}}, // 1 fragmento = 3 cristais (BAL.core.fragCrystalCost): os dois preços batem; ×10 e ×50 têm desconto
     copies:{base:2,step:1},                            // cópias p/ subir de Nv n -> n+1: base + (n-1)*step
     maxRefund:{frags:1}                                // cópia extra de skill no nível máx. devolve fragmentos
   },
@@ -139,7 +139,7 @@ const BAL={
     proj:{minMs:200,maxMs:300,msPerPx:.35,baseMs:170,stagger:70,max:14,volley:[1,2,3,4,5,6]}, // projéteis do herói: duração (ms) = base+dist*msPerPx limitada a min..max; stagger = atraso entre disparos no mesmo quadro; volley = flechas visuais do Arqueiro por evolução (etapa 1: 0..2; etapa 2: 3..5)
     slashMs:170},                  // golpe curto do Guardião
   chat:{max:80,heightPx:84,heightSmallPx:52}, // linhas máx. do log de batalha; altura da área de rolagem (px)
-  quest:{rewardBase:10,rewardPerLv:8,kills:{base:5,growth:2,add:5},stage:{base:3,add:6},pulls:{mul:3}},
+  quest:{rewardBase:10,rewardPerLv:8,kills:{base:5,add:4,cap:120},stage:{base:3,add:6},pulls:{mul:3,cap:60}}, // metas lineares com teto: a meta de abates antiga dobrava a cada ciclo e passava de 1h de jogo
   offline:{mult:.5,capHours:8,minSec:60},
   recycleAll:{defaultMaxRar:1},    // 'Reciclar tudo': raridade máxima pré-selecionada (índice RAR; 1 = Incomum). Raridade >= item.confirmSellRar exige 2ª confirmação
   nick:{min:3,max:16,changeMs:86400000,prefix:'Espirito',digits:4}, // nick público: tamanho, intervalo mínimo entre trocas (24 h), nick padrão = prefixo + dígitos
