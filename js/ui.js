@@ -19,12 +19,12 @@ function notifs(){
     gear:betterInInv(),
     summon:!!summonDot(),
     skills:(S.eq.some((x,j)=>x==null&&j<skillSlotsOpen())&&S.sk.some((l,i)=>l>0&&skillUsable(i)&&skillEquipped(i)<0)),
-    quests:questList().some(x=>x.ok),
+    quests:questList().some(x=>x.ok)||loginInfo().ready,
     more:(S.lair<0&&lairKeys()>=BAL.lair.keys.cap)||S.stones>0&&sockFree()
   };
 }
 /* só o que exige decisão agora pulsa: missão pronta, escolha de classe e promoção */
-function hotDots(){return{quests:questList().some(x=>x.ok),hero:(!S.cls&&S.lvl>=BAL.classLevel)||canPromote()}}
+function hotDots(){return{quests:questList().some(x=>x.ok)||loginInfo().ready,hero:(!S.cls&&S.lvl>=BAL.classLevel)||canPromote()}}
 function paintDots(){const n=notifs(),hot=hotDots();document.querySelectorAll('[data-dot]').forEach(d=>{const k=d.dataset.dot;d.classList.toggle('on',!!n[k]);d.classList.toggle('hot',!!n[k]&&!!hot[k])})}
 function setImg(img,k){const u=ART[k];if(u&&img.getAttribute('src')!==u)img.src=u}
 function uiEnemy(){
@@ -98,7 +98,7 @@ function panelSig(){
   const st=stats(true);
   switch(tab){
     case 'hunt':return 'h';
-    case 'quests':return [dailyList().map(x=>x.p+(x.done?'d':'')).join(','),Math.floor(dqLeft()/60),questList().filter(x=>!x.id.startsWith('d:')).map(x=>x.p+'/'+x.g).join(',')].join('|');
+    case 'quests':return [dailyList().concat(weeklyList()).map(x=>x.p+(x.done?'d':'')).join(','),Math.floor(dqLeft()/60),loginInfo().ready,S.lg.n,questList().filter(x=>!/^[dw]:/.test(x.id)).map(x=>x.p+'/'+x.g).join(',')].join('|');
     case 'codex':return S.cx.join(',')+'|'+S.cf.join(',')+S.cards.join(',');
     case 'hero':return [S.lvl,Math.floor(S.xp),fmt(st.mag),pct(st.dodge),pct(st.block),pct(st.pen),pct(st.ls),st.regen,fmt(st.atk),fmt(st.hp),fmt(st.def),st.crit,st.spd,fmt(totalDps(st)),S.cls,S.tier,tpFree()].join('|');
     case 'gear':return JSON.stringify([S.items,S.enh,S.inv,bagFilter,bagSort,fmt(heroPower()),S.cls,S.tier,S.bagX]);
@@ -149,8 +149,11 @@ function render(){
   if(tab==='class')h+=classTabHtml();
   if(tab==='quests'){
     const qc=x=>`<div class="card${x.done?' qdone':''}"><div class="ic">${x.ic}</div><div class="tx"><b>${x.t}</b><span>${fmt(x.p)}/${fmt(x.g)}</span><div class="xpb"><i style="width:${x.p/x.g*100}%"></i></div></div><button class="buy gem ${x.ok?'':'off'}" data-act="claimq" data-arg="${x.id}">${x.done?'✓ Coletada':`${x.ok?'Coletar':''} ${ci('crystal')}${x.gem}`}</button></div>`;
-    const left=dqLeft();
-    h+=`<h3>Diárias <small class="rst">reinicia em ${Math.floor(left/3600)}h ${String(Math.floor(left%3600/60)).padStart(2,'0')}min</small></h3>`+dailyList().map(qc).join('')+`<h3>Desafios</h3>`+questList().filter(x=>!x.id.startsWith('d:')).map(qc).join('');
+    const left=dqLeft(),wl=wqLeft(),I=loginInfo(),D=BAL.login.days;
+    const chip=(r,k)=>{const st=I.ready?(k<I.pos?'past':k===I.pos?'today':''):(k<=I.pos?'past':'');return `<div class="lgd ${st}"><small>Dia ${k+1}</small>${r.c?`<b>${ci('crystal')}${r.c}</b>`:''}${r.f?`<b>${ci('frag')}${r.f}</b>`:''}</div>`};
+    h+=`<h3>Login diário <small class="rst">sequência: ${I.streak} dia${(I.streak)===1?'':'s'}</small></h3><div class="card lgc"><div class="lgrow">${D.map(chip).join('')}</div><button class="buy gem ${I.ready?'':'off'}" data-act="claimlg">${I.ready?'Coletar dia '+(I.pos+1):'✓ Volte amanhã'}</button></div>`;
+    h+=`<h3>Diárias <small class="rst">reinicia em ${Math.floor(left/3600)}h ${String(Math.floor(left%3600/60)).padStart(2,'0')}min</small></h3>`+dailyList().map(qc).join('');
+    h+=`<h3>Semanais <small class="rst">reinicia em ${Math.floor(wl/86400)}d ${Math.floor(wl%86400/3600)}h</small></h3>`+weeklyList().map(qc).join('')+`<h3>Desafios</h3>`+questList().filter(x=>!/^[dw]:/.test(x.id)).map(qc).join('');
   }
   if(tab==='codex'){
     const T=BAL.codex.tiers,found=S.cx.filter(n=>n>0).length;
@@ -186,7 +189,7 @@ $('#panel').onclick=e=>{
   else if(a==='slot')slotInfo(g);else if(a==='inv')invInfo(+g);else if(a==='fuse')fuseAll();else if(a==='enhall')enhAllModal();else if(a==='best')equipBest();else if(a==='sellc')sellCommon();else if(a==='recall')recycleModal(BAL.recycleAll.defaultMaxRar);
   else if(a==='bf'){bagFilter=g;dirty=true}else if(a==='bs'){bagSort=g;dirty=true}
   else if(a==='cls'){if(chooseClass(g)){refreshHeroArt();render()}}else if(a==='promo'){if(promote()){refreshHeroArt();render()}}else if(a==='tal')buyTalent(g);else if(a==='respec')respec();
-  else if(a==='enh')buyEnh(g);else if(a==='pet')buyPet(+g);else if(a==='claimq')claimAny(g||'main');
+  else if(a==='enh')buyEnh(g);else if(a==='pet')buyPet(+g);else if(a==='claimq')claimAny(g||'main');else if(a==='claimlg')claimLogin();
   else if(a==='scur'){skCur=g;dirty=true}else if(a==='sum')doSummon(+g);else if(a==='sprob')skillProbModal();
   else if(a==='sslot')skillSlotModal(+g);else if(a==='skill')skillModal(+g);
   else if(a==='buy')shopBuy(g);else if(a==='nopay')toast(BAL.shop.payNote+'.');

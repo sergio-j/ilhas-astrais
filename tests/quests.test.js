@@ -37,7 +37,7 @@ test('missões extras contam: habilidade, chefe, Covil, aprimorar e reciclar', (
 
 test('questList junta a missão principal e as extras; salvar mantém o progresso e lixo é saneado', () => {
   const g = fresh();
-  assert.equal(g.ev("questList().filter(x=>!x.id.startsWith('d:')).length"), 1 + g.ev('BAL.questExtra.length'));   // as diárias entram na mesma lista, com id d:...
+  assert.equal(g.ev("questList().filter(x=>!/^[dw]:/.test(x.id)).length"), 1 + g.ev('BAL.questExtra.length'));   // as diárias entram na mesma lista, com id d:...
   g.ev("S.mq.boss={n:3,p:2}");
   const o = JSON.stringify(g.ev('JSON.parse(JSON.stringify(S))'));
   g.ev('S=sanitize(migrate(JSON.parse(' + JSON.stringify(o) + ')))');
@@ -159,4 +159,67 @@ test('missões diárias: contam, pagam uma vez, bônus só com todas e reiniciam
   const back = g.ev("sanitize(JSON.parse(JSON.stringify(S)))"); assert.equal(back.dq.p.kill, 10);
   const bad = g.ev("sanitize({dq:{d:'x',p:{kill:99999,skill:-3},c:{kill:1},b:1}})").dq;
   assert.equal(bad.p.kill, 50); assert.equal(bad.p.skill, 0); assert.equal(bad.c.kill, 1);
+});
+
+test('missões semanais: contam junto com as diárias, pagam uma vez, bônus e reinício na segunda-feira', () => {
+  const g = fresh();
+  g.ev('storage.clock=()=>1.8e12');                          // 15/01/2027 (sexta, ~meio-dia UTC)
+  g.ev('S.crystals=0');
+  const wk = g.ev('weekKey()'), dk = g.ev('dayKey()');
+  assert.equal(wk, Math.floor((dk + 3) / 7));
+  assert.equal(g.ev('weeklyList().length'), g.ev('BAL.weekly.list.length') + 1);
+  g.ev("dqBump('kill',50)");                                  // um evento conta nas duas listas
+  assert.equal(g.ev("dailyList()[0].p"), 50); assert.equal(g.ev("weeklyList()[0].p"), 50);
+  g.ev("mqBump('lair',12);mqBump('recycle',30)");              // só existem na semanal
+  assert.equal(g.ev("weeklyList().find(x=>x.id==='w:lair').ok"), true);
+  assert.equal(g.ev("dailyList().some(x=>x.id==='d:lair')"), false);
+  g.ev("claimAny('w:lair')"); assert.equal(g.ev('S.crystals'), 20);
+  g.ev("claimAny('w:lair')"); assert.equal(g.ev('S.crystals'), 20);               // uma vez só
+  g.ev("claimAny('w:kill')"); assert.equal(g.ev('S.crystals'), 20);               // 50/500: nada
+  // completa tudo e coleta o bônus semanal
+  for (const q of JSON.parse(JSON.stringify(g.ev('BAL.weekly.list')))) g.ev(`S.wq.p.${q.k}=${q.g}`);
+  for (const q of JSON.parse(JSON.stringify(g.ev('BAL.weekly.list')))) g.ev(`claimAny('w:${q.k}')`);
+  const soma = g.ev('BAL.weekly.list.reduce((a,q)=>a+q.gem,0)');
+  assert.equal(g.ev('S.crystals'), soma);
+  g.ev("claimAny('w:bonus')"); assert.equal(g.ev('S.crystals'), soma + 60);
+  g.ev("claimAny('w:bonus')"); assert.equal(g.ev('S.crystals'), soma + 60);
+  // dentro da mesma semana (dia seguinte) nada reinicia; a diária sim
+  g.ev('storage.clock=()=>1.8e12+864e5');
+  assert.equal(g.ev('weekKey()'), wk);                    // sexta -> sábado: mesma semana
+  assert.equal(g.ev("weeklyList()[0].done"), true); assert.equal(g.ev("dailyList()[0].p"), 0);
+  // 7 dias depois é outra semana: zera
+  g.ev('storage.clock=()=>1.8e12+7*864e5');
+  assert.equal(g.ev("weeklyList()[0].done"), false); assert.equal(g.ev("weeklyList()[0].p"), 0);
+  // tempo restante até o reinício: entre 0 e 7 dias
+  const left = g.ev('wqLeft()'); assert.ok(left > 0 && left <= 7 * 86400);
+  // save: sanea lixo
+  const bad = g.ev("sanitize({wq:{d:3,p:{kill:1e9,lair:-5},c:{kill:1},b:1}})").wq;
+  assert.equal(bad.p.kill, 500); assert.equal(bad.p.lair, 0); assert.equal(bad.c.kill, 1); assert.equal(bad.b, 1);
+});
+
+test('login diário: sequência de 7 dias, perde um dia = volta ao dia 1, uma coleta por dia', () => {
+  const g = fresh();
+  const T0 = 1.8e12; g.ev(`storage.clock=()=>${T0}`); g.ev('S.crystals=0;S.frags=0');
+  const D = JSON.parse(JSON.stringify(g.ev('BAL.login.days')));
+  const at = d => g.ev(`storage.clock=()=>${T0 + d * 864e5}`);
+  assert.equal(g.ev('loginInfo().ready'), true); assert.equal(g.ev('loginInfo().pos'), 0);
+  assert.equal(g.ev('claimLogin()'), true);
+  assert.equal(g.ev('S.crystals'), D[0].c); assert.equal(g.ev('S.lg.n'), 1);
+  assert.equal(g.ev('claimLogin()'), false); assert.equal(g.ev('S.crystals'), D[0].c);       // já coletou hoje
+  assert.equal(g.ev('loginInfo().ready'), false);
+  at(1); assert.equal(g.ev('loginInfo().pos'), 1); g.ev('claimLogin()');                      // dia 2: fragmentos
+  assert.equal(g.ev('S.frags'), D[1].f); assert.equal(g.ev('S.lg.n'), 2);
+  for (let d = 2; d <= 6; d++) { at(d); g.ev('claimLogin()') }                               // até o dia 7
+  assert.equal(g.ev('S.lg.n'), 7);
+  assert.equal(g.ev('S.crystals'), D.reduce((a, r) => a + r.c, 0));
+  assert.equal(g.ev('S.frags'), D.reduce((a, r) => a + r.f, 0));
+  at(7); assert.equal(g.ev('loginInfo().pos'), 0); g.ev('claimLogin()');                      // ciclo recomeça, sequência segue contando
+  assert.equal(g.ev('S.lg.n'), 8);
+  at(9); assert.equal(g.ev('loginInfo().pos'), 0); assert.equal(g.ev('loginInfo().streak'), 0); // faltou um dia: volta ao dia 1
+  g.ev('claimLogin()'); assert.equal(g.ev('S.lg.n'), 1);
+  // relógio voltando atrás não deixa coletar de novo
+  const c = g.ev('S.crystals'); at(5); assert.equal(g.ev('claimLogin()'), false); assert.equal(g.ev('S.crystals'), c);
+  // save
+  const back = g.ev('sanitize(JSON.parse(JSON.stringify(S))).lg'); assert.equal(back.n, 1);
+  assert.deepEqual(JSON.parse(JSON.stringify(g.ev("sanitize({lg:{d:'x',n:-4}}).lg"))), { d: 0, n: 0 });
 });

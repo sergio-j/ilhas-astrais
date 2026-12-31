@@ -159,6 +159,18 @@ const BAL={
     {k:'pull',t:'Fazer invocações',ic:'🌀',g:5,gem:6},
     {k:'enh',t:'Aprimorar equipamentos',ic:'🔨',g:5,gem:4}],
     bonus:{gem:25}},
+  /* missões semanais: reiniciam na segunda-feira (relógio do aparelho); mesmas chaves de contagem das diárias, mais Covil e reciclagem */
+  weekly:{list:[
+    {k:'kill',t:'Abater monstros',ic:'⚔️',g:500,gem:15},
+    {k:'skill',t:'Usar habilidades',ic:'✨',g:300,gem:15},
+    {k:'boss',t:'Derrotar chefes',ic:'👑',g:8,gem:25},
+    {k:'pull',t:'Fazer invocações',ic:'🌀',g:40,gem:20},
+    {k:'enh',t:'Aprimorar equipamentos',ic:'🔨',g:40,gem:12},
+    {k:'lair',t:'Limpar ondas do Covil',ic:'🗼',g:12,gem:20},
+    {k:'recycle',t:'Reciclar equipamentos',ic:'♻️',g:30,gem:10}],
+    bonus:{gem:60}},
+  /* bônus de login: sequência de 7 dias (c = cristais, f = fragmentos). Perdeu um dia: volta ao dia 1. Depois do dia 7 recomeça o ciclo. */
+  login:{days:[{c:5,f:0},{c:0,f:5},{c:8,f:0},{c:0,f:10},{c:12,f:0},{c:0,f:15},{c:30,f:20}]},
   codex:{tiers:[10,100,1000]},                       // abates por monstro que valem 1, 2 e 3 estrelas
   quest:{rewardBase:10,rewardPerLv:8,kills:{base:5,add:4,cap:120},stage:{base:3,add:6},pulls:{mul:3,cap:60}}, // metas lineares com teto: a meta de abates antiga dobrava a cada ciclo e passava de 1h de jogo
   offline:{mult:.5,capHours:8,minSec:60},

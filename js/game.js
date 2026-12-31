@@ -624,29 +624,51 @@ function cxKill(e){
   const mi=e.fix!=null?e.fix:e.mi;if(e.z==null||mi==null)return;
   const i=e.z*3+mi;if(i>=0&&i<S.cx.length)S.cx[i]++;
 }
-/* ---------- missões diárias ---------- */
+/* ---------- missões diárias e semanais (mesmo motor) ---------- */
 const dayKey=()=>{const t=storage.clock();return Math.floor((t-new Date(t).getTimezoneOffset()*6e4)/864e5)};
+const weekKey=()=>Math.floor((dayKey()+3)/7); // semana começa na segunda (1/1/1970 foi quinta)
 const dqLeft=()=>{const t=storage.clock(),o=new Date(t).getTimezoneOffset()*6e4;return Math.max(0,Math.ceil((864e5-((t-o)%864e5))/1000))};
-function dqRoll(){ // novo dia = tudo zerado; relógio voltando atrás não reinicia
-  const d=dayKey();
-  if(!S.dq||d>S.dq.d){S.dq={d,p:{},c:{},b:0};for(const q of BAL.daily.list){S.dq.p[q.k]=0;S.dq.c[q.k]=0}dirty=true}
+const wqLeft=()=>dqLeft()+(6-((dayKey()+3)%7))*86400;
+const PER={d:{f:'dq',key:dayKey,cfg:()=>BAL.daily,bonus:'Bônus do dia (todas)'},w:{f:'wq',key:weekKey,cfg:()=>BAL.weekly,bonus:'Bônus da semana (todas)'}};
+function perRoll(p){ // novo período = tudo zerado; relógio voltando atrás não reinicia
+  const P=PER[p],k=P.key();
+  if(!S[P.f]||k>S[P.f].d){const o={d:k,p:{},c:{},b:0};for(const q of P.cfg().list){o.p[q.k]=0;o.c[q.k]=0}S[P.f]=o;dirty=true}
 }
-function dqBump(k,by){
-  const q=BAL.daily.list.find(x=>x.k===k);if(!q)return;
-  dqRoll();S.dq.p[k]=Math.min(q.g,(S.dq.p[k]||0)+(by||1));
+const dqRoll=()=>perRoll('d'),wqRoll=()=>perRoll('w');
+function perBump(p,k,by){
+  const q=PER[p].cfg().list.find(x=>x.k===k);if(!q)return;
+  perRoll(p);const o=S[PER[p].f];o.p[k]=Math.min(q.g,(o.p[k]||0)+(by||1));
 }
-function dailyList(){
-  dqRoll();
-  const L=BAL.daily.list.map(q=>{const p=Math.min(q.g,S.dq.p[q.k]||0),done=!!S.dq.c[q.k];return{id:'d:'+q.k,t:q.t,ic:q.ic,g:q.g,p,gem:q.gem,done,ok:!done&&p>=q.g}});
+function dqBump(k,by){perBump('d',k,by);perBump('w',k,by)} // cada evento conta na diária e na semanal
+function perList(p){
+  perRoll(p);const P=PER[p],o=S[P.f],pre=p+':';
+  const L=P.cfg().list.map(q=>{const n=Math.min(q.g,o.p[q.k]||0),done=!!o.c[q.k];return{id:pre+q.k,t:q.t,ic:q.ic,g:q.g,p:n,gem:q.gem,done,ok:!done&&n>=q.g}});
   const n=L.filter(x=>x.done).length;
-  L.push({id:'d:bonus',t:'Bônus do dia (todas)',ic:'🎁',g:L.length,p:n,gem:BAL.daily.bonus.gem,done:!!S.dq.b,ok:!S.dq.b&&n>=L.length});
+  L.push({id:pre+'bonus',t:P.bonus,ic:'🎁',g:L.length,p:n,gem:P.cfg().bonus.gem,done:!!o.b,ok:!o.b&&n>=L.length});
   return L;
 }
-function claimDaily(k){
-  const x=dailyList().find(y=>y.id==='d:'+k);if(!x||!x.ok)return;
-  S.crystals+=x.gem;logTx('quest','crystals',x.gem,x.t);
-  if(k==='bonus')S.dq.b=1;else S.dq.c[k]=1;
+const dailyList=()=>perList('d'),weeklyList=()=>perList('w');
+function claimPer(p,k){
+  const x=perList(p).find(y=>y.id===p+':'+k);if(!x||!x.ok)return;
+  const o=S[PER[p].f];S.crystals+=x.gem;logTx('quest','crystals',x.gem,x.t);
+  if(k==='bonus')o.b=1;else o.c[k]=1;
   toast(`🎁 ${x.t}! +${x.gem} ${ICON.crystal}`);dirty=true;
+}
+const claimDaily=k=>claimPer('d',k),claimWeekly=k=>claimPer('w',k);
+/* ---------- bônus de login (sequência de 7 dias) ---------- */
+function loginInfo(){
+  const t=dayKey(),L=S.lg,D=BAL.login.days;
+  if(L.d===t)return{ready:false,pos:(L.n-1)%D.length,streak:L.n};                 // já coletou hoje: pos = dia coletado
+  const cont=L.d===t-1&&L.n>0,n=cont?L.n+1:1;
+  return{ready:t>L.d,pos:(n-1)%D.length,streak:n-1,next:n};                       // pos = dia de hoje na sequência
+}
+function claimLogin(){
+  const I=loginInfo();if(!I.ready)return false;
+  const r=BAL.login.days[I.pos];
+  if(r.c){S.crystals+=r.c;logTx('login','crystals',r.c,'Login diário')}
+  if(r.f){S.frags+=r.f;logTx('login','frags',r.f,'Login diário')}
+  S.lg={d:dayKey(),n:I.next};
+  toast(`📅 Login do dia ${I.pos+1}! ${r.c?`+${r.c} ${ICON.crystal} `:''}${r.f?`+${r.f} ${ICON.frag}`:''}`);dirty=true;return true;
 }
 function claimMq(k){
   const q=BAL.questExtra.find(x=>x.k===k),r=S.mq[k];if(!q)return;const d=mqDef(q);if(r.p<d.g)return;
@@ -658,10 +680,10 @@ function questList(){
   const m=questDef(S.qn),L=[{id:'main',t:m.t,ic:'📜',g:m.g,p:Math.min(m.g,m.p()),gem:m.gem}];
   for(const q of BAL.questExtra){const d=mqDef(q);L.push({id:q.k,t:d.t,ic:d.ic,g:d.g,p:Math.min(d.g,S.mq[q.k].p),gem:d.gem})}
   for(const x of L)x.ok=x.p>=x.g;
-  for(const x of dailyList())if(!x.done&&(x.id!=='d:bonus'||x.ok))L.push(x); // diárias pendentes (e o bônus só quando pronto): entram na barra do topo e nos avisos
+  for(const x of dailyList().concat(weeklyList()))if(!x.done&&(!x.id.endsWith(':bonus')||x.ok))L.push(x); // diárias e semanais pendentes (bônus só quando pronto): entram na barra do topo e nos avisos
   return L;
 }
-const claimAny=id=>id==='main'?claimQuest():id.startsWith('d:')?claimDaily(id.slice(2)):claimMq(id);
+const claimAny=id=>id==='main'?claimQuest():id.startsWith('d:')?claimDaily(id.slice(2)):id.startsWith('w:')?claimWeekly(id.slice(2)):claimMq(id);
 function claimQuest(){
   const q=questDef(S.qn);if(q.p()<q.g)return;
   S.crystals+=q.gem;logTx('quest','crystals',q.gem);toast(`🎁 Missão completa! +${q.gem} ${ICON.crystal}`);
