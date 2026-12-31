@@ -342,7 +342,7 @@ function kill(e){
   S.qk++;S.kills++;
   if(S.kills>=BAL.stage.killsPerStage&&S.farm)S.kills=0; // treinando (morreu na fase seguinte): repete esta fase sem avançar até o jogador desafiar
   else if(S.kills>=BAL.stage.killsPerStage){const done=S.stage;S.kills=0;S.stage++;S.best=Math.max(S.best,S.stage);heroHp=stats().hp; // passou de fase: HP restaurado
-   const c=e.boss?D.fragsPerBoss:D.fragsPerStage;S.frags+=c;blog(`🏁 Fase ${done} concluída! +${c} ${ICON.frag} fragmento${c>1?'s':''} de Núcleo`,'stage')}
+   const c=e.boss?D.fragsPerBoss+Math.floor(done/D.fragsBossDiv):D.fragsPerStage;S.frags+=c;blog(`🏁 Fase ${done} concluída! +${c} ${ICON.frag} fragmento${c>1?'s':''} de Núcleo`,'stage')}
   dirty=true;
   const el=e.el;if(el){el.classList.add('dead');setTimeout(()=>el.remove(),350)}
 }
@@ -544,6 +544,11 @@ function fuseAll(){
 }
 /* itens da mochila melhores que o equipado (para a bolinha de notificação) */
 const betterInInv=()=>S.inv.some(it=>itemPower(it)>itemPower(S.items[it.s]));
+/* câmbio ouro → fragmento: preço ancorado no ouro da fase (acompanha a renda), sobe a cada troca e reinicia após a janela */
+const fragGoldN=()=>{const W=BAL.core.fragGold.windowH*3.6e6,now=storage.clock();return S.fxN>0&&now>=S.fxAt&&now-S.fxAt<W?S.fxN:0};
+const fragGoldCost=()=>{const F=BAL.core.fragGold;return Math.max(1,Math.floor(enemyFor(S.best,false).gold*F.kills*Math.pow(F.growth,fragGoldN())))};
+const fragGoldResetMs=()=>S.fxN>0?Math.max(0,S.fxAt+BAL.core.fragGold.windowH*3.6e6-storage.clock()):0;
+function buyFragsGold(){const c=fragGoldCost();if(S.gold<c)return false;if(!fragGoldN())S.fxN=0;S.gold-=c;logTx('frag','gold',-c);if(!S.fxN)S.fxAt=storage.clock();S.fxN++;S.frags++;dirty=true;return true}
 function buyFrags(){const c=BAL.core.fragCrystalCost;if(S.crystals<c)return;S.crystals-=c;logTx('frag','crystals',-c);S.frags++;dirty=true}
 function statRows(it,m){return STATO.filter(k=>it.st[k]).map(k=>`<div class="at"><span>${STATL[k]}</span><b>${fmtStat(k,it.st[k]*m)}</b></div>`).join('')}
 const grayBtn='data-c="gray"',redBtn='data-c="red"';

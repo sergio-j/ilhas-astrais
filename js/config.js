@@ -55,7 +55,7 @@ const BAL={
   drop:{
     crystalChance:.06,             // chance de cristal por inimigo comum
     bossCrystalBase:2,bossCrystalStageDiv:5, // chefe: base + floor(fase/div)
-    fragsPerStage:1,fragsPerBoss:3 // Fragmentos de Núcleo ao concluir a fase
+    fragsPerStage:1,fragsPerBoss:3,fragsBossDiv:10 // Fragmentos de Núcleo ao concluir a fase; chefe: fragsPerBoss + floor(fase/fragsBossDiv)
   },
   start:{frags:8},
   drops:{
@@ -71,6 +71,7 @@ const BAL={
     maxLv:40,pityAt:25,pityTier:3, // pity: Mágico+ (índice 3)
     pull1:1,pull10:10,             // custo em fragmentos
     fragCrystalCost:3,             // cristais por 1 fragmento
+    fragGold:{kills:6,growth:1.1,windowH:24}, // ouro por 1 fragmento: 'kills' abates do inimigo comum da melhor fase; sobe ×growth a cada troca e volta ao normal após windowH horas
     costLv1:300,costBase:700,costGrowth:1.6,
     tbl:[[80,15,5,0],[73.5,17,8,1.5],[68,20,10,2]], // pesos comum..mágico nos níveis 1-3
     late:{common:{base:68,slope:4.5,min:6},unc:{base:20,slope:1.2,max:30},rare:{base:10,slope:1.2,max:26},magic:{base:2,slope:.9,max:20}},

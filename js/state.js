@@ -7,7 +7,7 @@ const itemM=it=>enhM(it.s)*(clsMatch(it)?1+BAL.item.classBonus:1);
 const invMaxFor=s=>BAL.item.invMax+(s.bagX||0)*BAL.shop.bagStep;
 const invMax=()=>invMaxFor(S);
 /* ============ estado ============ */
-const fresh=()=>({v:BAL.version,bagX:0,gender:'',farm:0,chal:0,tk:0,log:[],gold:0,crystals:0,frags:BAL.start.frags,stage:1,kills:0,best:1,up:{atk:0,hp:0,def:0,crit:0,spd:0},items:{},enh:{},inv:[],core:{lv:1,xp:0},pity:0,auto:true,autoSk:true,qn:0,qk:0,ql:0,pets:[0,0,0,0],sk:BAL.skills.map((_,i)=>i?0:1),cp:BAL.skills.map(()=>0),eq:BAL.skillSlots.map((_,i)=>i?null:0),spity:0,last:storage.clock(),total:0,lvl:1,xp:0,cls:'',tier:1,tal:{},rs:0,cg:0,nick:'',nickAt:0});
+const fresh=()=>({v:BAL.version,fxN:0,fxAt:0,bagX:0,gender:'',farm:0,chal:0,tk:0,log:[],gold:0,crystals:0,frags:BAL.start.frags,stage:1,kills:0,best:1,up:{atk:0,hp:0,def:0,crit:0,spd:0},items:{},enh:{},inv:[],core:{lv:1,xp:0},pity:0,auto:true,autoSk:true,qn:0,qk:0,ql:0,pets:[0,0,0,0],sk:BAL.skills.map((_,i)=>i?0:1),cp:BAL.skills.map(()=>0),eq:BAL.skillSlots.map((_,i)=>i?null:0),spity:0,last:storage.clock(),total:0,lvl:1,xp:0,cls:'',tier:1,tal:{},rs:0,cg:0,nick:'',nickAt:0});
 /* nº de slots de habilidade abertos (nível E fase atingidos) para o estado s */
 const skillSlotsOpenFor=s=>BAL.skillSlots.filter(x=>s.lvl>=x.lv&&s.best>=x.stage).length;
 let S=fresh();
@@ -120,6 +120,7 @@ function sanitize(o){
     let left=tpTotalAt(s.lvl);
     for(const t of talentsOf(s.cls,s.tier)){const r=Math.min(int(o.tal&&o.tal[t.k],0,0,t.max),left);if(r>0){s.tal[t.k]=r;left-=r}}
   }
+  s.fxN=int(o.fxN,0,0,99999);s.fxAt=s.fxN?num(o.fxAt,0,0,8.64e15):0; // trocas ouro→fragmento na janela atual
   s.farm=o.farm?1:0;s.chal=s.farm?int(o.chal,0,0,99999):0; // treinando após morrer; chal = fase a desafiar
   s.gender=o.gender==='f'?'f':o.gender==='m'?'m':''; // visual do herói; vazio = ainda não escolheu
   s.cg=o.cg?1:0;

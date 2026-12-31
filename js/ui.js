@@ -101,7 +101,7 @@ function panelSig(){
     case 'shop':return [fmt(S.crystals),fmt(S.gold),S.frags,S.tk,S.bagX,S.best].join('|');
     case 'ranking':return [Online.rk.status,Online.rk.at,Online.rk.throttled,Online.ready,Online.logged,S.nick,Online.rk.me&&Online.rk.me.rank].join('|');
     case 'history':return S.log.length+'|'+(S.log.length?S.log[S.log.length-1].t:0);
-    case 'summon':return JSON.stringify([sumSec,S.frags,S.core.lv,S.pity,S.auto,fmt(S.gold),fmt(S.crystals),S.tk,S.spity,skCur]);
+    case 'summon':return JSON.stringify([sumSec,fragGoldN(),fragGoldCost(),S.frags,S.core.lv,S.pity,S.auto,fmt(S.gold),fmt(S.crystals),S.tk,S.spity,skCur]);
     case 'pets':return JSON.stringify([fmt(S.crystals),S.pets,fmt(st.atk)]);
     case 'skills':return JSON.stringify([S.sk,S.cp,S.eq,S.frags,S.crystals,S.tk,S.spity,skCur,skillSlotsOpen()]);
     case 'class':return JSON.stringify([S.lvl,S.cls,S.tier,S.tal,S.rs,fmt(S.crystals),fmt(S.gold),Math.floor(S.xp)]);
@@ -161,7 +161,7 @@ $('#panel').onclick=e=>{
   const b=e.target.closest('[data-act]');if(!b||b.disabled||(b.classList.contains('off')&&b.tagName==='BUTTON'&&b.dataset.cost))return;
   const a=b.dataset.act,g=b.dataset.arg;
   if(a==='ssec'){sumSec=g;dirty=true;flushPanel()}else if(a==='gosk'){sumSec='skill';go('summon')}
-  else if(a==='pull')pull(+g);else if(a==='coreup')upgradeCore();else if(a==='coreinfo')coreInfo();else if(a==='frag')buyFrags();else if(a==='auto'){S.auto=!S.auto;if(S.auto)equipBest();dirty=true}
+  else if(a==='pull')pull(+g);else if(a==='coreup')upgradeCore();else if(a==='coreinfo')coreInfo();else if(a==='frag')buyFrags();else if(a==='fraggold')buyFragsGold();else if(a==='auto'){S.auto=!S.auto;if(S.auto)equipBest();dirty=true}
   else if(a==='slot')slotInfo(g);else if(a==='inv')invInfo(+g);else if(a==='fuse')fuseAll();else if(a==='best')equipBest();else if(a==='sellc')sellCommon();else if(a==='recall')recycleModal(BAL.recycleAll.defaultMaxRar);
   else if(a==='bf'){bagFilter=g;dirty=true}else if(a==='bs'){bagSort=g;dirty=true}
   else if(a==='cls'){if(chooseClass(g)){refreshHeroArt();render()}}else if(a==='promo'){if(promote()){refreshHeroArt();render()}}else if(a==='tal')buyTalent(g);else if(a==='respec')respec();
@@ -247,7 +247,9 @@ function coreHtml(){
       <div style="font-size:12px;opacity:.85;margin-top:4px">${ci('frag')} ${S.frags} fragmentos · ${PITY_AT-S.pity>0?`Mágico+ garantido em ${PITY_AT-S.pity}`:'Mágico+ garantido na próxima'} puxadas<br>Raro+: ${fmtP(pc.slice(2).reduce((a,b)=>a+b,0))} · Épico+: ${fmtP(pc.slice(4).reduce((a,b)=>a+b,0))}</div>
       <div class="row2"><button class="buy ${S.frags<B.pull1?'off':''}" data-act="pull" data-arg="${B.pull1}">Puxar ×${B.pull1} · ${ci('frag')}${B.pull1}</button><button class="buy ${S.frags<B.pull10?'off':''}" data-act="pull" data-arg="${B.pull10}">Puxar ×${B.pull10} · ${ci('frag')}${B.pull10}</button></div>
       <div class="row2"><button class="buy ${S.gold<coreCost()||maxed?'off':''}" ${maxed?'':`data-cost="${coreCost()}" data-cur="gold" `}data-act="coreup">${maxed?'Nível máx.':`Aprimorar chances ${ci('gold')}${fmt(coreCost())}`}</button><button class="buy gem" data-act="coreinfo">📊 Chances</button></div>
-      <div class="row2"><button class="buy gem ${S.crystals<B.fragCrystalCost?'off':''}" data-act="frag">+1${ci('frag')} por ${ci('crystal')}${B.fragCrystalCost}</button><button class="buy ${S.auto?'':'off'}" data-act="auto">Equipar auto: ${S.auto?'ON':'OFF'}</button></div></div>`;
+      <div class="row2"><button class="buy gem ${S.crystals<B.fragCrystalCost?'off':''}" data-act="frag">+1${ci('frag')} por ${ci('crystal')}${B.fragCrystalCost}</button><button class="buy ${S.auto?'':'off'}" data-act="auto">Equipar auto: ${S.auto?'ON':'OFF'}</button></div>
+      <div class="row2"><button class="buy ${S.gold<fragGoldCost()?'off':''}" data-cost="${fragGoldCost()}" data-cur="gold" data-act="fraggold">+1${ci('frag')} por ${ci('gold')}${fmt(fragGoldCost())}</button></div>
+      <p class="mini fxn">Troca de ouro: o preço sobe ${Math.round((B.fragGold.growth-1)*100)}% a cada troca${fragGoldN()?` (${fragGoldN()} feita${fragGoldN()>1?'s':''}; volta ao normal em ${fmtWait(fragGoldResetMs())})`:' e volta ao normal em '+B.fragGold.windowH+' h sem trocar'}.</p></div>`;
 }
 /* ---------- Invocação: um só menu, duas seções (equipamentos = Núcleo Astral · habilidades) ---------- */
 function summonHtml(){

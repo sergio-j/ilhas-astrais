@@ -718,3 +718,4 @@ html,body{background:#2b1a0d;font-family:var(--f)}
 #hname{font-size:15px}
 #app[data-tab=hunt] #chPlayers{display:flex;flex-direction:column}
 #app[data-tab=hunt] #chat .cpl{flex:1;min-height:0;height:auto}
+.fxn{color:#f1e2bd!important;opacity:.9!important;text-align:center;font-size:11.5px;margin:2px 4px 0}
