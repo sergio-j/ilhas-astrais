@@ -35,7 +35,7 @@ function uiEnemy(){
     e.arrAt=performance.now()+(RM?0:(ENTER_MS+e.t*300)/GSPD);f.style.animationDelay=(RM?0:e.t*300/GSPD)+'ms';f.style.animationDuration=(RM?0:ENTER_MS/GSPD)+'ms'; // entra andando pela direita
     f.innerHTML='<div class="sh"></div><img alt="Inimigo" width="84" height="84" decoding="async"><div class="fxi"></div><div class="bar"><i></i></div>';
     const mon=BAL.ui.pixelFoes?(PX_MON[e.z]||[])[e.boss?2:(k%2)]:null;
-    if(mon){e.px=mon;f.classList.add('px');if(PX_FLY.includes(mon))f.classList.add('fly');f.style.setProperty('--pw',(e.boss?190:150)+'px');pxFoePreload(mon);f.querySelector('img').src=pxFoeUrl(mon,'parado')}
+    if(mon){e.px=mon;f.classList.add('px');if(PX_FLY.includes(mon))f.classList.add('fly');f.style.setProperty('--pw',(e.boss?Math.min(150,e.w):Math.round(e.w*1.15))+'px');pxFoePreload(mon);f.querySelector('img').src=pxFoeUrl(mon,'parado')}
     else setImg(f.querySelector('img'),(e.boss?'boss':'enemy')+e.z);
     sc.insertBefore(f,$('#sfx'));e.el=f;e.bar=f.querySelector('.bar i');e.fxEl=f.querySelector('.fxi');
   }

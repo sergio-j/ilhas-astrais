@@ -656,12 +656,12 @@ html,body{background:#2b1a0d;font-family:var(--f)}
 #scene{height:var(--sceneH,clamp(270px,38vh,360px))}
 #scene #skills{position:absolute;left:0;right:0;bottom:3px;z-index:6;display:flex;justify-content:center;gap:4px;margin:0;padding:0 6px;background:none!important;border:0!important;border-image:none!important;box-shadow:none!important;pointer-events:none}
 #scene #skills .sk{pointer-events:auto;filter:drop-shadow(0 2px 3px #000a);flex:0 1 46px;width:auto;max-width:46px;height:auto;aspect-ratio:1/1;min-width:0}
-#scene .unit{bottom:calc(20% + 36px)}
+#scene .unit{bottom:calc(20% + 10px)}
 @media (max-height:700px){
   #scene{height:var(--sceneH,clamp(225px,36vh,270px))}
   #scene #skills{gap:3px}
   #scene #skills .sk{flex-basis:40px;max-width:40px}
-  #scene .unit{bottom:calc(20% + 28px)}
+  #scene .unit{bottom:calc(20% + 8px)}
 }
 
 /* 7ª bolinha: AUTO on/off */
@@ -674,10 +674,10 @@ html,body{background:#2b1a0d;font-family:var(--f)}
 @media (max-height:700px){#scene #skills .sk.atg b{font-size:13px}#scene #skills .sk.atg .at{font-size:7.5px}}
 
 /* herói pixel art (BAL.ui.pixelHero): pixels nítidos, sem a inclinação do andar antigo, quadros trocados por código */
-#scene #hero.px{width:124px}
+#scene #hero.px{width:88px;left:4%}
 #scene #hero.px img{image-rendering:pixelated;animation:none!important}
 #scene #hero.px.atk{transform:none!important} /* sem o avanço de 22-34px do golpe: o quadro pixel já mostra o golpe e o avanço fazia os pés deslizarem */
-@media (max-height:700px){#scene #hero.px{width:100px}}
+@media (max-height:700px){#scene #hero.px{width:76px}}
 
 /* melee: o herói anda até o inimigo (js/fx.js meleeTick); sem o empurrão de golpe e com o ciclo de caminhada enquanto avança */
 #scene #hero.melee.atk{transform:none}
@@ -689,7 +689,7 @@ html,body{background:#2b1a0d;font-family:var(--f)}
 #scene .foe.px img{width:var(--pw,150px);max-width:none;margin-left:calc((100% - var(--pw,150px))/2);image-rendering:pixelated;animation:none!important}
 #scene .foe.px.hit img{filter:none}
 #scene .foe.px.hit{transform:none}
-#scene .foe.px.fly img{position:relative;top:-28px}
+#scene .foe.px.fly img{position:relative;top:-14px}
 #scene .foe.px.dead img{animation:none}
 .fln{position:absolute;display:flex;align-items:flex-end;pointer-events:none;will-change:transform,opacity;filter:drop-shadow(0 1px 0 rgba(0,0,0,.35))}
 .fln img{display:block;margin-left:-2px;flex:none;max-width:none}.fln img:first-child{margin-left:0}
