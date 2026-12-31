@@ -2,7 +2,7 @@
 /* ============ utilidades ============ */
 const $=s=>document.querySelector(s);
 /* número para os dígitos pixel (0-9 e K): inteiro até 99.999, depois em milhares; acima de 1 bilhão => null (cai no texto) */
-const pxNum=n=>{n=Math.floor(n);if(!(n>=0))return null;if(n<100000)return String(n);if(n<1e9)return Math.floor(n/1000)+'K';return null};
+const pxNum=n=>{n=Math.floor(n);if(!(n>=0))return null;if(n<100000)return String(n);if(n<1e6)return Math.floor(n/1e3)+'K';if(n<1e9)return Math.floor(n/1e6)+'M';if(n<1e12)return Math.floor(n/1e9)+'B';return null}; // K/M/B têm glifos próprios; acima de 1T cai no texto
 const fmt=n=>{n=Math.max(0,n);if(n<1000)return String(Math.floor(n));const u=['','K','M','B','T','Qa','Qi','Sx'];let i=0;while(n>=1000&&i<u.length-1){n/=1000;i++}return(n<10?n.toFixed(2):n<100?n.toFixed(1):Math.floor(n))+u[i]};
 const pct=n=>(n*100).toFixed(n*100%1?1:0)+'%';
 const PCT_STATS=['crit','spd','dodge','block','pen','ls'];

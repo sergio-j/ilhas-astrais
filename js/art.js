@@ -36,7 +36,7 @@ function petSvg(i){
   return svg(SH+b);
 }
 for(let i=0;i<4;i++){FALL['enemy'+i]=()=>monSvg(i,0);FALL['boss'+i]=()=>monSvg(i,1);FALL['pet'+i]=()=>petSvg(i)}
-const HERO_FILE={'':'hero_novato',guard:'hero_guardiao',hunter:'hero_cacador',arcane:'hero_arcanista'}; // evoluções reutilizam o sprite da classe
+const HERO_FILE={'':'hero_novato',guard:'hero_guardiao',hunter:'hero_cacador',arcane:'hero_arcanista',rogue:'hero_cacador'}; // evoluções reutilizam o sprite da classe
 const ART={},HAS={};
 const SRC={hero:['art/hero.png']}; // 'hero' = arte legada única (art/hero.png), usada só se faltar o sprite da classe
 for(const f of Object.values(HERO_FILE))SRC[f]=[`assets/characters/${f}.png`,`art/${f}.png`];
@@ -58,7 +58,7 @@ const PX_MON=[['brotinho','cogumelo','ent'],['esqueleto','morcego','golem'],['sa
 const PX_FLY=['morcego','libelula','fogofatuo'];
 const AV='?v=2'; // versão da arte pixel: aumente quando trocar PNGs com o mesmo nome (as imagens ficam 7 dias em cache)
 /* herói em pixel art: pasta por classe (etapa 1/2) e gênero */
-const PX_HERO={'':['aventureiro','aventureiro'],guard:['espadachim','cavaleiro'],hunter:['arqueiro','cacador'],arcane:['mago','arcanista']};
+const PX_HERO={'':['aventureiro','aventureiro'],guard:['espadachim','cavaleiro'],hunter:['arqueiro','cacador'],arcane:['mago','arcanista'],rogue:['ladino','assassino']};
 const pxHeroDir=()=>{const p=PX_HERO[S.cls||'']||PX_HERO[''];return p[tierOf(S)===2?1:0]+'_'+(S.gender==='f'?'f':'m')};
 function heroArtUrl(){if(BAL.ui.pixelHero)return `assets/characters/pixel/${pxHeroDir()}/e_parado.png${AV}`;const k=heroKey();return HAS[k]?ART[k]:HAS.hero?ART.hero:heroSvg(S.cls,tierOf(S)===2?2:classTier())}
 /* molduras e botões em imagem (assets/ui): se existirem, o CSS troca o visual via classes em <html> */
@@ -85,7 +85,7 @@ const slotIconHtml=(k,it)=>{const t=it&&TYPE[it.t],sl=SLOT[k];return aIcon(t?t.i
 const skIco=id=>{const d=BAL.skills[id];return d.a?aIcon(d.a,d.i):d.i};
 
 /* ============ visual provisório do herói por classe/evolução ============ */
-const HERO_ACC={guard:['#9aa3ad','#4ba3ff','#ffd23f'],hunter:['#5ccf6a','#2fc6c6','#c04bff'],arcane:['#b05cff','#4be0ff','#ffe14d']};
+const HERO_ACC={guard:['#9aa3ad','#4ba3ff','#ffd23f'],hunter:['#5ccf6a','#2fc6c6','#c04bff'],arcane:['#b05cff','#4be0ff','#ffe14d'],rogue:['#c8c8d8','#ff5d6c','#7b5cff']};
 function heroSvg(cls,tier){
   const base=FALL.hero0;
   if(!cls||!HERO_ACC[cls])return base;

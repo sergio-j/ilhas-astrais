@@ -8,7 +8,8 @@ const BAL={
   evoLv:[25,45],                   // ETAPA 1 (Espadachim/Arqueiro/Mago): níveis das evoluções 2 e 3 (a 1ª vem ao escolher)
   evoLv2:[75,90],                  // ETAPA 2 (Cavaleiro/Caçador/Arcanista): níveis das evoluções 2 e 3 (a 1ª vem ao promover)
   promo:{lv:60,cost:{crystals:0}}, // promoção (etapa 1 -> 2): nível mínimo e custo. Decisão: GRATUITA (cost 0) para não travar quem já chegou ao 60; ponha {crystals:N} ou {gold:N} para cobrar
-  hero:{baseAtk:5,baseHp:80,baseCrit:.05,critCap:.75,spdCap:1.5,regenPct:.01,lvStat:.03, // lvStat: +% ATQ/HP por nível acima do 1
+  hero:{baseAtk:5,baseHp:80,baseCrit:.05,critCap:.75,spdCap:1.5,spdCapCls:{rogue:[4,6]}, // teto de vel. de ataque por classe (rogue: [etapa 1, etapa 2] = 5 e 7 golpes/s)
+    regenPct:.01,lvStat:.03, // lvStat: +% ATQ/HP por nível acima do 1
     cap:{dodge:.5,block:.5,pen:.6,ls:.25}}, // regen: fração do HP máx por segundo
   combat:{
     critMult:2,                    // dano do crítico
@@ -60,8 +61,8 @@ const BAL={
   drops:{
     classOnly:true,                // com classe: arma/mão secundária só do tipo da classe; demais espaços: tipos da classe ou sem classe. Sem classe: arma só do tipo inicial
     starterWeapon:'twig',          // arma neutra do herói sem classe (única que dropa antes da classe)
-    classWeapon:{guard:'sword',hunter:'bow',arcane:'staff'}, // único tipo de ARMA que dropa (e é concedido ao escolher a classe)
-    classOff:{guard:'shield',hunter:'quiver',arcane:'book'},  // único tipo de MÃO SECUNDÁRIA (slot 'off') que dropa (e é concedido ao escolher a classe)
+    classWeapon:{guard:'sword',hunter:'bow',arcane:'staff',rogue:'dagger'}, // único tipo de ARMA que dropa (e é concedido ao escolher a classe)
+    classOff:{guard:'shield',hunter:'quiver',arcane:'book',rogue:'dagger2'},  // único tipo de MÃO SECUNDÁRIA (slot 'off') que dropa (e é concedido ao escolher a classe)
     giftRarity:1,                  // raridade da arma de classe concedida (0 comum, 1 incomum)
     migrateGift:true               // saves antigos com classe e sem arma dela ganham 1 arma (uma vez)
   },
@@ -115,7 +116,10 @@ const BAL={
     {k:'mark',cls:'hunter',t:'Buff',n:'Marca do Predador',i:'🎯',r:4,cd:24,buff:{base:1,perLv:.08,dur:6}},
     {k:'bolt',cls:'arcane',t:'Dano + atordoa',n:'Raio Arcano',i:'⚡',r:2,cd:11,dmg:{base:3.5,perLv:.35},st:{k:'stun',ch:.5}},
     {k:'gale',cls:'arcane',t:'Dano + congela',n:'Tempestade Gélida',i:'🌨️',r:4,cd:15,dmg:{base:4,perLv:.4},st:{k:'freeze',ch:.7}},
-    {k:'meteor',cls:'arcane',t:'Dano em área',n:'Meteoro Primordial',i:'☄️',r:5,cd:26,dmg:{base:11,perLv:1.1},st:{k:'burn',ch:1}}
+    {k:'meteor',cls:'arcane',t:'Dano em área',n:'Meteoro Primordial',i:'☄️',r:5,cd:26,dmg:{base:11,perLv:1.1},st:{k:'burn',ch:1}},
+    {k:'shadowstrike',cls:'rogue',t:'Dano + veneno',n:'Golpe Sombrio',s:'Sombrio',i:'🗡️',r:2,cd:8,dmg:{base:4,perLv:.4},st:{k:'poison',ch:.8}},
+    {k:'smoke',cls:'rogue',t:'Buff',n:'Bomba de Fumaça',s:'Fumaça',i:'💨',r:2,cd:18,buff:{base:.7,perLv:.06,dur:6}},
+    {k:'bladedance',cls:'rogue',t:'Dano em área',n:'Dança das Lâminas',s:'Lâminas',i:'⚔️',r:4,cd:16,dmg:{base:7,perLv:.7}}
   ],
   skillGacha:{
     maxLv:10,
@@ -163,8 +167,24 @@ BAL.cls={
   arcane:{tiers:[{magAtk:.35,magM:.1,burnCh:.08},{magAtk:.6,magM:.25,burnCh:.12,freezeCh:.08,cdR:.1},{magAtk:.9,magM:.45,burnCh:.16,freezeCh:.12,cdR:.2,dotM:.3,durM:.25}],
     tiers2:[{magAtk:1.1,magM:.7,burnCh:.2,freezeCh:.15,cdR:.25,dotM:.45,durM:.3},{magAtk:1.3,magM:1,burnCh:.24,freezeCh:.18,cdR:.3,dotM:.65,durM:.4,stunCh:.04},{magAtk:1.6,magM:1.4,burnCh:.28,freezeCh:.22,cdR:.35,dotM:.9,durM:.5,stunCh:.08}],
     talents:[{k:'flames',n:'Chamas',max:5,eff:{burnCh:.04}},{k:'frost',t:'Debuff',n:'Geada',max:5,eff:{freezeCh:.04}},{k:'power',n:'Poder Arcano',max:5,eff:{magM:.06}},{k:'mastery',n:'Maestria',max:5,eff:{cdR:.04}},{k:'corrode',n:'Corrosão',max:5,eff:{dotM:.1}},{k:'daze',n:'Atordoar',max:5,eff:{stunCh:.02}}],
-    talents2:[{k:'cosmos',n:'Cosmos',max:6,eff:{magM:.08}},{k:'inferno',n:'Inferno',max:6,eff:{burnCh:.05}},{k:'glacier',n:'Era Glacial',max:6,eff:{freezeCh:.05}},{k:'timewarp',n:'Dobra Temporal',max:6,eff:{cdR:.04}},{k:'ruin',n:'Ruína',max:6,eff:{dotM:.12}}]}
+    talents2:[{k:'cosmos',n:'Cosmos',max:6,eff:{magM:.08}},{k:'inferno',n:'Inferno',max:6,eff:{burnCh:.05}},{k:'glacier',n:'Era Glacial',max:6,eff:{freezeCh:.05}},{k:'timewarp',n:'Dobra Temporal',max:6,eff:{cdR:.04}},{k:'ruin',n:'Ruína',max:6,eff:{dotM:.12}}]},
+  rogue:{tiers:[{spdA:.25,critA:.08,dodgeA:.04},{spdA:.5,critA:.13,dodgeA:.07,atkM:.04},{spdA:.85,critA:.2,dodgeA:.1,penA:.08,atkM:.1}],
+    tiers2:[{spdA:1.1,critA:.26,dodgeA:.13,penA:.12,atkM:.18},{spdA:1.4,critA:.32,dodgeA:.16,penA:.16,lsA:.02,atkM:.28},{spdA:1.8,critA:.4,dodgeA:.2,penA:.2,lsA:.04,atkM:.4}],
+    talents:[{k:'swift',n:'Rapidez',max:5,eff:{spdA:.04}},{k:'keen',n:'Gume Afiado',max:5,eff:{critA:.02}},{k:'shadowstep',n:'Passo de Sombra',max:5,eff:{dodgeA:.02}},{k:'sunder',n:'Lacerar',max:5,eff:{penA:.03}},{k:'venomblade',n:'Lâmina Venenosa',max:5,eff:{poisonCh:.08}},{k:'bloodlust',n:'Sede de Sangue',max:5,eff:{lsA:.01}}],
+    talents2:[{k:'tempest',n:'Tempestade',max:6,eff:{spdA:.05}},{k:'deadly',n:'Letal',max:6,eff:{critA:.025}},{k:'phantom',n:'Fantasma',max:6,eff:{dodgeA:.02}},{k:'rend',n:'Dilacerar',max:6,eff:{penA:.035}},{k:'reaper',n:'Ceifador',max:6,eff:{lsA:.012}}]}
 };
+/* talentos GERAIS: valem para todas as classes (a partir da escolha da classe) e absorvem os pontos que sobram. goldM/xpM/crystalM = multiplicadores
+   de ouro, XP e cristais de chefe; crystalCh = chance extra de cristal por inimigo comum. */
+BAL.talentsAll=[
+  {k:'g_might',g:1,n:'Força Bruta',max:20,eff:{atkM:.04,magM:.04}},
+  {k:'g_vital',g:1,n:'Constituição',max:15,eff:{hpM:.04}},
+  {k:'g_armor',g:1,n:'Couraça',max:15,eff:{defM:.04}},
+  {k:'g_edge',g:1,n:'Olho Clínico',max:10,eff:{critA:.004}},
+  {k:'g_pierce',g:1,n:'Perfuração',max:10,eff:{penA:.01}},
+  {k:'g_gold',g:1,n:'Fortuna',max:10,eff:{goldM:.05}},
+  {k:'g_lore',g:1,n:'Sabedoria',max:10,eff:{xpM:.04}},
+  {k:'g_gem',g:1,n:'Faro de Cristais',max:10,eff:{crystalCh:.003,crystalM:.05}}
+];
 
 /* ============ tipos de item (por classe) ============
    slot = espaço; cls = classe preferida (+BAL.item.classBonus); ia = ícone; g = gênero do nome. */
@@ -173,7 +193,7 @@ BAL.types={
   sword:{slot:'weapon',cls:'guard',n:'Espada',g:'f',ia:'slot_weapon',dist:{atk:1,hp:.25,def:.35,mag:.15}},
   axe:{slot:'weapon',cls:'guard',n:'Machado',g:'m',ia:'slot_axe',dist:{atk:1.15,hp:.3,def:.1}},
   bow:{slot:'weapon',cls:'hunter',n:'Arco',g:'m',ia:'slot_bow',dist:{atk:1,crit:.25,hp:.2,def:.1},extra:'spd'},
-  dagger:{slot:'weapon',cls:'hunter',n:'Adaga',g:'f',ia:'slot_dagger',dist:{atk:.75,crit:.4,def:.15},extra:'spd'},
+  dagger:{slot:'weapon',cls:'rogue',n:'Adaga',g:'f',ia:'slot_dagger',dist:{atk:.75,crit:.4,def:.15},extra:'spd'},
   staff:{slot:'weapon',cls:'arcane',n:'Cajado',g:'m',ia:'slot_staff',dist:{atk:.4,mag:1,hp:.25,def:.2}},
   wand:{slot:'weapon',cls:'arcane',n:'Varinha',g:'f',ia:'slot_wand',dist:{atk:.45,mag:.85,crit:.15,hp:.15},extra:'spd'},
   helm:{slot:'helm',n:'Elmo',g:'m',ia:'slot_helm'},
@@ -186,6 +206,7 @@ BAL.types={
   boots:{slot:'boots',n:'Botas',g:'fp',ia:'slot_boots'},
   pants:{slot:'pants',n:'Calça',g:'f',ia:'slot_pants'},
   shield:{slot:'off',cls:'guard',n:'Escudo',g:'m',ia:'slot_shield',dist:{def:2,hp:1.2},sec:['block','regen','dodge']},
+  dagger2:{slot:'off',cls:'rogue',n:'Adaga Gêmea',g:'f',ia:'slot_dagger',dist:{atk:.55,crit:.35,hp:.15},sec:['pen','dodge','ls'],extra:'spd'},
   quiver:{slot:'off',cls:'hunter',n:'Aljava',g:'f',ia:'slot_quiver',dist:{atk:.5,crit:.3,hp:.2},sec:['pen','dodge','ls'],extra:'spd'},
   book:{slot:'off',cls:'arcane',n:'Livro',g:'m',ia:'slot_book',dist:{mag:1,hp:.5,def:.3},sec:['mag','regen','ls']},
   orb:{slot:'off',cls:'arcane',n:'Orbe',g:'m',ia:'slot_orb',dist:{mag:.8,atk:.3,hp:.3},sec:['mag','pen','regen']},
@@ -276,9 +297,10 @@ const SKILL_TYPE=d=>d.t;
 const CLASSES=[
   {k:'guard',n:'Espadachim',ic:'⚔️',n2:'Cavaleiro',ic2:'🛡️',d:'Defesa e bloqueio. Resiste ao que vier e protege com escudos.',d2:'Armadura pesada e escudos reforçados: o baluarte da linha de frente.',evo:['Espadachim','Lâmina Rúnica','Mestre Espadachim'],evo2:['Cavaleiro','Cavaleiro Celestial','Lorde Imortal']},
   {k:'hunter',n:'Arqueiro',ic:'🏹',n2:'Caçador',ic2:'🦅',d:'Velocidade e crítico. Atira rápido, esquiva e envenena.',d2:'Mira letal e saraivadas: caça qualquer presa em movimento.',evo:['Arqueiro','Atirador Astral','Olho de Águia'],evo2:['Caçador','Caçador Astral','Arauto da Caça']},
-  {k:'arcane',n:'Mago',ic:'🔮',n2:'Arcanista',ic2:'🌌',d:'Magia, área e status. Queima, congela e atordoa.',d2:'Domínio arcano total: magia devastadora e recarga acelerada.',evo:['Mago','Mestre Rúnico','Sábio Primordial'],evo2:['Arcanista','Arcanista Primordial','Arquimago Eterno']}
+  {k:'arcane',n:'Mago',ic:'🔮',n2:'Arcanista',ic2:'🌌',d:'Magia, área e status. Queima, congela e atordoa.',d2:'Domínio arcano total: magia devastadora e recarga acelerada.',evo:['Mago','Mestre Rúnico','Sábio Primordial'],evo2:['Arcanista','Arcanista Primordial','Arquimago Eterno']},
+  {k:'rogue',n:'Ladino',ic:'🗡️',n2:'Assassino',ic2:'🥷',d:'Velocidade absurda e críticos em cascata. Golpes rápidos e esquiva.',d2:'Uma tempestade de lâminas: dezenas de golpes críticos por segundo.',evo:['Ladino','Gatuno','Mestre das Sombras'],evo2:['Assassino','Lâmina Fantasma','Ceifador Silencioso']}
 ];
 const CLS=Object.fromEntries(CLASSES.map(c=>[c.k,c]));
 const STATUS_ICON={burn:'🔥',poison:'☠️',freeze:'❄️',stun:'💫',shield:'🛡️'};
 const STATUS_NAME={burn:'Queimadura',poison:'Veneno',freeze:'Congelamento',stun:'Atordoamento',shield:'Escudo'};
-const BLBL={atkM:'ATQ',hpM:'Vida',defM:'Defesa',magM:'Dano mágico',defA:'Defesa',magAtk:'ATQ como mágico',spdA:'Vel. ataque',critA:'Crítico',dodgeA:'Esquiva',blockA:'Bloqueio',penA:'Penetração',lsA:'Roubo de vida',regenA:'Regen. de HP/s',cdR:'Recarga rápida',dotM:'Dano de status',durM:'Duração de status',shieldM:'Escudos',burnCh:'Chance de queimar',poisonCh:'Chance de envenenar',freezeCh:'Chance de congelar',stunCh:'Chance de atordoar',stunBlk:'Atordoar ao bloquear'};
+const BLBL={atkM:'ATQ',hpM:'Vida',defM:'Defesa',magM:'Dano mágico',defA:'Defesa',magAtk:'ATQ como mágico',spdA:'Vel. ataque',critA:'Crítico',dodgeA:'Esquiva',blockA:'Bloqueio',penA:'Penetração',lsA:'Roubo de vida',regenA:'Regen. de HP/s',cdR:'Recarga rápida',dotM:'Dano de status',durM:'Duração de status',shieldM:'Escudos',burnCh:'Chance de queimar',poisonCh:'Chance de envenenar',freezeCh:'Chance de congelar',stunCh:'Chance de atordoar',stunBlk:'Atordoar ao bloquear',goldM:'Ouro',xpM:'XP',crystalM:'Cristais de chefe',crystalCh:'Chance de cristal'};

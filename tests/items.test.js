@@ -7,12 +7,12 @@ test('tipos por classe: armas, mão secundária, chapéu, calça e anel existem'
   const g = loadGame();
   const tipos = (slot) => g.ev(`typesOf("${slot}").map(t=>t.k)`);
   assert.deepEqual(tipos('weapon').sort(), ['axe', 'bow', 'dagger', 'staff', 'sword', 'twig', 'wand']);
-  assert.deepEqual(tipos('off').sort(), ['book', 'orb', 'quiver', 'shield']);
+  assert.deepEqual(tipos('off').sort(), ['book', 'dagger2', 'orb', 'quiver', 'shield']);
   assert.deepEqual(tipos('helm').sort(), ['hat', 'helm']);
   assert.deepEqual(tipos('pants'), ['pants']); assert.deepEqual(tipos('ring'), ['ring']);
   const cls = (t) => g.ev(`TYPE.${t}.cls`);
   assert.equal(cls('sword'), 'guard'); assert.equal(cls('axe'), 'guard'); assert.equal(cls('shield'), 'guard');
-  assert.equal(cls('bow'), 'hunter'); assert.equal(cls('dagger'), 'hunter'); assert.equal(cls('quiver'), 'hunter');
+  assert.equal(cls('bow'), 'hunter'); assert.equal(cls('dagger'), 'rogue'); assert.equal(cls('dagger2'), 'rogue'); assert.equal(cls('quiver'), 'hunter');
   for (const t of ['staff', 'wand', 'book', 'orb']) assert.equal(cls(t), 'arcane');
 });
 

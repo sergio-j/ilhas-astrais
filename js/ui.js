@@ -2,14 +2,14 @@
 function modal(h){$('#mbox').innerHTML=`<button class="mx" onclick="closeModal()" aria-label="Fechar">${uiIcon('btn_close','✕')}</button>`+h;$('#mbox').dataset.k='';$('#modal').classList.add('on')}
 function closeModal(){$('#modal').classList.remove('on')}
 /* ============ interface ============ */
-let tab='hero',dirty=true,bagFilter='all',bagSort='rar',skCur='crystals',sumSec='item'; // sumSec: seção aberta da Invocação ('item' | 'skill')
+let tab='hunt',dirty=true,bagFilter='all',bagSort='rar',skCur='crystals',sumSec='item'; // sumSec: seção aberta da Invocação ('item' | 'skill')
 /* abas do menu inferior; 'class' é tela secundária que acende a aba pai. Companheiros estão desligados por enquanto (a aba 'pets' segue no código, sem entrada no menu). */
-const TABS=[['hero','Herói','menu_hero','🧙'],['gear','Equipar','menu_equip','🎒'],['summon','Invocar','core','🌀'],['skills','Habilid.','menu_skills','✨'],['shop','Loja','','🛒'],['more','Mais','','⋯']];
-const NAVOF={class:'hero',history:'shop',ranking:'more'};
+const TABS=[['hunt','Caçada','','⚔️'],['hero','Herói','menu_hero','🧙'],['gear','Equipar','menu_equip','🎒'],['summon','Invocar','core','🌀'],['skills','Habilid.','menu_skills','✨'],['more','Mais','','⋯']];
+const NAVOF={class:'hero',history:'more',ranking:'more',shop:'more'}; // Loja, Histórico e Ranking ficam dentro de Mais
 function buildTabs(){$('#tabs').innerHTML=TABS.map(([k,n,ic,fb])=>`<button data-tab="${k}"><span class="ti">${ic?aIcon(ic,fb,'',40):fb}</span>${n}<i class="dot" data-dot="${k}"></i></button>`).join('')}
 function paintTabs(){const on=NAVOF[tab]||tab;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===on))}
 function go(t){if(t==='core'){t='summon';sumSec='item'} // atalho antigo do Núcleo -> Invocação, seção de equipamentos
-  tab=t;paintTabs();lastSig='';render();const p=$('#panel');p.scrollTop=0;p.classList.remove('anim');void p.offsetWidth;p.classList.add('anim')}
+  tab=t;paintTabs();lastSig='';render();if(t==='hunt'){for(const id of['#chBattle','#chPlayers']){const l=$(id);if(l)l.scrollTop=l.scrollHeight}}const p=$('#panel');p.scrollTop=0;p.classList.remove('anim');void p.offsetWidth;p.classList.add('anim')}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go)});
 $('#tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)go(b.dataset.tab)};
 /* bolinhas de notificação: algo novo para fazer */
@@ -48,8 +48,8 @@ function hurtAnim(e){const f=e.el;if(!f)return;e.hAt=performance.now();f.classLi
 const DGL={},DGM={};let DGOK=false;
 async function loadDigitArt(){
   try{const m=await (await fetch('assets/ui/dano/meta.json'+AV)).json();Object.assign(DGM,m);
-    await Promise.all(['crit','normal','cura'].flatMap(r=>[...'0123456789k'].map(c=>new Promise(res=>{const i=new Image();i.onload=()=>{DGL[r+c]=i;res()};i.onerror=res;i.src=`assets/ui/dano/${r}/${c}.png${AV}`}))));
-    DGOK=Object.keys(DGL).length>=33}catch(e){}
+    await Promise.all(['crit','normal','cura'].flatMap(r=>[...'0123456789kmb'].map(c=>new Promise(res=>{const i=new Image();i.onload=()=>{DGL[r+c]=i;res()};i.onerror=res;i.src=`assets/ui/dano/${r}/${c}.png${AV}`}))));
+    DGOK=Object.keys(DGL).length>=39}catch(e){}
 }
 function fltPx(raw,cls,who){
   const t=pxNum(raw);if(!t)return false;
@@ -95,6 +95,7 @@ function row(ic,title,desc,btn,cost,cur,act,arg,gem,extra){
 function panelSig(){
   const st=stats(true);
   switch(tab){
+    case 'hunt':return 'h';
     case 'hero':return [S.lvl,Math.floor(S.xp),fmt(st.mag),pct(st.dodge),pct(st.block),pct(st.pen),pct(st.ls),st.regen,fmt(st.atk),fmt(st.hp),fmt(st.def),st.crit,st.spd,fmt(totalDps(st)),S.cls,S.tier,tpFree()].join('|');
     case 'gear':return JSON.stringify([S.items,S.enh,S.inv,bagFilter,bagSort,fmt(heroPower()),S.cls,S.tier,S.bagX]);
     case 'shop':return [fmt(S.crystals),fmt(S.gold),S.frags,S.tk,S.bagX,S.best].join('|');
@@ -127,11 +128,11 @@ function render(){
   if(tab==='gear')h+=gearHtml(st);
   if(tab==='summon')h+=summonHtml();
   if(tab==='pets'){
-    h+=`<h3>Companheiros (${ICON.crystal} ${fmt(S.crystals)})</h3>`;
+    h+=`<h3>Companheiros (${ci('crystal')} ${fmt(S.crystals)})</h3>`;
     PETS.forEach((p,i)=>{
       const lv=S.pets[i],ic=`<img src="${ART['pet'+i]}" width="46" height="46" decoding="async" loading="lazy" alt="">`;
       const dps=lv?fmt(petDpsOne(i,st,lv)):'—';
-      h+=row(ic,`${p.n} ${lv?`<small>Nv ${lv}</small>`:''}`,`${p.d} Dano: ${dps}/s`,lv?`${ICON.crystal} ${petLvlCost(i)}`:`${ICON.crystal} ${p.cost}`,lv?petLvlCost(i):p.cost,'crystals','pet',i,1);
+      h+=row(ic,`${p.n} ${lv?`<small>Nv ${lv}</small>`:''}`,`${p.d} Dano: ${dps}/s`,lv?`${ci('crystal')} ${petLvlCost(i)}`:`${ci('crystal')} ${p.cost}`,lv?petLvlCost(i):p.cost,'crystals','pet',i,1);
     });
     h+=`<p class="mini">Cristais caem de chefes e, raramente, de monstros. Companheiros atacam sozinhos e escalam com o seu ATQ.</p>`;
   }
@@ -143,10 +144,11 @@ function render(){
   if(tab==='more'){
     const mm=offlineGain(3600);
     const q=questDef(S.qn),qp=Math.min(q.g,q.p()),ok=qp>=q.g;
-    h+=`<h3>Missão</h3><div class="card"><div class="ic">📜</div><div class="tx"><b>${q.t}</b><span>${fmt(qp)}/${fmt(q.g)}</span><div class="xpb"><i style="width:${qp/q.g*100}%"></i></div></div><button class="buy gem ${ok?'':'off'}" data-act="claimq">${ok?'Coletar':''} ${ICON.crystal}${q.gem}</button></div>`;
+    h+=`<h3>Missão</h3><div class="card"><div class="ic">📜</div><div class="tx"><b>${q.t}</b><span>${fmt(qp)}/${fmt(q.g)}</span><div class="xpb"><i style="width:${qp/q.g*100}%"></i></div></div><button class="buy gem ${ok?'':'off'}" data-act="claimq">${ok?'Coletar':''} ${ci('crystal')}${q.gem}</button></div>`;
     h+=cloudCard();
+    h+=`<div class="card"><div class="ic">🛒</div><div class="tx"><b>Loja</b><span>Cristais, pacotes e utilidades. Ainda em breve.</span></div><button class="buy gem" data-go="shop">Abrir</button></div>`;
     h+=`<div class="card"><div class="ic">🏆</div><div class="tx"><b>Ranking de poder</b><span>Veja os jogadores mais fortes e toque para ver o perfil.</span></div><button class="buy gem" data-go="ranking">Abrir</button></div>`;
-    h+=`<h3>Progresso</h3><div class="stats"><div><b>${S.best}</b>Melhor fase</div><div><b>${fmt(S.total)}</b>Abates</div><div><b>${fmt(mm.g)}</b>${ICON.gold}/hora off</div></div>
+    h+=`<h3>Progresso</h3><div class="stats"><div><b>${S.best}</b>Melhor fase</div><div><b>${fmt(S.total)}</b>Abates</div><div><b>${fmt(mm.g)}</b>${ci('gold')}/hora off</div></div>
     <p class="mini">Seu herói continua treinando por até ${BAL.offline.capHours} horas com o jogo fechado.</p>
     <div class="card"><div class="tx"><b>Reiniciar jogo</b><span>Apaga todo o progresso.</span></div><button class="buy off" data-c="red" data-act="reset">Apagar</button></div>
     <div class="card"><div class="tx"><b>Histórico de transações</b><span>Ouro, cristais, fragmentos e tickets (local).</span></div><button class="buy gem" data-go="history">Abrir</button></div>
@@ -210,7 +212,7 @@ function recycleModal(maxRar){
   const P=recyclePlan(maxRar),T=BAL.item.confirmSellRar;
   const opts=RAR.map((r,i)=>`<option value="${i}" ${i===maxRar?'selected':''}>Até ${r.n}</option>`).join('');
   const rows=RAR.map((r,i)=>P.byRar[i]?`<div class="lr" style="--c:${r.c}"><span>${r.n}</span><b>×${P.byRar[i]}</b></div>`:'').join('');
-  const total=[P.gold?`${ICON.gold} ${fmt(P.gold)}`:'',P.frags?`${ICON.frag} ${P.frags}`:''].filter(Boolean).join(' · ')||'—';
+  const total=[P.gold?`${ci('gold')} ${fmt(P.gold)}`:'',P.frags?`${ci('frag')} ${P.frags}`:''].filter(Boolean).join(' · ')||'—';
   const locked=S.inv.filter(it=>it.lk).length;
   modal(`<h3>♻️ Reciclar tudo</h3><label class="rcl" for="rcSel">Reciclar itens da mochila</label><select id="rcSel" class="rcsel" onchange="recycleModal(+this.value)">${opts}</select>
   ${P.n?rows:'<div class="empty-st" style="margin:8px 0">Nenhum item nessa seleção.</div>'}
@@ -243,10 +245,10 @@ function coreHtml(){
   return `<div class="lamp"><div class="big" data-act="coreinfo">${aIcon('core',ICON.core)}</div>
       <b>Núcleo Astral · Nv ${L.lv}</b>
       <div style="font-size:11px;opacity:.7">Só sorteia itens — não dá bônus de atributos.</div>
-      <div style="font-size:12px;opacity:.85;margin-top:4px">${ICON.frag} ${S.frags} fragmentos · ${PITY_AT-S.pity>0?`Mágico+ garantido em ${PITY_AT-S.pity}`:'Mágico+ garantido na próxima'} puxadas<br>Raro+: ${fmtP(pc.slice(2).reduce((a,b)=>a+b,0))} · Épico+: ${fmtP(pc.slice(4).reduce((a,b)=>a+b,0))}</div>
-      <div class="row2"><button class="buy ${S.frags<B.pull1?'off':''}" data-act="pull" data-arg="${B.pull1}">Puxar ×${B.pull1} · ${ICON.frag}${B.pull1}</button><button class="buy ${S.frags<B.pull10?'off':''}" data-act="pull" data-arg="${B.pull10}">Puxar ×${B.pull10} · ${ICON.frag}${B.pull10}</button></div>
-      <div class="row2"><button class="buy ${S.gold<coreCost()||maxed?'off':''}" ${maxed?'':`data-cost="${coreCost()}" data-cur="gold" `}data-act="coreup">${maxed?'Nível máx.':`Aprimorar chances ${ICON.gold}${fmt(coreCost())}`}</button><button class="buy gem" data-act="coreinfo">📊 Chances</button></div>
-      <div class="row2"><button class="buy gem ${S.crystals<B.fragCrystalCost?'off':''}" data-act="frag">+1${ICON.frag} por ${ICON.crystal}${B.fragCrystalCost}</button><button class="buy ${S.auto?'':'off'}" data-act="auto">Equipar auto: ${S.auto?'ON':'OFF'}</button></div></div>`;
+      <div style="font-size:12px;opacity:.85;margin-top:4px">${ci('frag')} ${S.frags} fragmentos · ${PITY_AT-S.pity>0?`Mágico+ garantido em ${PITY_AT-S.pity}`:'Mágico+ garantido na próxima'} puxadas<br>Raro+: ${fmtP(pc.slice(2).reduce((a,b)=>a+b,0))} · Épico+: ${fmtP(pc.slice(4).reduce((a,b)=>a+b,0))}</div>
+      <div class="row2"><button class="buy ${S.frags<B.pull1?'off':''}" data-act="pull" data-arg="${B.pull1}">Puxar ×${B.pull1} · ${ci('frag')}${B.pull1}</button><button class="buy ${S.frags<B.pull10?'off':''}" data-act="pull" data-arg="${B.pull10}">Puxar ×${B.pull10} · ${ci('frag')}${B.pull10}</button></div>
+      <div class="row2"><button class="buy ${S.gold<coreCost()||maxed?'off':''}" ${maxed?'':`data-cost="${coreCost()}" data-cur="gold" `}data-act="coreup">${maxed?'Nível máx.':`Aprimorar chances ${ci('gold')}${fmt(coreCost())}`}</button><button class="buy gem" data-act="coreinfo">📊 Chances</button></div>
+      <div class="row2"><button class="buy gem ${S.crystals<B.fragCrystalCost?'off':''}" data-act="frag">+1${ci('frag')} por ${ci('crystal')}${B.fragCrystalCost}</button><button class="buy ${S.auto?'':'off'}" data-act="auto">Equipar auto: ${S.auto?'ON':'OFF'}</button></div></div>`;
 }
 /* ---------- Invocação: um só menu, duas seções (equipamentos = Núcleo Astral · habilidades) ---------- */
 function summonHtml(){
@@ -329,8 +331,8 @@ function uiFrame(){
   const st=stats();
   $('#gold').textContent=fmt(S.gold);$('#crystals').textContent=fmt(S.crystals);$('#frags').textContent=fmt(S.frags);
   $('#power').textContent=fmt(heroPower());
-  const hk=`${S.lvl}|${S.cls}|${S.tier}`;
-  if(hk!==uiFrame.h){uiFrame.h=hk;$('#hname').textContent=`Nv ${S.lvl} · ${heroTitleOf(S)}`}
+  const hk=`${S.lvl}|${S.nick}`;
+  if(hk!==uiFrame.h){uiFrame.h=hk;$('#hname').textContent=S.nick||heroTitleOf(S);$('#hlv').textContent=`Nv ${S.lvl}`}
   $('#hxp').style.width=(S.lvl>=BAL.xp.maxLv?100:S.xp/xpNeed(S.lvl)*100)+'%';
   const bossStage=isBossStage(),KP=BAL.stage.killsPerStage;
   let nodes='';for(let i=0;i<KP;i++){nodes+=(i===KP-1&&bossStage)?`<span class="b">💀</span>`:`<span class="${i<S.kills?'f':''}"></span>`}
@@ -437,7 +439,7 @@ function openGenderModal(){
 function setGender(g){S.gender=g==='f'?'f':'m';heroArtChanged=true;dirty=true;closeModal();storage.save(S)}
 function openClassModal(){
   const b=CLASSES.map(c=>`<div class="card" style="text-align:left"><div class="ic">${c.ic}</div><div class="tx"><b>${c.n}</b><span>${c.d}<br>${effText(BAL.cls[c.k].tiers[0],1)}</span></div><button class="buy" onclick="if(chooseClass('${c.k}')){closeModal();refreshHeroArt();render()}">Escolher</button></div>`).join('');
-  modal(`<h3>👑 Escolha sua classe!</h3><p style="font-size:13px">Nível ${BAL.classLevel} alcançado: o Aventureiro vira Espadachim, Arqueiro ou Mago. A escolha é permanente; os talentos podem ser redefinidos. No nível ${BAL.promo.lv} você será promovido(a).</p>${b}<button class="buy off" data-c="gray" onclick="closeModal()">Decidir depois</button>`);
+  modal(`<h3>👑 Escolha sua classe!</h3><p style="font-size:13px">Nível ${BAL.classLevel} alcançado: o Aventureiro vira Espadachim, Arqueiro, Mago ou Ladino. A escolha é permanente; os talentos podem ser redefinidos. No nível ${BAL.promo.lv} você será promovido(a).</p>${b}<button class="buy off" data-c="gray" onclick="closeModal()">Decidir depois</button>`);
 }
 /* texto do custo da promoção ('Gratuita' se não há custo) */
 const promoCostTxt=()=>{const c=promoCostOf();return c.length?c.map(([k,v])=>`${k==='gold'?ICON.gold:ICON.crystal} ${fmt(v)}`).join(' · '):'Gratuita'};
@@ -448,7 +450,7 @@ function openPromoModal(){
 }
 /* marcos de classe/nível (BAL) com o nome da fase de cada um para a classe c */
 function classMilestones(c){
-  const L=[[BAL.classLevel,c?`Classe: ${clsName(c,1)}`:'Escolha da classe (Espadachim, Arqueiro ou Mago)']];
+  const L=[[BAL.classLevel,c?`Classe: ${clsName(c,1)}`:'Escolha da classe (Espadachim, Arqueiro, Mago ou Ladino)']];
   BAL.evoLv.forEach((l,i)=>L.push([l,c?`Evolução: ${clsEvo(c,1,i+1)}`:`Evolução ${i+1}`]));
   L.push([BAL.promo.lv,c?`Promoção: ${clsName(c,2)}`:'Promoção (Cavaleiro, Caçador ou Arcanista)']);
   BAL.evoLv2.forEach((l,i)=>L.push([l,c?`Evolução: ${clsEvo(c,2,i+1)}`:`Evolução ${i+3}`]));
@@ -458,7 +460,7 @@ function classMilestones(c){
 function classTabHtml(){
   let h=`<button class="buy gem back" data-go="hero">‹ Herói</button>`;
   if(!S.cls){
-    h+=`<div class="card"><div class="ic">✨</div><div class="tx"><b>${HERO_TITLE} <small>Nv ${S.lvl}</small></b><span>${S.lvl<BAL.classLevel?`No nível ${BAL.classLevel} você escolhe Espadachim, Arqueiro ou Mago.`:'Escolha sua classe abaixo.'}</span></div></div>`;
+    h+=`<div class="card"><div class="ic">✨</div><div class="tx"><b>${HERO_TITLE} <small>Nv ${S.lvl}</small></b><span>${S.lvl<BAL.classLevel?`No nível ${BAL.classLevel} você escolhe Espadachim, Arqueiro, Mago ou Ladino.`:'Escolha sua classe abaixo.'}</span></div></div>`;
     if(S.lvl>=BAL.classLevel){h+=`<h3>Escolha sua classe</h3>`;for(const c of CLASSES)h+=row(c.ic,c.n,`${c.d} ${effText(BAL.cls[c.k].tiers[0],1)}`,'Escolher',0,'gold','cls',c.k,0).replace(' data-cost="0" data-cur="gold"','')}
   }else{
     const k=S.cls,B=BAL.cls[k],t=tierOf(S),i=classTier(),evoL=t===2?BAL.evoLv2:BAL.evoLv,nx=evoL[i],tiers=t===2?B.tiers2:B.tiers;
@@ -469,13 +471,15 @@ function classTabHtml(){
     h+=`<h3>Marcos</h3><div class="mile">${classMilestones(k).map(([l,n])=>`<div class="${S.lvl>=l?'done':''}"><b>Nv ${l}</b><span>${S.lvl>=l?'✔ ':''}${n}</span></div>`).join('')}</div>`;
     h+=`<h3>Talentos · ${tpFree()} ponto${tpFree()===1?'':'s'} livre${tpFree()===1?'':'s'}</h3>`;
     const tl=talentList();
+    let gHead=false;
     for(const x of tl){
+      if(x.g&&!gHead){gHead=true;h+=`<h3>Talentos gerais</h3><p class="mini" style="margin-top:-4px">Valem para qualquer classe: mais dano, vida, ouro, XP e cristais.</p>`}
       const r=S.tal[x.k]||0,can=tpFree()>0&&r<x.max;
       h+=`<div class="card"><div class="tx"><b>${x.n} <small>${r}/${x.max}</small></b><span>${effText(x.eff,1)} por nível</span></div><button class="buy ${can?'':'off'}" data-act="tal" data-arg="${x.k}">+1</button></div>`;
     }
     if(t===1)for(const x of B.talents2||[])h+=`<div class="card lockd"><div class="tx"><b>${x.n} <small>0/${x.max}</small></b><span>🔒 Só após a promoção (${clsName(k,2)}) · ${effText(x.eff,1)} por nível</span></div><button class="buy off" disabled>🔒</button></div>`;
     const rc=respecCost();
-    h+=`<button class="buy gem ${S.crystals<rc||!tpSpent()?'off':''}" data-act="respec" ${tpSpent()?`data-cost="${rc}" data-cur="crystals"`:''}>Redefinir talentos ${ICON.crystal} ${rc}</button><p class="mini">Cada redefinição custa mais cristais. Pontos: 1 por nível a partir do ${BAL.classLevel} (até o ${BAL.xp.maxLv}).</p>`;
+    h+=`<button class="buy gem ${S.crystals<rc||!tpSpent()?'off':''}" data-act="respec" ${tpSpent()?`data-cost="${rc}" data-cur="crystals"`:''}>Redefinir talentos ${ci('crystal')} ${rc}</button><p class="mini">Cada redefinição custa mais cristais. Pontos: 1 por nível a partir do ${BAL.classLevel} (até o ${BAL.xp.maxLv}).</p>`;
   }
   return h;
 }
@@ -486,7 +490,7 @@ const DOLL={l:['weapon','helm','armor','gloves'],r:['off','cape','pants','boots'
 const brl=v=>'R$ '+v.toFixed(2).replace('.',',');
 function shopHtml(){
   const SH=BAL.shop;
-  let h=`<h3>Cristais</h3><div class="notice">🔒 ${SH.payNote}. Os pacotes abaixo são apenas uma prévia.</div><div class="packs">`;
+  let h=`<button class="buy gem back" data-go="more">‹ Mais</button><h3>Cristais</h3><div class="notice">🔒 ${SH.payNote}. Os pacotes abaixo são apenas uma prévia.</div><div class="packs">`;
   for(const p of SH.packs)h+=`<div class="pack">${p.tag?`<em class="ptag">${p.tag}</em>`:''}<div class="pi">${aIcon('crystal',ICON.crystal,'',64)}</div><b>${fmt(p.crystals)}</b><span class="pn">${p.n}</span><button class="buy off" disabled data-act="nopay" title="${SH.payNote}">Comprar ${brl(p.brl)}</button></div>`;
   h+=`</div><h3>Itens (${ci('crystal')} ${fmt(S.crystals)} · ${ci('gold')} ${fmt(S.gold)})</h3>`;
   for(const g of SH.goods){

@@ -85,9 +85,9 @@ test('talentos: os da etapa 2 só depois da promoção; os antigos continuam; re
   const free = g.ev('tpFree()');
   assert.equal(g.ev("buyTalent('deadeye')"), false); // etapa 2: bloqueado
   assert.ok(g.ev('BAL.cls.hunter.talents2.length') >= 4);
-  assert.equal(g.ev('talentList().length'), 6);
+  assert.equal(g.ev('talentList().length'), 6 + g.ev('BAL.talentsAll.length'));
   g.ev('promote()');
-  assert.equal(g.ev('talentList().length'), 6 + g.ev('BAL.cls.hunter.talents2.length'));
+  assert.equal(g.ev('talentList().length'), 6 + g.ev('BAL.cls.hunter.talents2.length') + g.ev('BAL.talentsAll.length'));
   assert.equal(g.ev('tpFree()'), free); // pontos mantidos
   assert.equal(g.ev("buyTalent('deadeye')"), true); assert.equal(g.ev('S.tal.deadeye'), 1); assert.equal(g.ev('S.tal.aim'), 5);
   const c0 = g.ev('stats(true).crit');

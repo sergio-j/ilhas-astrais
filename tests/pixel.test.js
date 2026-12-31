@@ -33,7 +33,9 @@ test('números pixel: inteiro até 99.999, depois K; acima de 1 bilhão cai no t
   assert.equal(g.ev('pxNum(7)'), '7');
   assert.equal(g.ev('pxNum(12345.9)'), '12345');
   assert.equal(g.ev('pxNum(987654)'), '987K');
-  assert.equal(g.ev('pxNum(2.5e9)'), null);
+  assert.equal(g.ev('pxNum(2.5e6)'), '2M'); assert.equal(g.ev('pxNum(999999999)'), '999M');
+  assert.equal(g.ev('pxNum(2.5e9)'), '2B'); assert.equal(g.ev('pxNum(7.3e11)'), '730B');
+  assert.equal(g.ev('pxNum(2.5e12)'), null); // acima de 1T: sem glifo, cai no texto
   assert.equal(g.ev('pxNum(-3)'), null);
 });
 

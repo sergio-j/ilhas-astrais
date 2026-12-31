@@ -331,12 +331,12 @@ function foeAttack(st,f){
 }
 function kill(e){
   const D=BAL.drop;foes.splice(foes.indexOf(e),1);
-  const xp=xpKill(S.stage,e.boss);
-  S.gold+=e.gold;S.total++;
-  if(e.boss){const c=D.bossCrystalBase+Math.floor(S.stage/D.bossCrystalStageDiv);S.crystals+=c;logTx('boss','crystals',c);blog(`👑 ${e.name} derrotado! +${fmt(xp)} XP · +${fmt(e.gold)} ${ICON.gold} · +${c} ${ICON.crystal}`,'boss')}
+  const B=classBonus(),xp=xpKill(S.stage,e.boss)*(1+(B.xpM||0)),gold=e.gold*(1+(B.goldM||0));
+  S.gold+=gold;S.total++;
+  if(e.boss){const c=Math.floor((D.bossCrystalBase+Math.floor(S.stage/D.bossCrystalStageDiv))*(1+(B.crystalM||0)));S.crystals+=c;logTx('boss','crystals',c);blog(`👑 ${e.name} derrotado! +${fmt(xp)} XP · +${fmt(gold)} ${ICON.gold} · +${c} ${ICON.crystal}`,'boss')}
   else{
-    blog(`${e.name} derrotado · +${fmt(xp)} XP · +${fmt(e.gold)} ${ICON.gold}`,'kill');
-    if(chance(D.crystalChance)){S.crystals++;blog(`${ICON.crystal} Drop: cristal`,'drop')}
+    blog(`${e.name} derrotado · +${fmt(xp)} XP · +${fmt(gold)} ${ICON.gold}`,'kill');
+    if(chance(D.crystalChance+(B.crystalCh||0))){S.crystals++;blog(`${ICON.crystal} Drop: cristal`,'drop')}
   }
   gainXp(xp);
   S.qk++;S.kills++;

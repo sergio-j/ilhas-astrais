@@ -137,7 +137,7 @@ function shoot(f,cb){
     cb();
   };
   if(!BAL.ui.projectiles){land();return} // projéteis desligados: o dano aparece direto no alvo
-  if(S.cls==='guard')pjSlash(x1,y1,BAL.ui.slashMs,delay,land);
+  if(S.cls==='guard'||S.cls==='rogue')pjSlash(x1,y1,BAL.ui.slashMs,delay,land);
   else if(S.cls==='hunter'){
     const n=Math.min(P.volley[(tierOf(S)===2?3:0)+classTier()]||1,Math.max(1,P.max-pjN));
     pjFly('arrow',x0,y0,x1,y1,dur,delay,land);

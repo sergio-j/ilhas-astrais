@@ -3,9 +3,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { loadGame } = require('./helpers');
 
-test('tabela de habilidades: 19 habilidades, todas as raridades do gacha cobertas', () => {
+test('tabela de habilidades: 22 habilidades, todas as raridades do gacha cobertas', () => {
   const g = loadGame();
-  assert.equal(g.ev('BAL.skills.length'), 19);
+  assert.equal(g.ev('BAL.skills.length'), 22);
   assert.equal(g.ev('skillWeights().length'), g.ev('BAL.skillGacha.weights.length'));
   for (const t of ['Dano em área', 'Cura', 'Escudo', 'Buff', 'Debuff']) assert.ok(g.ev('BAL.skills.some(d=>d.t==="' + t + '")'), t);
 });
@@ -185,13 +185,13 @@ test('habilidades por classe: exclusivas só caem e só equipam para a classe; g
   const g = loadGame({ seed: 4 });
   const excl = g.ev('BAL.skills.map((d,i)=>d.cls?i:-1).filter(i=>i>=0)');
   const gen = g.ev('BAL.skills.map((d,i)=>d.cls?-1:i).filter(i=>i>=0)');
-  assert.equal(excl.length, 9); assert.ok(gen.length >= 10);
-  for (const [cls, n] of [['guard', 3], ['hunter', 3], ['arcane', 3]]) assert.equal(g.ev(`BAL.skills.filter(d=>d.cls==="${cls}").length`), n);
+  assert.equal(excl.length, 12); assert.ok(gen.length >= 10);
+  for (const [cls, n] of [['guard', 3], ['hunter', 3], ['arcane', 3], ['rogue', 3]]) assert.equal(g.ev(`BAL.skills.filter(d=>d.cls==="${cls}").length`), n);
   // sem classe: só genéricas no gacha
   g.ev('S=fresh();S.cls=""');
   for (let i = 0; i < 400; i++) assert.ok(!g.ev('BAL.skills[skillRoll()].cls'), 'sem classe sorteou exclusiva');
   // cada classe: nunca sorteia a exclusiva de outra, e sorteia todas as suas
-  for (const cls of ['guard', 'hunter', 'arcane']) {
+  for (const cls of ['guard', 'hunter', 'arcane', 'rogue']) {
     g.ev(`S=fresh();S.cls="${cls}"`);
     const vistos = new Set();
     for (let i = 0; i < 4000; i++) { const id = g.ev('skillRoll()'); vistos.add(id); const c = g.ev(`BAL.skills[${id}].cls`); assert.ok(!c || c === cls, `${cls} sorteou habilidade de ${c}`); }

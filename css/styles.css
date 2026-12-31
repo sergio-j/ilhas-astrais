@@ -300,7 +300,8 @@ html,body{background:#2b1a0d;font-family:var(--f)}
 /* fita: o miolo roxo da arte (ribbon_title.png) fica a ~37% da altura e centrado em x; o texto é centrado por flex nesse miolo.
    (o 'font' abreviado antes zerava o line-height e o texto subia para a borda da fita) */
 #panel::before{display:none;content:"";position:relative;z-index:4;box-sizing:border-box;height:48px;width:min(270px,86%);margin:0 auto 6px;padding:0 0 12px 1px;align-items:center;justify-content:center;text-align:center;white-space:nowrap;overflow:hidden;background:url(../assets/ui2/ribbon_title.png) center/100% 100% no-repeat;color:#fff4d6;font:700 19px/1 var(--fd);letter-spacing:1px;text-shadow:0 2px 0 #3a1b5a,0 0 6px #0008;pointer-events:none}
-#app:not([data-tab=hero]) #panel::before{display:flex}
+#app:not([data-tab=hunt]) #panel::before{display:flex}
+#app[data-tab=hero] #panel::before{content:"HERÓI"}
 #app[data-tab=gear] #panel::before{content:"INVENTÁRIO"}
 #app[data-tab=skills] #panel::before{content:"HABILIDADES"}
 #app[data-tab=shop] #panel::before{content:"LOJA"}
@@ -399,7 +400,7 @@ html,body{background:#2b1a0d;font-family:var(--f)}
 .cmh{color:#6b4423}
 
 /* telas cheias (inventário, habilidades, loja...): a cena e os atalhos saem de cena, como nos mockups */
-#app:not([data-tab=hero]) :is(#scene,#skills,#qbar){display:none}
+#app:not([data-tab=hunt]) :is(#scene,#skills,#qbar){display:none}
 @media (max-height:700px){
   #scene{height:var(--sceneH,172px)}
   .unit{bottom:14px}
@@ -553,7 +554,7 @@ html,body{background:#2b1a0d;font-family:var(--f)}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 /* chat: só na tela idle (Herói); altura fixa e rolagem própria */
 #chat{flex:none;margin:3px 6px 0;background:linear-gradient(#4a2d17,#2f1c0e);border:2px solid #c8923a;border-radius:10px;box-shadow:0 2px 0 #2b1a0d;overflow:hidden;color:#fff3cf}
-#app:not([data-tab=hero]) #chat{display:none}
+#app:not([data-tab=hunt]) #chat{display:none}
 #chat .cht{display:flex;align-items:stretch;height:28px;background:#3b2312;border-bottom:2px solid #1f1209}
 #chat .cht button{flex:1;min-width:0;border:0;background:none;color:#e9d3a2;font:700 11.5px/1 var(--f);text-shadow:0 1px 0 #000a;padding:0 4px;display:flex;align-items:center;justify-content:center;gap:4px;cursor:pointer}
 #chat .cht button.on{background:linear-gradient(#a8742f,#6a4118);color:#fff3c4;box-shadow:inset 0 -3px 0 #f0b93c}
@@ -580,8 +581,7 @@ html,body{background:#2b1a0d;font-family:var(--f)}
 @media (max-height:700px){#chat .chlog{height:var(--chatH,52px)}#chat .cht{height:26px}}
 @media (prefers-reduced-motion:reduce){#toast{transition:none}}
 /* na tela idle o chat ocupa espaço: o painel do herói encolhe (e rola) em vez de empurrar o menu para fora */
-#app[data-tab=hero] #panel{min-height:96px}
-@media (max-height:700px){#app[data-tab=hero] #panel{min-height:66px}}
+#app[data-tab=hunt] #panel{display:none}
 
 /* ============ v1.9: reciclar tudo, perfil, nick, ranking, chat de jogadores ============ */
 .rcl{display:block;text-align:left;font-size:12.5px;margin:6px 2px 2px;color:var(--ink)}
@@ -617,7 +617,6 @@ html,body{background:#2b1a0d;font-family:var(--f)}
 .rkl{font-size:11px;opacity:.75;flex:none}
 .rkp{font-weight:700;min-width:58px;text-align:right;flex:none}
 .rkgap{text-align:center;opacity:.6;line-height:1}
-#chat .chrk{flex:none;width:34px;font-size:13px;border-left:2px solid #1f1209}
 #chat.pl #chPlayers{height:calc(var(--chatH,84px) + 34px);overflow:hidden;padding:0}
 #chat .cpl{display:flex;flex-direction:column;height:100%}
 #chat .cpm{flex:1;min-height:0;overflow-y:auto;padding:3px 7px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
@@ -640,7 +639,6 @@ html,body{background:#2b1a0d;font-family:var(--f)}
 #chat.pl #chPlayers{height:calc(var(--chatH,84px) + 22px)}
 #chat .cpf{padding:3px 5px}
 #chat .cpf input,#chat .cpb{height:24px}
-@media (max-height:700px){#app[data-tab=hero] #chat.pl ~ #panel{min-height:44px}}
 
 /* ---- classes em duas etapas: promoção, marcos, talentos bloqueados ---- */
 .card.promo{border-color:#e0a21a;background:linear-gradient(#fff3c4,#f6d77c);box-shadow:0 0 0 2px #ffd23f66,0 2px 0 #7a4f22;animation:promoGlow 1.6s ease-in-out infinite alternate}
@@ -705,3 +703,18 @@ html,body{background:#2b1a0d;font-family:var(--f)}
 #chal{position:absolute;left:50%;top:58px;transform:translateX(-50%);z-index:8;padding:6px 14px;border-radius:16px;border:2px solid #7a1f1f;background:linear-gradient(#ffb0a0,#e0483a);color:#fff;font:800 14px/1 system-ui;text-shadow:0 1px 0 #0006;cursor:pointer;box-shadow:0 2px 0 rgba(0,0,0,.4);animation:chalPulse 1.2s ease-in-out infinite}
 #chal[hidden]{display:none}
 @keyframes chalPulse{50%{transform:translateX(-50%) scale(1.07)}}
+
+/* ============ v3.4: Caçada = cena + chat grande; demais abas ocupam a tela; HUD com nick ============ */
+#app[data-tab=hunt] #chat{flex:1;min-height:0;display:flex;flex-direction:column;margin:3px 6px 6px}
+#app[data-tab=hunt] #chat .chb,#app[data-tab=hunt] #chat.shut .chb{display:flex;flex:1;min-height:0;flex-direction:column}
+#app[data-tab=hunt] #chat .chlog{flex:1;height:auto;min-height:0}
+#app[data-tab=hunt] #chat.pl #chPlayers{flex:1;height:auto;min-height:0}
+#app[data-tab=hunt] #chat .chlog[hidden]{display:none}
+#chat .cht .chtog{display:none}
+#chat .cht{height:32px}#chat .cht button{font-size:13px}
+.lvr{display:flex;align-items:center;gap:6px}
+.lvr .xpb{flex:1;margin:0!important}
+#hlv{flex:none;font:700 12px/1 var(--fd,var(--f));padding:2px 7px;border-radius:9px;background:#17102e;color:#ffe08a;border:1.5px solid #c8923a;text-shadow:0 1px 0 #000a}
+#hname{font-size:15px}
+#app[data-tab=hunt] #chPlayers{display:flex;flex-direction:column}
+#app[data-tab=hunt] #chat .cpl{flex:1;min-height:0;height:auto}

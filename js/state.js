@@ -149,7 +149,7 @@ function save(){S.last=storage.clock();storage.save(S)}
 /* ---- classes em duas etapas (S.tier 1|2; ids internos iguais nas duas) ---- */
 const tierOf=s=>s.cls&&s.tier===2?2:1;
 /* talentos disponíveis para a classe c na etapa t (a etapa 2 soma os talents2) */
-const talentsOf=(c,t)=>{const B=BAL.cls[c];return t===2?B.talents.concat(B.talents2||[]):B.talents};
+const talentsOf=(c,t)=>{const B=BAL.cls[c];return (t===2?B.talents.concat(B.talents2||[]):B.talents).concat(BAL.talentsAll||[])}; // da classe + gerais (BAL.talentsAll)
 const talentList=()=>S.cls?talentsOf(S.cls,tierOf(S)):[];
 /* índice da evolução (0..2) dentro da etapa atual de s: marcos de BAL.evoLv (etapa 1) ou BAL.evoLv2 (etapa 2) */
 const evoIdxOf=s=>!s.cls?0:(tierOf(s)===2?BAL.evoLv2:BAL.evoLv).filter(l=>s.lvl>=l).length;
@@ -177,6 +177,8 @@ function classBonus(){
   }
   return b;
 }
+/* teto de velocidade de ataque da classe atual (BAL.hero.spdCapCls pode ser número ou [etapa1, etapa2]) */
+function spdCapNow(){const c=BAL.hero.spdCapCls&&BAL.hero.spdCapCls[S.cls];return Array.isArray(c)?c[tierOf(S)-1]:(c||BAL.hero.spdCap)}
 /* noBuff=true: stats sem o buff temporário da Fúria (para exibição). */
 function stats(noBuff){
   const g={atk:0,hp:0,def:0,spd:0,crit:0,mag:0,dodge:0,block:0,pen:0,ls:0,regen:0},H=BAL.hero,b=classBonus(),cap=H.cap;
@@ -188,7 +190,7 @@ function stats(noBuff){
     hp:(H.baseHp+g.hp)*(1+lv+(b.hpM||0)),
     def:g.def*(1+(b.defM||0))+(b.defA||0),
     crit:Math.min(H.critCap,H.baseCrit+g.crit+(b.critA||0)),
-    spd:1+Math.min(g.spd+(b.spdA||0),H.spdCap),
+    spd:1+Math.min(g.spd+(b.spdA||0),spdCapNow()),
     mag:(g.mag+core*(b.magAtk||0))*(1+(b.magM||0))*fury,
     dodge:Math.min(cap.dodge,g.dodge+(b.dodgeA||0)),
     block:Math.min(cap.block,g.block+(b.blockA||0)),
