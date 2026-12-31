@@ -167,7 +167,7 @@ $('#panel').onclick=e=>{
   if(a==='lsec'){lairSec=g;dirty=true}else if(a==='lgo'){if(lairEnter(+g))go('hunt')}else if(a==='lout')lairExit('Saiu do Covil.');else if(a==='card')cardModal(+g);
   else if(a==='ssec'){sumSec=g;dirty=true;flushPanel()}else if(a==='gosk'){sumSec='skill';go('summon')}
   else if(a==='pull')pull(+g);else if(a==='coreup')upgradeCore();else if(a==='coreinfo')coreInfo();else if(a==='frag')buyFrags();else if(a==='fraggold')buyFragsGold();else if(a==='auto'){S.auto=!S.auto;if(S.auto)equipBest();dirty=true}
-  else if(a==='slot')slotInfo(g);else if(a==='inv')invInfo(+g);else if(a==='fuse')fuseAll();else if(a==='best')equipBest();else if(a==='sellc')sellCommon();else if(a==='recall')recycleModal(BAL.recycleAll.defaultMaxRar);
+  else if(a==='slot')slotInfo(g);else if(a==='inv')invInfo(+g);else if(a==='fuse')fuseAll();else if(a==='enhall')enhAllModal();else if(a==='best')equipBest();else if(a==='sellc')sellCommon();else if(a==='recall')recycleModal(BAL.recycleAll.defaultMaxRar);
   else if(a==='bf'){bagFilter=g;dirty=true}else if(a==='bs'){bagSort=g;dirty=true}
   else if(a==='cls'){if(chooseClass(g)){refreshHeroArt();render()}}else if(a==='promo'){if(promote()){refreshHeroArt();render()}}else if(a==='tal')buyTalent(g);else if(a==='respec')respec();
   else if(a==='enh')buyEnh(g);else if(a==='pet')buyPet(+g);else if(a==='claimq')claimAny(g||'main');
@@ -200,6 +200,7 @@ function gearHtml(st){
   const DL=DOLL.l.filter(on),DR=DOLL.r.filter(on),DB=DOLL.b.filter(on).concat(SLOTS.map(x=>x.k).filter(k=>![...DOLL.l,...DOLL.r,...DOLL.b].includes(k)));
   let h=`<div class="doll"${dollBg()}><div class="col">${DL.map(cell).join('')}</div><div class="mid"><div class="dstage"><div class="dsh"></div><img class="hp" src="${heroArtUrl()}" width="130" height="130" decoding="async" alt=""></div><div class="pt">⚔ ${fmt(heroPower())}<small>Poder total</small></div><div class="brow">${DB.map(cell).join('')}</div></div><div class="col">${DR.map(cell).join('')}</div></div>`;
   const full=S.inv.length>=invMax();
+  if(Object.keys(S.items).some(k=>S.items[k]))h+=`<button class="buy" data-act="enhall" data-cost="${enhMinCost()}" data-cur="gold">⬆ Aprimorar tudo</button>`;
   h+=`<div class="cap"><h3>Mochila</h3><h3><b class="${full?'full':''}">${S.inv.length}/${invMax()}</b></h3></div>`;
   h+=`<div class="bagbar"><button class="${bagFilter==='all'?'on':''}" data-act="bf" data-arg="all">Todos</button>${SLOTS.map(sl=>`<button class="${bagFilter===sl.k?'on':''}" data-act="bf" data-arg="${sl.k}" title="${sl.n}">${slotIconHtml(sl.k)}</button>`).join('')}<span class="sep"></span><button class="${bagSort==='rar'?'on':''}" data-act="bs" data-arg="rar">Raridade</button><button class="${bagSort==='pow'?'on':''}" data-act="bs" data-arg="pow">Poder</button></div>`;
   const list=S.inv.map((it,i)=>({it,i,p:itemPower(it)})).filter(x=>bagFilter==='all'||x.it.s===bagFilter);

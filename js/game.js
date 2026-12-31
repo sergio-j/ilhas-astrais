@@ -637,6 +637,20 @@ function buyEnh(k){if(!S.items[k])return;const c=enhCost(k);if(S.gold<c)return;m
 const enhCostAt=l=>Math.floor(BAL.item.enhCost*Math.pow(BAL.item.enhGrowth,l));
 function enhCostN(k,n){let t=0,l=S.enh[k]||0;for(let i=0;i<n;i++)t+=enhCostAt(l+i);return t}
 function enhAfford(k){let g=S.gold,l=S.enh[k]||0,n=0;while(n<BAL.item.enhBatchMax){const c=enhCostAt(l+n);if(!(g>=c))break;g-=c;n++}return n}
+/* aprimorar tudo: gasta o ouro sempre no equipado de próximo nível mais barato (os itens sobem parelhos); retorna {n níveis, cost, per:{slot:níveis}} sem alterar o estado */
+function enhAllPlan(){
+  const lv={};for(const sl of SLOTS)if(S.items[sl.k])lv[sl.k]=S.enh[sl.k]||0;
+  const keys=Object.keys(lv),cap=BAL.item.enhBatchMax*Math.max(1,keys.length),per={};let g=S.gold,n=0,cost=0;
+  while(n<cap){let bk=null,bc=Infinity;for(const k of keys){const c=enhCostAt(lv[k]);if(c<bc){bc=c;bk=k}}if(bk===null||!(g>=bc))break;g-=bc;cost+=bc;lv[bk]++;per[bk]=(per[bk]||0)+1;n++}
+  return{n,cost,per};
+}
+const enhMinCost=()=>{let m=Infinity;for(const sl of SLOTS)if(S.items[sl.k])m=Math.min(m,enhCostAt(S.enh[sl.k]||0));return m};
+function enhAll(){const p=enhAllPlan();if(p.n<1)return 0;S.gold-=p.cost;for(const k in p.per)S.enh[k]=(S.enh[k]||0)+p.per[k];mqBump('enh',p.n);dirty=true;return p.n}
+function enhAllModal(){
+  const p=enhAllPlan();if(p.n<1){toast('Ouro insuficiente para aprimorar.');return}
+  const rows=SLOTS.filter(sl=>p.per[sl.k]).map(sl=>`<div style="display:flex;justify-content:space-between;gap:8px"><span>${sl.n}</span><b>+${S.enh[sl.k]||0} → +${(S.enh[sl.k]||0)+p.per[sl.k]}</b></div>`).join('');
+  modal(`<h3>Aprimorar tudo</h3><p style="font-size:13px">Gasta ${ICON.gold} <b>${fmt(p.cost)}</b> em <b>+${p.n}</b> níveis, sempre no equipamento mais barato de subir.</p><div style="font-size:13px;margin:6px 0 10px">${rows}</div><div class="cmbt"><button class="buy off" ${grayBtn} onclick="closeModal()">Cancelar</button><button class="buy" onclick="const n=enhAll();closeModal();if(n)toast('⬆ +'+n+' níveis de aprimoramento')">Confirmar</button></div>`);
+}
 function buyEnhN(k,n){if(!S.items[k])return 0;const m=n==='max'?enhAfford(k):Math.min(n,enhAfford(k));if(m<1)return 0;S.gold-=enhCostN(k,m);S.enh[k]=(S.enh[k]||0)+m;mqBump('enh',m);dirty=true;return m}
 function buyPet(i){const c=S.pets[i]?petLvlCost(i):PETS[i].cost;if(S.crystals<c)return;S.crystals-=c;logTx('pet','crystals',-c,PETS[i].n);S.pets[i]++;dirty=true}
 

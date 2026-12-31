@@ -70,3 +70,25 @@ test('aprimorar em lote: ×5, ×10 e Máx somam os custos, respeitam o ouro e co
   g.ev('S.gold=1e9;S.items.helm=null');                                // slot vazio: não há o que aprimorar
   assert.equal(g.ev("buyEnhN('helm',5)"), 0); assert.equal(g.ev('S.gold'), 1e9);
 });
+
+test('aprimorar tudo: gasta no equipado mais barato, nunca passa do ouro e conta na missão', () => {
+  const g = fresh();
+  g.ev('for(const sl of SLOTS)S.items[sl.k]=mkItem(sl,3,50)');
+  const nSlots = g.ev('SLOTS.filter(sl=>S.items[sl.k]).length');
+  g.ev('S.gold=0');
+  assert.equal(g.ev('enhAllPlan().n'), 0); assert.equal(g.ev('enhAll()'), 0);
+  assert.equal(g.ev('enhMinCost()'), g.ev('BAL.item.enhCost'));
+  g.ev('S.gold=50000;S.mq.enh.p=0');
+  const plan = JSON.parse(JSON.stringify(g.ev('enhAllPlan()')));
+  assert.ok(plan.n > nSlots);                                          // dá para subir todo mundo mais de uma vez
+  assert.ok(plan.cost <= 50000);
+  const lv = Object.values(plan.per);                                  // sobem parelhos: diferença de 1 nível no máximo
+  assert.ok(Math.max(...lv) - Math.min(...lv) <= 1);
+  assert.equal(g.ev('S.gold'), 50000);                                 // o plano não mexe no estado
+  const n = g.ev('enhAll()');
+  assert.equal(n, plan.n); assert.equal(g.ev('S.gold'), 50000 - plan.cost); assert.ok(g.ev('S.gold') >= 0);
+  assert.equal(g.ev('S.mq.enh.p'), plan.n);
+  assert.equal(g.ev('Object.values(S.enh).reduce((a,b)=>a+b,0)'), plan.n);
+  g.ev('S.gold=1e9;S.items.helm=null'); const p2 = JSON.parse(JSON.stringify(g.ev('enhAllPlan()')));
+  assert.equal(p2.per.helm, undefined);                                // slot vazio não recebe nível
+});

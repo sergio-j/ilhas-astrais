@@ -833,3 +833,6 @@ em.rt.r0{background:#a8692d}em.rt.r1{background:#3d7fd0}em.rt.r2{background:#8d4
 /* ============ v3.14: aprimorar em lote (×5, ×10, Máx) ============ */
 .cmbt.enx{margin-top:6px}
 :is(#app,#modal) .cmbt.enx button.buy{min-width:0;flex:1;font-size:12px;line-height:1.15;white-space:nowrap;border-width:10px 8px;border-image-width:10px 8px}
+
+/* ============ v3.15: Aprimorar tudo (aba Equipar) ============ */
+:is(#app,#modal) button.buy[data-act=enhall]{display:flex;width:100%;margin:8px 0 2px;border-image-source:url(../assets/ui2/btn_gold.png);text-shadow:0 2px 0 #5a3405,0 0 3px #0008;justify-content:center;align-items:center}
