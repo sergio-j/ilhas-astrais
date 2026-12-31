@@ -92,11 +92,12 @@ function uiEnemy(){
 }
 function hurtAnim(e){const f=e.el;if(!f)return;e.hAt=performance.now();f.classList.add('hit');clearTimeout(e.hT);e.hT=setTimeout(()=>f.classList.remove('hit'),80)}
 /* números de dano em pixel art (dígitos desenhados por nós em assets/ui/dano): sobem rápido, desaceleram, fogem para trás e encolhem */
-const DGL={},DGM={};let DGOK=false;
+const DGL={},DGM={},DGCH='0123456789kmbtacdinopqsx'; // glifos do número de dano: dígitos + K M B T e as letras de Qa Qi Sx Sp Oc No Dc
+let DGOK=false;
 async function loadDigitArt(){
   try{const m=await (await fetch('assets/ui/dano/meta.json'+AV)).json();Object.assign(DGM,m);
-    await Promise.all(['crit','normal','cura'].flatMap(r=>[...'0123456789kmbt'].map(c=>new Promise(res=>{const i=new Image();i.onload=()=>{DGL[r+c]=i;res()};i.onerror=res;i.src=`assets/ui/dano/${r}/${c}.png${AV}`}))));
-    DGOK=Object.keys(DGL).length>=42}catch(e){}
+    await Promise.all(['crit','normal','cura'].flatMap(r=>[...DGCH].map(c=>new Promise(res=>{const i=new Image();i.onload=()=>{DGL[r+c]=i;res()};i.onerror=res;i.src=`assets/ui/dano/${r}/${c}.png${AV}`}))));
+    DGOK=Object.keys(DGL).length>=DGCH.length*3}catch(e){}
 }
 function fltPx(raw,cls,who){
   const t=pxNum(raw);if(!t)return false;
