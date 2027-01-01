@@ -362,8 +362,9 @@ function clearFoes(){for(const f of foes)if(f.el)f.el.remove();foes=[]}
 function die(st){
   if(S.lair>=0){lairDie(st);return}
   clearFoes();spawnT=BAL.combat.deathDelay;heroHp=st.hp;heroFx={};S.kills=0;
-  if(!S.farm){S.chal=S.stage;S.farm=1;if(S.stage>1)S.stage--} // morreu desafiando: volta uma fase e treina nela até o jogador desafiar de novo
-  blog(`💀 Derrotado! Treinando na fase ${S.stage}...`,'death');
+  if(!S.farm){S.chal=S.stage;S.farm=1} // morreu desafiando: guarda a fase do desafio
+  if(S.stage>1)S.stage--; // toda derrota volta mais uma fase (se morre aqui, morreria de novo): treina até o jogador desafiar de novo
+  blog(`💀 Derrotado! Voltando para a fase ${S.stage}...`,'death');
   dirty=true;
 }
 /* botão "Desafiar": volta a avançar de fase, tentando de novo a fase em que morreu (HP cheio) */
@@ -373,6 +374,15 @@ function challengeStage(){
   clearFoes();heroHp=stats().hp;heroFx={};spawnT=0;dirty=true;
   blog(`⚔ Desafio: fase ${S.stage}!`,'stage');
   return true;
+}
+/* treino numa fase já alcançada (1..melhor): não avança de fase até desafiar. Serve para rever chefes antigos
+   (missões de chefe) ou fugir de uma fase difícil. n >= fase do desafio equivale a desafiar. */
+function farmAt(n){
+  n=Math.floor(n);if(!(n>=1)||n>Math.max(1,S.best)||S.lair>=0)return false;
+  if(!S.farm){if(n>=S.stage)return false;S.chal=S.stage;S.farm=1}
+  else if(n>=(S.chal||S.stage+1))return challengeStage();
+  S.stage=n;S.kills=0;clearFoes();heroHp=stats().hp;heroFx={};spawnT=0;dirty=true;
+  blog(`🎯 Treinando na fase ${n}`,'stage');return true;
 }
 /* ---------- Núcleo Astral, inventário e fusão ---------- */
 /* tipos sorteáveis de um espaço. Sem classe: arma só a inicial. Com classe: o espaço 'weapon' só sorteia a arma da classe

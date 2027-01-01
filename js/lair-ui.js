@@ -19,8 +19,7 @@ function lairTotals(){
 }
 function lairHtml(){
   const K=BAL.lair.keys,kn=lairKeys(),nx=lairNextSec(),own=S.cards.filter(Boolean).length;
-  let h=`<h3>${cvIcon('covil','🗼',26)} Covil</h3>
-  <div class="lhd"><div>${cvIcon('chave_covil','🔑',30)}<b>${kn}/${K.cap}</b><small>${kn<K.cap?'próxima em '+fmtWait(nx*1000):'chaves cheias'}</small></div>
+  let h=`<div class="lhd"><div>${cvIcon('chave_covil','🔑',30)}<b>${kn}/${K.cap}</b><small>${kn<K.cap?'próxima em '+fmtWait(nx*1000):'chaves cheias'}</small></div>
   <div>${cvIcon('pedra_slot','🪨',30)}<b>${S.stones}/${BAL.lair.stone.hold}</b><small>pedras de slot</small></div>
   <div>${cvIcon('carta_verso','🃏',30)}<b>${own}/${NCARDS}</b><small>cartas</small></div></div>
   <div class="seg"><button class="${lairSec==='floors'?'on':''}" data-act="lsec" data-arg="floors">Andares</button><button class="${lairSec==='cards'?'on':''}" data-act="lsec" data-arg="cards">Cartas</button></div>`;
@@ -37,7 +36,7 @@ function lairHtml(){
       const i=w*3+r,on=S.lair===i,got=S.cards[i],D=BAL.lair.drop[r];
       h+=`<div class="lf${on?' on':''}${open?'':' off'}"><span class="mc r${r}"><img src="${pxFoeUrl(CARDS[i].k,'parado')}" alt="" draggable="false"></span>
       <div class="tx"><b>${cardName(i)}</b> <em class="rt r${r}">${CARD_RN[r]}</em>
-        <span>${got?'✔ Carta obtida · só pedras de slot':`${S.cf[i]}/${cardNeed(i)} fragmentos · fase ref. ${lairRefStage(i)}`}</span>
+        <span>${got?'✔ Carta obtida · só pedras de slot':`${S.cf[i]}/${cardNeed(i)} fragmentos`}</span>
         ${got?'':`<div class="xpb"><i style="width:${Math.min(100,S.cf[i]/cardNeed(i)*100)}%"></i></div>`}</div>
       <button class="buy ${on?'':'gem'}" data-act="${on?'lout':'lgo'}" data-arg="${i}">${on?'Sair':'Entrar'}</button></div>`;
     }

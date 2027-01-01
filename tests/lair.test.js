@@ -211,3 +211,15 @@ test('Mago: talentos de sifão devolvem vida de habilidades e de status, com tet
   g.ev('S.tal={siphon:5};spawn();heroHp=1;foes[0].fx={burn:{t:5,dps:1e6}};tick(0.5)');
   assert.ok(g.ev('heroHp') > 1, 'curou com o dano de status');
 });
+
+test('Covil: dificuldade FIXA por andar, não acompanha a melhor fase', () => {
+  const g = loadGame();
+  const ref = i => g.ev(`lairRefStage(${i})`);
+  const antes = [0, 1, 2, 3, 8, 17].map(ref);
+  assert.deepEqual(antes, [1, 3, 5, 11, 25, 55]);         // 10*mundo + 1 + {0,2,4}
+  g.ev('S.best=343');
+  assert.deepEqual([0, 1, 2, 3, 8, 17].map(ref), antes);  // mesma dificuldade com a melhor fase em 343
+  const hp1 = g.ev('lairEnemy(0).hp');
+  g.ev('S.best=5');
+  assert.equal(g.ev('lairEnemy(0).hp'), hp1);
+});

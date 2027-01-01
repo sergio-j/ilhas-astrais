@@ -883,3 +883,12 @@ input.vol{width:100%;margin:8px 0 2px;accent-color:#c8801a;height:22px}
 @media (prefers-reduced-motion:reduce){#tut .tr{animation:none}}
 #tut .tb{transition:top .18s ease}
 #tut .tp{position:absolute;left:50%;bottom:78px;transform:translateX(-50%);pointer-events:auto;min-width:170px;box-shadow:0 4px 12px #0006}
+
+/* ============ v3.22: Covil com faixa própria, seletor de fase de treino, banner clicável ============ */
+#app[data-tab=lair] #panel::before{content:"COVIL"}
+#stinfo{cursor:pointer;pointer-events:auto}
+.spk{display:flex;flex-direction:column;align-items:center;margin:8px 0 6px}
+.spk b{font:700 26px var(--fd);color:#7a3a10}
+.spk small{font-size:11px;opacity:.85}
+.spr{display:flex;gap:5px;margin:6px 0}
+#modal .spr .buy{flex:1 1 0;min-width:0!important;width:auto;padding:0 2px!important;font-size:13px;margin:0}

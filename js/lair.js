@@ -13,7 +13,7 @@ const effFmt=eff=>Object.keys(eff).map(k=>`+${String(Math.round(eff[k]*1000)/10)
 const cardEffTxt=i=>effFmt(CARDS[i].eff);
 /* mundo liberado: precisa já ter alcançado a 1ª fase dele (nos mundos que repetem, tudo liberado) */
 const lairWingOpen=w=>S.best>=10*w+1;
-const lairRefStage=i=>Math.max(1,S.best+BAL.lair.lvOff[cardRar(i)]);
+const lairRefStage=i=>10*cardWing(i)+1+BAL.lair.refOff[cardRar(i)]; // fixa por andar (não acompanha a melhor fase)
 
 /* ---- chaves ---- */
 function lairKeys(){

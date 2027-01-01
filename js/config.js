@@ -303,7 +303,7 @@ BAL.cards={maxSock:2,maxCopies:3,need:[20,40,120],list:[
 ]};
 BAL.lair={
   keys:{cap:36,regenSec:2400},         // chaves: teto e segundos por chave (36/dia); cada onda do Covil gasta 1
-  lvOff:[-10,-5,0],                    // fase de referência do andar = melhor fase + deslocamento (comum, rara, chefe)
+  refOff:[0,2,4],                      // dificuldade FIXA do andar: fase de referência = 10*mundo + 1 + deslocamento (comum, rara, chefe). Não sobe com o progresso: a carta comum continua fácil de farmar
   wave:[3,3,1],                        // monstros por onda (comum, rara, chefe)
   stopLosses:2,                        // derrotas seguidas que encerram o modo Covil
   drop:[                               // por onda limpa: p = chance de fragmentos (min..max); full = chance da carta inteira
