@@ -182,7 +182,7 @@ const BAL={
     {id:'pull',tab:'summon',sel:'[data-act=pull]',ev:'pull',t:'Invocar',x:'Toque em Puxar ×1 para invocar um equipamento.'},
     {id:'t-gear',sel:'[data-tab=gear]',ev:'tab:gear',t:'Veja o que ganhou',x:'Agora toque em Equipar.'},
     {id:'gear',tab:'gear',sel:'.doll',t:'Seus equipamentos',x:'Itens melhores são equipados sozinhos. Toque em um item para aprimorá-lo com ouro, ou use "Equipar melhores" e "Aprimorar tudo" para ir mais rápido.'},
-    {id:'t-skills',sel:'[data-tab=skills]',ev:'tab:skills',t:'Habilidades',x:'Toque em Habilid. para ver as suas.'},
+    {id:'t-skills',tab:'gear',sel:'.eqseg [data-go=skills]',ev:'tab:skills',t:'Habilidades',x:'Toque em Habilidades, aqui em Equipar, para ver as suas.'},
     {id:'skills',tab:'skills',nodim:true,t:'Habilidades em combate',x:'Elas disparam sozinhas. Novas habilidades vêm da Invocação, na seção de Habilidades, e você equipa até 6. Na Caçada, o botão AUTO liga e desliga o uso automático.'},
     {id:'t-quests',sel:'[data-tab=quests]',ev:'tab:quests',t:'Missões',x:'Missões e o login diário dão cristais todo dia. Toque em Missões.'},
     {id:'quests',tab:'quests',sel:'[data-act=claimlg]',ev:'login',skip:'noLogin',t:'Login diário',x:'Toque para coletar o prêmio de hoje. Volte todo dia para manter a sequência.'},

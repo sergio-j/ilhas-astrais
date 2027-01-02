@@ -68,3 +68,15 @@ test('treino em qualquer fase alcançada (chefes antigos): farmAt respeita limit
   assert.equal(g.ev('farmAt(343)'), true);    // >= fase do desafio = desafiar
   assert.equal(g.ev('S.farm'), 0); assert.equal(g.ev('S.stage'), 343);
 });
+
+test('mapa de caçada: treinar num chefe antigo e voltar ao desafio (farmAt)', () => {
+  const g = loadGame({ seed: 7 });
+  g.ev('S.best=343;S.stage=343;S.farm=0;S.lair=-1');
+  assert.equal(g.ev('zoneOf(340)'), 3); // Ilha Vulcânica
+  assert.equal(g.ev('farmAt(340)'), true);
+  assert.equal(g.ev('S.stage'), 340);
+  assert.equal(g.ev('S.chal'), 343);
+  assert.equal(g.ev('farmAt(343)'), true); // n >= chal volta ao desafio
+  assert.equal(g.ev('S.farm'), 0);
+  assert.equal(g.ev('farmAt(344)'), false); // nunca passa da melhor fase
+});

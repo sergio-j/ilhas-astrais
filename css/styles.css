@@ -892,3 +892,49 @@ input.vol{width:100%;margin:8px 0 2px;accent-color:#c8801a;height:22px}
 .spk small{font-size:11px;opacity:.85}
 .spr{display:flex;gap:5px;margin:6px 0}
 #modal .spr .buy{flex:1 1 0;min-width:0!important;width:auto;padding:0 2px!important;font-size:13px;margin:0}
+
+/* v3.23: mapa de caçada, "Onde caçar?", Equipar com abas e ☰ em grade */
+#lairBtn[hidden]{display:none}
+.hchips{display:flex;gap:5px;overflow-x:auto;padding:2px 2px 6px;margin-top:4px;scrollbar-width:none}.hchips::-webkit-scrollbar{display:none}
+.hchips .hc{flex:none;margin:0;padding:4px 10px;border-radius:13px;border:2px solid #8b6a35;background:#ecd9a2;color:#3a2410;font:700 12px var(--f)}
+#modal .box .hchips .hc{margin-top:0;padding:4px 10px}
+.hchips .hc.on{background:linear-gradient(#ffd65c,#e59b1a);border-color:#8a5200}.hchips .hc.lk{opacity:.5}
+.hseg{display:flex;border:2px solid #8b6a35;border-radius:9px;overflow:hidden}
+#modal .box .hseg button{flex:1;margin:0;padding:5px 2px;border:0;border-radius:0;background:#ecd9a2;color:#3a2410;font:700 12px var(--f)}
+#modal .box .hseg button.on{background:#7a4a1c;color:#ffe7a8}
+.hml{position:relative;max-height:min(42vh,330px);overflow-y:auto;text-align:left;padding:2px 2px 4px}
+.hz{border:2px solid #b08f4a;border-radius:9px;background:#f9edc8;margin:0 0 5px;overflow:hidden}
+.hz.hnow{border-color:#2f9a3a;background:#eef6d2}.hz.lk{opacity:.5}
+.hzh{display:flex;align-items:center;gap:7px;padding:4px 6px;min-height:42px;cursor:pointer}
+.hz.lk .hzh{cursor:default}
+.hzh .th{width:50px;height:32px;border-radius:6px;background:center/cover;border:1px solid #6b4a25;flex:none}
+.hzh .t{flex:1;min-width:0;line-height:1.15}.hzh .t b{font-size:12px;display:block;color:#3a2410}.hzh .t small{font-size:10.5px;color:#6b4d26}
+.hzh .st{font-size:11px;font-weight:800;color:#2f7a2f;text-align:right;line-height:1.1}.hz.lk .st{color:#7a5a2a}
+.hcs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:2px 6px 6px}
+#modal .box .hcs button{margin:0;padding:6px 0;border:2px solid #b08f4a;border-radius:7px;background:#fff6d6;color:#3a2410;font:700 12px var(--f)}
+#modal .box .hcs button.b{border-color:#c4541a;background:#ffe2c4}
+#modal .box .hcs button.c{background:#b9f0a8;border-color:#2f9a3a}
+#modal .box .hcs button.s{outline:3px solid #7b4cc2;outline-offset:-1px}
+#modal .box .hcs button.k{opacity:.4}
+.hb{display:flex;align-items:center;gap:8px;border:2px solid #b08f4a;border-radius:9px;background:#f9edc8;margin:0 0 5px;padding:3px 7px;min-height:44px}
+.hb img{width:34px;height:34px;object-fit:contain;image-rendering:pixelated;flex:none}
+.hb .t{flex:1;min-width:0;line-height:1.15}.hb .t b{font-size:12px;display:block;color:#3a2410}.hb .t small,.hb>small{font-size:10.5px;color:#6b4d26}.hb.lk{opacity:.5}
+#modal .box .hb .buy{margin:0;padding:6px 10px;font-size:12px;width:auto;min-width:0}
+.hft{display:flex;align-items:center;gap:8px;border-top:2px solid #8b6a35;margin-top:6px;padding-top:7px;text-align:left}
+.hft .l{flex:1;line-height:1.2;font-size:11.5px;color:#3a2410}.hft .l b{display:block;font-size:13px}
+#modal .box .hft .buy{margin:0;padding:8px 12px;font-size:12px;width:auto;flex:none}
+.card.soonc{opacity:.55}
+.eqseg{display:flex;margin:2px 0 8px;border:2px solid #8b6a35;border-radius:10px;overflow:hidden}
+.eqseg button{position:relative;flex:1;padding:8px 2px;border:0;background:#ecd9a2;color:#3a2410;font:700 13px var(--f)}
+.eqseg button.on{background:linear-gradient(#a8742f,#6a4118);color:#ffe7a8}
+.eqseg .dot{top:3px;right:6px}
+.mcv{display:flex;align-items:center;gap:10px;margin:0 0 8px;padding:9px;border:2px solid #6a3fb0;border-radius:12px;background:linear-gradient(#efe0ff,#cdb2f5);color:#2a0f55}
+.mcv .ic{flex:none;width:54px;display:grid;place-items:center}
+.mcv .tx{flex:1;min-width:0;line-height:1.2}.mcv .tx b{display:block;font-size:16px}.mcv .tx span{display:block;font-size:11px;color:#4b2b8a}.mcv .tx em{display:inline-flex;align-items:center;gap:3px;margin-top:3px;font:700 11px var(--f);font-style:normal;background:#fff8;border:1px solid #6a3fb0;border-radius:9px;padding:1px 7px}
+.mcv .buy{flex:none;margin:0;width:auto}
+.mg{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:0 0 8px}
+.mt{display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 6px;border:2px solid #b08f4a;border-radius:10px;background:#f9edc8;color:#3a2410;font:inherit}
+.mt .ic{width:38px;height:38px;border-radius:9px;background:#3b2412;display:grid;place-items:center;font-size:20px}
+.mt b{font-size:13px}.mt small{font-size:10.5px;color:#6b4d26}.mt.soon{opacity:.6}
+.mcv .ic img{width:54px!important;height:54px!important;object-fit:contain}
+.mcv .tx em img{width:14px!important;height:14px!important;object-fit:contain;vertical-align:middle}

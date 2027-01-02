@@ -4,8 +4,8 @@ function closeModal(){$('#modal').classList.remove('on')}
 /* ============ interface ============ */
 let tab='hunt',dirty=true,bagFilter='all',bagSort='rar',skCur='crystals',sumSec='item'; // sumSec: seção aberta da Invocação ('item' | 'skill')
 /* abas do menu inferior; 'class' é tela secundária que acende a aba pai. Companheiros estão desligados por enquanto (a aba 'pets' segue no código, sem entrada no menu). */
-const TABS=[['hunt','Caçada','menu_hunt','⚔️'],['hero','Herói','menu_hero','🧙'],['gear','Equipar','menu_equip','🎒'],['summon','Invocar','core','🌀'],['skills','Habilid.','menu_skills','✨'],['quests','Missões','menu_quests','📜']];
-const NAVOF={class:'hero',history:'more',ranking:'more',shop:'more',lair:'more',codex:'more',settings:'more'}; // Loja, Histórico, Ranking e Covil ficam dentro do menu ☰ (topo); 'more' não tem aba embaixo
+const TABS=[['hunt','Caçada','menu_hunt','⚔️'],['hero','Herói','menu_hero','🧙'],['gear','Equipar','menu_equip','🎒'],['summon','Invocar','core','🌀'],['quests','Missões','menu_quests','📜']];
+const NAVOF={skills:'gear',class:'hero',history:'more',ranking:'more',shop:'more',lair:'more',codex:'more',settings:'more'}; // Loja, Histórico, Ranking e Covil ficam dentro do menu ☰ (topo); 'more' não tem aba embaixo
 /* controles de volume (a assinatura da tela ignora os volumes: redesenhar no meio do arrasto o interromperia) */
 $('#panel').addEventListener('input',e=>{const r=e.target.closest('[data-snd]');if(r)Snd.set(r.dataset.snd,r.value/100)});
 $('#panel').addEventListener('change',e=>{const r=e.target.closest('[data-snd]');if(r)Snd.play(r.dataset.snd==='sv'?'claim':'click')}); // ao soltar: toca uma amostra no novo volume
@@ -51,15 +51,15 @@ function paintTut(){
   tb.style.top=top+'px';
 }
 window.addEventListener('resize',()=>paintTut());
-function buildTabs(){$('#tabs').innerHTML=TABS.map(([k,n,ic,fb])=>`<button data-tab="${k}"><span class="ti">${ic?aIcon(ic,fb,'',40):fb}</span>${n}<i class="dot" data-dot="${k}"></i></button>`).join('')}
+function buildTabs(){$('#tabs').innerHTML=TABS.map(([k,n,ic,fb])=>`<button data-tab="${k}"><span class="ti">${ic?aIcon(ic,fb,'',40):fb}</span>${n}<i class="dot" data-dot="${k==='gear'?'gearnav':k}"></i></button>`).join('')}
 function paintTabs(){const on=NAVOF[tab]||tab;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===on));const mb=$('#moreBtn');if(mb)mb.classList.toggle('on',on==='more')}
 function go(t){if(t==='core'){t='summon';sumSec='item'} // atalho antigo do Núcleo -> Invocação, seção de equipamentos
   tab=t;if(t==='summon')dotSeen();paintTabs();lastSig='';render();if(t==='hunt'){for(const id of['#chBattle','#chPlayers']){const l=$(id);if(l)l.scrollTop=l.scrollHeight}}const p=$('#panel');p.scrollTop=0;p.classList.remove('anim');void p.offsetWidth;p.classList.add('anim');clearTimeout(animT);animT=setTimeout(()=>p.classList.remove('anim'),420);tutEvent('tab:'+t);paintTut()} // a animação de entrada vale só ao trocar de aba: se a classe ficasse, todo re-render do painel (a cada abate) repetia o fade e a tela piscava
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go)});
-$('#tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)go(b.dataset.tab)};
+$('#tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;if(b.dataset.tab==='hunt'&&tab==='hunt'&&!$('#modal').classList.contains('on')){openHuntWhere();return}go(b.dataset.tab)};
 /* bolinhas de notificação: algo novo para fazer */
 function notifs(){
-  return{
+  const r={
     hero:(!S.cls&&S.lvl>=BAL.classLevel)||canPromote()||tpFree()>0,
     gear:betterInInv(),
     summon:!!summonDot(),
@@ -67,6 +67,8 @@ function notifs(){
     quests:questList().some(x=>x.ok)||loginInfo().ready,
     more:(S.lair<0&&lairKeys()>=BAL.lair.keys.cap)||S.stones>0&&sockFree()
   };
+  r.gearnav=r.gear||r.skills; // Habilidades mora dentro de Equipar: a bolinha da barra soma as duas
+  return r;
 }
 /* só o que exige decisão agora pulsa: missão pronta, escolha de classe e promoção */
 function hotDots(){return{quests:questList().some(x=>x.ok)||loginInfo().ready,hero:(!S.cls&&S.lvl>=BAL.classLevel)||canPromote()}}
@@ -157,7 +159,7 @@ function panelSig(){
     case 'pets':return JSON.stringify([fmt(S.crystals),S.pets,fmt(st.atk)]);
     case 'skills':return JSON.stringify([S.sk,S.cp,S.eq,S.frags,S.crystals,S.tk,S.spity,skCur,skillSlotsOpen()]);
     case 'class':return JSON.stringify([S.lvl,S.cls,S.tier,S.tal,S.rs,fmt(S.crystals),fmt(S.gold),Math.floor(S.xp)]);
-    default:{const q=questDef(S.qn);return [S.best,fmt(S.total),fmt(offlineGain(3600).g),q.g,Math.min(q.g,q.p()),questList().map(x=>x.p+'/'+x.g).join(',')].join('|')}
+    default:{const q=questDef(S.qn);return [lairKeys(),S.best,fmt(S.total),fmt(offlineGain(3600).g),q.g,Math.min(q.g,q.p()),questList().map(x=>x.p+'/'+x.g).join(',')].join('|')}
   }
 }
 let lastSig='',pressAt=0,animT=0,lastPaint=0;
@@ -177,6 +179,7 @@ function render(){
     <div class="card"><div class="ic">${aIcon('menu_skills','✨')}</div><div class="tx"><b>Habilidades</b><span>Equipe as habilidades que disparam sozinhas e veja a coleção.</span></div><button class="buy gem" data-go="skills">Ir</button></div>
     <div class="card"><div class="ic">🔮</div><div class="tx"><b>Fusão e aprimoramento</b><span>Funda ${BAL.item.fuseCount} itens iguais e aprimore o equipado com ouro.</span></div><button class="buy" data-go="gear">Ir</button></div>`;
   }
+  if(tab==='gear'||tab==='skills')h+=eqSegHtml();
   if(tab==='gear')h+=gearHtml(st);
   if(tab==='summon')h+=summonHtml();
   if(tab==='pets'){
@@ -223,12 +226,10 @@ function render(){
   }
   if(tab==='more'){
     const mm=offlineGain(3600);
+    const kn=lairKeys(),cap=BAL.lair.keys.cap;
+    h+=`<div class="mcv"><div class="ic">${aIcon('covil','🗼','',54)}</div><div class="tx"><b>Covil</b><span>Cartas de monstros, pedras de slot e chaves. Roda até com o jogo fechado.</span><em>${aIcon('chave_covil','🔑','',14)} ${kn}/${cap}${S.lair>=0?' · em andamento':''}</em></div><button class="buy gem" data-go="lair">${S.lair>=0?'Ver':'Entrar'}</button></div>
+    <div class="mg"><button class="mt" data-go="codex"><span class="ic">📖</span><b>Códex</b><small>Monstros e abates</small></button><button class="mt" data-go="ranking"><span class="ic">🏆</span><b>Ranking</b><small>Poder de combate</small></button><button class="mt soon" data-go="shop"><span class="ic">🛒</span><b>Loja</b><small>Em breve</small></button><button class="mt" data-go="settings"><span class="ic">🔊</span><b>Ajustes</b><small>Som e tutorial</small></button></div>`;
     h+=cloudCard();
-    h+=`<div class="card"><div class="ic">${aIcon('covil','🗼')}</div><div class="tx"><b>Covil</b><span>Cartas de monstros, pedras de slot e chaves. Roda até com o jogo fechado.</span></div><button class="buy gem" data-go="lair">Abrir</button></div>`;
-    h+=`<div class="card"><div class="ic">🛒</div><div class="tx"><b>Loja</b><span>Cristais, pacotes e utilidades. Ainda em breve.</span></div><button class="buy gem" data-go="shop">Abrir</button></div>`;
-    h+=`<div class="card"><div class="ic">📖</div><div class="tx"><b>Códex</b><span>Monstros descobertos e quantos você já derrotou.</span></div><button class="buy gem" data-go="codex">Abrir</button></div>`;
-    h+=`<div class="card"><div class="ic">🔊</div><div class="tx"><b>Ajustes</b><span>Música, efeitos sonoros e o tutorial.</span></div><button class="buy gem" data-go="settings">Abrir</button></div>`;
-    h+=`<div class="card"><div class="ic">🏆</div><div class="tx"><b>Ranking de poder</b><span>Veja os jogadores mais fortes e toque para ver o perfil.</span></div><button class="buy gem" data-go="ranking">Abrir</button></div>`;
     h+=`<h3>Progresso</h3><div class="stats"><div><b>${S.best}</b>Melhor fase</div><div><b>${fmt(S.total)}</b>Abates</div><div><b>${fmt(mm.g)}</b>${ci('gold')}/hora off</div></div>
     <p class="mini">Seu herói continua treinando por até ${BAL.offline.capHours} horas com o jogo fechado.</p>
     <div class="card"><div class="tx"><b>Reiniciar jogo</b><span>Apaga todo o progresso.</span></div><button class="buy off" data-c="red" data-act="reset">Apagar</button></div>
@@ -498,7 +499,7 @@ async function boot(){
   const z0=zoneOf(S.stage);
   await Promise.all([loadUi(),loadArt([heroKey(),'enemy'+z0,'boss'+z0,'bg'+z0])]); // só o essencial bloqueia o início
   loadArt(Object.keys(SRC).filter(k=>!HAS[k])).then(()=>{refreshHeroArt();lastSig='';dirty=true}); // o resto carrega em segundo plano
-  refreshHeroArt();loadDigitArt();paintSpd();$('#spd').onclick=e=>{e.stopPropagation();toggleSpd()};$('#chal').onclick=e=>{e.stopPropagation();if(challengeStage())toast('Desafio iniciado!')};$('#stinfo').onclick=e=>{e.stopPropagation();openStagePick()};
+  refreshHeroArt();loadDigitArt();paintSpd();$('#spd').onclick=e=>{e.stopPropagation();toggleSpd()};$('#chal').onclick=e=>{e.stopPropagation();if(challengeStage())toast('Desafio iniciado!')};$('#stinfo').onclick=e=>{e.stopPropagation();openHuntMap()};
   heroHp=stats().hp;if(!S.cls&&S.lvl>=BAL.classLevel)needClass=true;if(canPromote())needPromo=true;
   Cloud.init({getState:()=>S,apply:applyCloudSave,toast,modal,closeModal,onStatus:()=>{if(tab==='more'){lastSig='';dirty=true}paintCloudIcon()}});
   applyOffline();
@@ -527,36 +528,75 @@ function openGenderModal(){
   modal(`<h3>✨ Escolha seu herói</h3><p style="font-size:13px">É só o visual: não muda atributos. Dá para trocar depois no Perfil.</p><div class="gpick">${c('m')}${c('f')}</div>`);
 }
 function setGender(g){S.gender=g==='f'?'f':'m';heroArtChanged=true;dirty=true;closeModal();storage.save(S)}
-/* ---- treino em outra fase (toque no banner da fase): qualquer fase já alcançada, com atalho para chefes (a cada BAL.stage.bossEvery) ---- */
-let pickSt=1;
-function openStagePick(){
-  if(S.lair>=0){toast('Saia do Covil para escolher uma fase.');return}
-  pickSt=Math.min(Math.max(1,S.stage),Math.max(1,S.best));stagePickHtml();
+/* ---- Mapa de caçada (toque no nome da fase): trechos de 100 fases, 1 cartão por mundo (10 fases), filtro de chefes ----
+   Treinar = farmAt(n): não avança de fase, mas dá ouro, XP e abates; só em fases já alcançadas e anteriores à atual. */
+const MAP_SPAN=100;
+let mapBlk=0,mapView=0,mapOpen=-1,mapSel=1,mapScroll=-1;
+const huntTop=()=>S.farm?S.chal:S.stage;
+function openHuntMap(){
+  if(S.lair>=0){toast('Saia do Covil para abrir o mapa.');return}
+  mapSel=Math.min(Math.max(1,S.stage),Math.max(1,S.best));mapBlk=Math.floor((mapSel-1)/MAP_SPAN);mapView=0;
+  mapOpen=Math.floor((mapSel-1)/BAL.stage.stagesPerZone)*BAL.stage.stagesPerZone+1;mapScroll=-1;huntMapHtml();
 }
-function stagePickHtml(){
-  const E=BAL.stage.bossEvery,mx=Math.max(1,S.best),boss=pickSt%E===0;
-  const st=(d,l)=>`<button class="buy off" ${grayBtn} onclick="stagePickMove(${d})">${l}</button>`;
-  const top=S.farm?S.chal:S.stage;
-  modal(`<h3>Treinar em outra fase</h3>
-    <p class="mini">Treinando você não avança de fase, mas ganha ouro, XP e abates normalmente. Use para rever chefes antigos (missões de chefe) ou fugir de uma fase difícil.</p>
-    <div class="spk"><b>Fase ${pickSt}</b><small>${ZONES[zoneOf(pickSt)]}${boss?' · 💀 chefe':''} · até a fase ${mx}</small></div>
-    <div class="spr">${st(-10,'−10')}${st(-1,'−1')}${st(1,'+1')}${st(10,'+10')}</div>
-    <div class="spr"><button class="buy off" ${grayBtn} onclick="stagePickBoss(-1)">💀 Chefe anterior</button><button class="buy off" ${grayBtn} onclick="stagePickBoss(1)">Chefe seguinte 💀</button></div>
-    <button class="buy gem" onclick="stagePickGo()">Treinar na fase ${pickSt}</button>
-    ${S.farm?`<button class="buy" onclick="closeModal();if(challengeStage())toast('Desafio iniciado!')">⚔ Desafiar fase ${top}</button>`:''}`);
+function huntMapRedraw(){const l=$('#hml');mapScroll=l?l.scrollTop:-1;huntMapHtml()}
+function huntMapHtml(){
+  const E=BAL.stage.bossEvery,Z=BAL.stage.stagesPerZone,best=Math.max(1,S.best);
+  const nBlk=Math.floor((best-1)/MAP_SPAN)+1; // +1 trecho seguinte, bloqueado
+  const a0=mapBlk*MAP_SPAN+1,b0=a0+MAP_SPAN-1;
+  const chips=Array.from({length:nBlk+1},(_,k)=>{const a=k*MAP_SPAN+1,lk=a>best;return `<button class="hc${k===mapBlk?' on':''}${lk?' lk':''}" ${lk?'disabled':`onclick="mapPick(${k})"`}>${a}–${a+MAP_SPAN-1}${lk?' 🔒':''}</button>`}).join('');
+  let bosses=0,seen=0;for(let s=a0;s<=b0;s++)if(s%E===0){bosses++;if(s<=best)seen++}
+  let list='';
+  if(mapView===0){
+    for(let a=a0;a<=b0;a+=Z){
+      const b=a+Z-1,z=zoneOf(a),lk=a>best,done=b<=best,open=!lk&&a===mapOpen;
+      const st=done?'✓ completo':lk?`🔒 fase ${a}`:`📍 fase ${best}<br>${best-a+1}/${Z}`;
+      const bs=[];for(let s=a;s<=b;s++)if(s%E===0)bs.push(s);
+      list+=`<div class="hz${!lk&&!done?' hnow':''}${lk?' lk':''}${open?' open':''}"><div class="hzh" ${lk?'':`onclick="mapZone(${a})"`}><div class="th" style="background-image:url(${ART['bg'+z]||`assets/backgrounds/bg${z}.jpg`})"></div><div class="t"><b>${ZONES[z]}</b><small>Fases ${a}–${b} · 💀 ${bs.join(' e ')}</small></div><div class="st">${st}</div></div>`;
+      if(open){
+        list+='<div class="hcs">'+Array.from({length:Z},(_,j)=>{const s=a+j,c=[];if(s%E===0)c.push('b');if(s===mapSel)c.push('s');if(s>best)c.push('k');if(s===S.stage)c.push('c');return `<button class="${c.join(' ')}" ${s>best?'disabled':`onclick="mapCell(${s})"`}>${s%E===0?'💀 ':''}${s}</button>`}).join('')+'</div>';
+      }
+      list+='</div>';
+    }
+  }else{
+    for(let s=a0;s<=b0;s++){
+      if(s%E)continue;const z=zoneOf(s),lk=s>best;
+      list+=`<div class="hb${lk?' lk':''}"><img src="${pxFoeUrl(PX_MON[z][2],'parado')}" alt="" ${lk?'style="filter:brightness(0)"':''}><div class="t"><b>${lk?'???':BOSS[z]}</b><small>Fase ${s} · ${ZONES[z]}</small></div>${lk?`<small>🔒 fase ${s}</small>`:s===S.stage?'<small>📍 aqui</small>':`<button class="buy" onclick="mapGo(${s})">Treinar</button>`}</div>`;
+    }
+  }
+  const top=huntTop();let foot;
+  if(mapView===1){
+    foot=S.farm?`<div class="l"><b>Desafio atual: fase ${S.chal}</b>Você está treinando na ${S.stage}</div><button class="buy" onclick="mapGo(${S.chal})">Voltar ao desafio</button>`:`<div class="l"><b>Fase ${S.stage}</b>Toque em Treinar num chefe anterior</div>`;
+  }else{
+    const sel=mapSel,z=zoneOf(sel),isB=sel%E===0;
+    let btn;
+    if(sel===S.stage)btn=`<button class="buy off" ${grayBtn}>Você está aqui</button>`;
+    else if(S.farm&&sel>=S.chal)btn=`<button class="buy" onclick="mapGo(${sel})">Voltar ao desafio</button>`;
+    else if(S.farm||sel<S.stage)btn=`<button class="buy" onclick="mapGo(${sel})">Treinar aqui</button>`;
+    else btn=`<button class="buy off" ${grayBtn}>Só fases anteriores</button>`;
+    foot=`<div class="l"><b>Fase ${sel}${isB?' 💀 Chefe':''}</b>${isB?BOSS[z]+' · ':''}${ZONES[z]}${S.farm?`<br>Desafio: fase ${S.chal}`:''}</div>${btn}`;
+  }
+  modal(`<h3>Mapa de caçada</h3><div class="hchips">${chips}</div><div class="hseg"><button class="${mapView===0?'on':''}" onclick="mapV(0)">Todas as fases</button><button class="${mapView===1?'on':''}" onclick="mapV(1)">💀 Chefes</button></div><p class="mini" style="margin:4px 0">Melhor fase <b>${best}</b> · chefes deste trecho: <b>${seen}</b> de ${bosses}</p><div class="hml" id="hml">${list}</div><div class="hft">${foot}</div>`);
+  const l=$('#hml');if(l){if(mapScroll<0){const o=l.querySelector('.hz.open,.hz.hnow');l.scrollTop=o?Math.max(0,o.offsetTop-4):0}else l.scrollTop=mapScroll}
 }
-function stagePickMove(d){pickSt=Math.min(Math.max(1,S.best),Math.max(1,pickSt+d));stagePickHtml()}
-function stagePickBoss(dir){
-  const E=BAL.stage.bossEvery,mx=Math.max(1,S.best);
-  let n=dir<0?Math.ceil(pickSt/E)*E-E:Math.floor(pickSt/E)*E+E; // chefe mais próximo abaixo/acima da fase escolhida
-  n=Math.max(E,n);if(n>mx)n=Math.floor(mx/E)*E;if(n<1)n=mx; // nunca passa da melhor fase; antes do 1º chefe fica na melhor fase
-  pickSt=n;stagePickHtml();
+function mapPick(k){mapBlk=k;const a=k*MAP_SPAN+1;mapSel=(S.stage>=a&&S.stage<a+MAP_SPAN)?S.stage:a;mapOpen=Math.floor((mapSel-1)/BAL.stage.stagesPerZone)*BAL.stage.stagesPerZone+1;mapScroll=-1;huntMapHtml()}
+function mapV(v){mapView=v;mapScroll=-1;huntMapHtml()}
+function mapZone(a){mapOpen=mapOpen===a?-1:a;huntMapRedraw()}
+function mapCell(s){mapSel=s;huntMapRedraw()}
+function mapGo(n){
+  if(!(S.farm||n<S.stage)){toast('Só dá para treinar em fases anteriores à sua.');return}
+  const was=S.farm,top=huntTop();closeModal();
+  if(farmAt(n))toast(was&&n>=top?'Desafio iniciado!':`Treinando na fase ${n}`);
 }
-function stagePickGo(){
-  const top=S.farm?S.chal:S.stage;
-  if(pickSt>=top&&!S.farm){toast('Você já está na fase mais alta.');return}
-  closeModal();if(farmAt(pickSt))toast(pickSt>=top?'Desafio iniciado!':`Treinando na fase ${pickSt}`);
+/* ---- "Onde caçar?": toque em Caçada estando nela. Campanha (mapa), Covil e, depois, Torre e Arena ---- */
+function openHuntWhere(){
+  const inL=S.lair>=0,row=(ic,t,sub,btn,off)=>`<div class="card${off?' soonc':''}" style="text-align:left"><div class="ic">${ic}</div><div class="tx"><b>${t}</b><span>${sub}</span></div>${btn}</div>`;
+  modal(`<h3>Onde caçar?</h3>`
+    +row(aIcon('menu_hunt','⚔️'),'Campanha',`${ZONES[zoneOf(S.stage)]} · Fase ${S.stage}${S.farm?' · treinando':''}`,inL?`<button class="buy" onclick="closeModal();lairExit('Saiu do Covil.')">Voltar</button>`:`<button class="buy" onclick="closeModal();openHuntMap()">Abrir mapa</button>`)
+    +row(aIcon('covil','🗼'),'Covil',inL?`Em andamento: ${cardName(S.lair)}`:`🔑 ${lairKeys()}/${BAL.lair.keys.cap} chaves · cartas de monstros`,`<button class="buy gem" onclick="closeModal();go('lair')">${inL?'Ver':'Entrar'}</button>`)
+    +row('🗼','Torre','Em breve','',1)+row('⚔️','Arena','Em breve','',1));
 }
+/* Equipar tem duas abas: Itens | Habilidades (a barra de baixo tem só 5 botões) */
+function eqSegHtml(){return `<div class="eqseg"><button class="${tab==='gear'?'on':''}" data-go="gear">🎒 Itens<i class="dot" data-dot="gear"></i></button><button class="${tab==='skills'?'on':''}" data-go="skills">✨ Habilidades<i class="dot" data-dot="skills"></i></button></div>`}
 function openClassModal(){
   const b=CLASSES.map(c=>`<div class="card" style="text-align:left"><div class="ic">${c.ic}</div><div class="tx"><b>${c.n}</b><span>${c.d}<br>${effText(BAL.cls[c.k].tiers[0],1)}</span></div><button class="buy" onclick="if(chooseClass('${c.k}')){closeModal();refreshHeroArt();render()}">Escolher</button></div>`).join('');
   modal(`<h3>👑 Escolha sua classe!</h3><p style="font-size:13px">Nível ${BAL.classLevel} alcançado: o Aventureiro vira Espadachim, Arqueiro, Mago ou Ladino. A escolha é permanente; os talentos podem ser redefinidos. No nível ${BAL.promo.lv} você será promovido(a).</p>${b}<button class="buy off" data-c="gray" onclick="closeModal()">Decidir depois</button>`);

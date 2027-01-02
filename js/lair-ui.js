@@ -83,7 +83,7 @@ function cardSetUi(ref,j,c){const it=sockTarget(ref);if(it&&sockSet(it,j,c))sock
 
 /* botão do Covil na cena: chaves e estado */
 function lairBtnPaint(){
-  const b=$('#lairBtn');if(!b)return;const kn=lairKeys(),k=kn+'|'+S.lair;
+  const b=$('#lairBtn');if(!b)return;const k=S.lair>=0?1:0; // só aparece dentro do Covil, para sair com um toque
   if(k===lairBtnPaint.k)return;lairBtnPaint.k=k;
-  b.innerHTML=`${cvIcon('covil','🗼',18)}<b>${kn}</b>`;b.classList.toggle('on',S.lair>=0);
+  b.hidden=!k;b.innerHTML=k?`${cvIcon('covil','🗼',18)}<b>Sair</b>`:'';b.classList.toggle('on',!!k);
 }
